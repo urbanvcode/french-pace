@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
+import { recommendedListeningSpeed } from "../../src/lib/listening-audio";
 import { test, expect, type Page } from "./fixtures";
 import { createHash } from "node:crypto";
 import {
@@ -245,6 +246,24 @@ async function setup(
 }
 const url =
   "/flashcards?tab=activities&schedule=player-plan&activity=listening-mission";
+/** The player's menu: speed, loop, notes, the background sound. */
+async function menu(page: Page) {
+  const popover = page.getByRole("dialog", { name: "Réglages de l’écoute", exact: true });
+  const trigger = page.getByRole("region", { name: "Document sonore" }).getByRole("button", { name: "Réglages", exact: true });
+  // Closing plays out first: a menu on its way out is not one to use.
+  await expect(async () => expect((await trigger.getAttribute("aria-expanded")) === "true" || !(await popover.count())).toBe(true)).toPass();
+  if ((await trigger.getAttribute("aria-expanded")) !== "true") await trigger.click();
+  await expect(popover).toBeVisible();
+  return popover;
+}
+/** The scene and its sound have a dialog of their own. */
+async function sceneDialog(page: Page) {
+  await (await menu(page)).getByRole("button", { name: "Décor et ambiance", exact: true }).click();
+  const dialog = page.getByRole("dialog", { name: "Décor et ambiance", exact: true });
+  await expect(dialog).toBeVisible();
+  return dialog;
+}
+const conversation = (page: Page) => page.getByRole("region", { name: "Transcription de la conversation", exact: true });
 
 test("returning from another page or refreshing restores the saved recording position without autoplay", async ({
   page,
@@ -305,7 +324,7 @@ test("a retained expressive recording identifies its engine without initiating s
   await expect(player.locator('[data-speaker-id="marc"]')).toContainText(
     "Marc",
   );
-  await expect(player).toContainText("Voix françaises expressives locales");
+  await expect(await menu(page)).toContainText("Voix françaises expressives locales");
   expect(state.requests).toEqual([]);
 });
 
@@ -331,22 +350,8 @@ test("speaker gender controls avatars in the stage, transcript and settings rega
   await player
     .getByRole("button", { name: "Afficher la transcription", exact: true })
     .click();
-  const transcript = player.getByRole("region", {
-    name: "Transcription de la conversation",
-  });
-  await expect(
-    transcript.locator('svg[data-speaker-gender="female"]'),
-  ).toHaveCount(state.attempt.exercise.turns.length);
-  await player
-    .getByRole("button", { name: "Réglages de l’écoute", exact: true })
-    .click();
-  const settings = page.getByRole("dialog", {
-    name: "Réglages de l’écoute",
-    exact: true,
-  });
-  await expect(
-    settings.locator('svg[data-speaker-gender="female"]'),
-  ).toHaveCount(0);
+  await expect(conversation(page).locator('svg[data-speaker-gender="female"]')).toHaveCount(state.attempt.exercise.turns.length);
+  await expect((await sceneDialog(page)).locator('svg[data-speaker-gender="female"]')).toHaveCount(0);
   await expect(page.locator('svg[data-speaker-gender="male"]')).toHaveCount(0);
 });
 
@@ -356,9 +361,8 @@ test("audio is fully prepared before play and one recording drives both speakers
   const state = await setup(page);
   await page.goto(url);
   const player = page.getByRole("region", { name: "Document sonore" });
-  await expect(
-    player.getByRole("button", { name: "Écouter le document", exact: true }),
-  ).toHaveCount(0);
+  // Until the recording is in, there is nothing to press.
+  await expect(player.getByRole("button", { name: "Écouter le document", exact: true }).and(page.locator(":enabled"))).toHaveCount(0);
   state.release();
   const play = player.getByRole("button", {
     name: "Écouter le document",
@@ -367,7 +371,6 @@ test("audio is fully prepared before play and one recording drives both speakers
   await expect(play).toBeEnabled();
   expect(state.assets).toBe(1);
   await expect(player.locator("select")).toHaveCount(0);
-  await expect(player).toContainText("Au café");
   await expect(player.getByText(listeningExercise.turns[0].text)).toHaveCount(
     0,
   );
@@ -380,24 +383,13 @@ test("audio is fully prepared before play and one recording drives both speakers
   await expect(
     player.getByRole("button", { name: "Continuer l’écoute" }),
   ).toBeVisible();
-  await player
-    .getByRole("button", { name: "Afficher la transcription", exact: true })
-    .hover();
-  await expect(
-    page.getByRole("tooltip", {
-      name: "Afficher la transcription",
-      exact: true,
-    }),
-  ).toBeVisible();
-  await player
-    .getByRole("button", { name: "Afficher la transcription", exact: true })
-    .click();
-  await expect(player).toContainText(listeningExercise.turns[0].text);
+  await player.getByRole("button", { name: "Afficher la transcription", exact: true }).click();
+  await expect(conversation(page)).toContainText(listeningExercise.turns[0].text);
   expect(state.attempt.helpUsed).toBe(true);
-  await player
-    .getByRole("button", { name: "Écouter ce passage", exact: true })
-    .nth(2)
-    .click();
+  // A click anywhere on a reply goes there, on a word too: with a mouse its meaning is on hover.
+  await conversation(page).locator('[data-turn="2"] p .interactive-word').first().click();
+  await expect(page.locator(".global-word-menu")).toHaveCount(0);
+  await expect.poll(async () => Number(await player.getByRole("slider", { name: "Position d’écoute" }).inputValue())).toBeGreaterThanOrEqual(2);
   await expect(
     player.locator('[data-speaker-id="lea"] [data-talking]'),
   ).toHaveAttribute("data-talking", "true");
@@ -418,93 +410,26 @@ test("audio is fully prepared before play and one recording drives both speakers
   });
 });
 
-test("visual settings change voices, instant speed and saved notes without dropdowns", async ({
-  page,
-}, info) => {
+test("the menu changes the speed at once and keeps notes; the scene has its own dialog", async ({ page }) => {
   const state = await setup(page);
   state.release();
   await page.goto(url);
   const player = page.getByRole("region", { name: "Document sonore" });
-  await expect(
-    player.getByRole("button", { name: "Écouter le document", exact: true }),
-  ).toBeEnabled();
-  await player
-    .getByRole("button", { name: "Réglages de l’écoute", exact: true })
-    .click();
-  const dialog = page.getByRole("dialog", {
-    name: "Réglages de l’écoute",
-    exact: true,
-  });
-  await expect(dialog.locator("select")).toHaveCount(0);
-  await expect(
-    dialog.getByRole("button", { name: "Vivienne Studio", exact: true }),
-  ).toHaveCount(0);
-  await dialog
-    .getByRole("button", { name: "Vitesse 0.85×", exact: true })
-    .click();
-  await dialog
-    .getByRole("tab", { name: "Décor et ambiance", exact: true })
-    .click();
-  await expect(
-    dialog.getByRole("button", {
-      name: "Activer le fond de scène",
-      exact: true,
-    }),
-  ).toBeDisabled();
-  await dialog.screenshot({
-    path: info.outputPath("listening-settings-desktop.png"),
-  });
-  await page.setViewportSize({ width: 390, height: 844 });
-  await dialog.screenshot({
-    path: info.outputPath("listening-settings-mobile.png"),
-  });
-  await dialog
-    .getByRole("button", { name: "Appliquer les réglages", exact: true })
-    .click();
-  expect(state.requests).toHaveLength(0);
-  await expect(player).toContainText("0.85×");
-  await player
-    .getByRole("button", { name: "Réglages de l’écoute", exact: true })
-    .click();
-  await dialog
-    .getByRole("tab", { name: "Vitesse de lecture", exact: true })
-    .click();
-  await dialog
-    .getByRole("button", { name: "Vitesse 1.15×", exact: true })
-    .click();
-  await dialog
-    .getByRole("button", { name: "Appliquer les réglages", exact: true })
-    .click();
-  expect(state.requests).toHaveLength(0);
-  await player
-    .getByRole("button", { name: "Mes notes d’écoute", exact: true })
-    .click();
-  await player
-    .getByRole("textbox", { name: "Mes notes d’écoute", exact: true })
-    .fill("Budget, horaires, choix, réservation.");
+  await expect(player.getByRole("button", { name: "Écouter le document", exact: true })).toBeEnabled();
+  await (await menu(page)).getByRole("button", { name: "Vitesse 1.15×", exact: true }).click();
+  await expect((await menu(page)).getByRole("button", { name: "Vitesse 1.15×", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await (await menu(page)).getByRole("button", { name: "Mes notes d’écoute", exact: true }).click();
+  await player.getByRole("textbox", { name: "Mes notes d’écoute", exact: true }).fill("Budget, horaires, choix, réservation.");
+  const dialog = await sceneDialog(page);
+  await expect(dialog.getByRole("button", { name: "Activer le fond de scène", exact: true })).toBeDisabled();
+  await dialog.getByRole("button", { name: "Appliquer les réglages", exact: true }).click();
   await page.getByRole("radio", { name: /Le budget/ }).click();
   await expect.poll(() => state.attempt.responses.q1).toBe("Le budget");
+  expect(state.requests).toHaveLength(0);
   await page.reload();
-  await expect(player).toContainText("1.15×");
-  await player
-    .getByRole("button", { name: "Réglages de l’écoute", exact: true })
-    .click();
-  await dialog
-    .getByRole("tab", { name: "Décor et ambiance", exact: true })
-    .click();
-  await expect(
-    dialog.getByRole("button", {
-      name: "Activer le fond de scène",
-      exact: true,
-    }),
-  ).toHaveAttribute("aria-pressed", "false");
-  await dialog.getByRole("button", { name: "Fermer", exact: true }).click();
-  await player
-    .getByRole("button", { name: "Mes notes d’écoute", exact: true })
-    .click();
-  await expect(
-    player.getByRole("textbox", { name: "Mes notes d’écoute", exact: true }),
-  ).toHaveValue("Budget, horaires, choix, réservation.");
+  await expect((await menu(page)).getByRole("button", { name: "Vitesse 1.15×", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await (await menu(page)).getByRole("button", { name: "Mes notes d’écoute", exact: true }).click();
+  await expect(player.getByRole("textbox", { name: "Mes notes d’écoute", exact: true })).toHaveValue("Budget, horaires, choix, réservation.");
   await expect(page.getByRole("radio", { name: /Le budget/ })).toHaveAttribute("aria-checked", "true");
 });
 
@@ -549,15 +474,14 @@ test("U.7: the sound popup and this screen are one player, and the transcript st
   await expect.poll(async () => Number(await slider.inputValue())).toBeLessThan(back - 5);
 
   // What the screen says it's playing at is what the file really plays at, from the first.
-  const screenSays = await player.getByText("adapté au niveau").innerText();
-  const screenRate = Number(screenSays.match(/[\d.]+(?=×)/)![0]);
+  const screenRate = recommendedListeningSpeed(listeningActivity.cefrLevel || "B1");
   expect(screenRate, "a speed other than the browser's default, or this proves nothing").not.toBe(1);
   const realRate = () => page.evaluate(() => (window as unknown as { __audios: HTMLAudioElement[] }).__audios.at(-1)?.playbackRate);
   expect(await realRate()).toBe(screenRate);
   // Speed from the popup is the screen's speed, saved where the screen keeps it.
   await panel.getByRole("button", { name: "1,15×" }).click();
   await expect.poll(realRate).toBe(1.15);
-  await expect(player.getByText("1.15×", { exact: false }).first()).toBeVisible();
+  await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem("frenchprep:listening:player-test") || "{}").speed)).toBe(1.15);
   await expect(panel.getByRole("button", { name: "1,15×" })).toHaveAttribute("aria-pressed", "true");
 
   // The screen moves the popup.
@@ -591,10 +515,7 @@ test("transcript follows playback and paused waveform seeks inside its own scrol
   await player
     .getByRole("button", { name: "Afficher la transcription", exact: true })
     .click();
-  const transcript = player.getByRole("region", {
-    name: "Transcription de la conversation",
-    exact: true,
-  });
+  const transcript = conversation(page);
   const slider = player.getByRole("slider", { name: "Position d’écoute" });
   await slider.scrollIntoViewIfNeeded();
   const pageTop = await page.evaluate(() => window.scrollY);
@@ -614,8 +535,8 @@ test("transcript follows playback and paused waveform seeks inside its own scrol
   await expect
     .poll(() => transcript.evaluate((element) => element.scrollTop))
     .toBeGreaterThan(400);
-  // The transcript scrolls smoothly to the current line, so it is past 400 px well before it
-  // arrives: wait for the line to settle near the top, never above it.
+  // The transcript scrolls smoothly, so it is past 400 px well before it arrives: wait for the
+  // reply to settle inside the list.
   await expect
     .poll(() =>
       transcript.evaluate((element) => {
@@ -649,79 +570,27 @@ test("transcript follows playback and paused waveform seeks inside its own scrol
   await player.getByRole("button", { name: "Pause", exact: true }).click();
 });
 
-test("focused replay loops cached replies, selects a loop range and reveals only the current line", async ({
-  page,
-}) => {
+test("a loop repeats cached replies and its ends are set on the conversation", async ({ page }) => {
   const state = await setup(page);
   state.release();
   await page.goto(url);
   const player = page.getByRole("region", { name: "Document sonore" });
-  await expect(
-    player.getByRole("button", { name: "Écouter le document", exact: true }),
-  ).toBeEnabled();
-  await player
-    .getByRole("button", {
-      name: "Afficher seulement la réplique en cours",
-      exact: true,
-    })
-    .click();
-  const transcript = player.getByRole("region", {
-    name: "Transcription de la conversation",
-  });
-  await expect(transcript.locator("article")).toHaveCount(1);
-  await player
-    .getByRole("button", { name: "Boucler cet échange", exact: true })
-    .click();
-  await player
-    .getByRole("button", { name: "Fin de la boucle ici", exact: true })
-    .click();
-  await player
-    .getByRole("button", { name: "Écouter le document", exact: true })
-    .click();
+  await expect(player.getByRole("button", { name: "Écouter le document", exact: true })).toBeEnabled();
+  await player.getByRole("button", { name: "Afficher la transcription", exact: true }).click();
+  await (await menu(page)).getByRole("button", { name: "Boucler cet échange", exact: true }).click();
+  await page.keyboard.press("Escape");
+  await expect(player).toContainText(/Boucle · 0:00 – 0:0[12]/);
+  await conversation(page).locator('[data-turn="0"]').getByRole("button", { name: "Fin de la boucle ici", exact: true }).click();
+  await player.getByRole("button", { name: "Écouter le document", exact: true }).click();
   // Longer than the complete four-second recording: a one-reply loop must still play the first reply.
-  await expect
-    .poll(
-      async () => {
-        const current = await transcript
-          .locator("article")
-          .getAttribute("data-turn");
-        const elapsed = Number(
-          await player
-            .getByRole("slider", { name: "Position d’écoute" })
-            .inputValue(),
-        );
-        return current === "0" && elapsed < 1;
-      },
-      { timeout: 6000 },
-    )
-    .toBe(true);
-  await page.waitForTimeout(4300);
-  await expect(
-    player.getByRole("button", { name: "Pause", exact: true }),
-  ).toBeVisible();
-  await expect(transcript.locator("article")).toHaveAttribute("data-turn", "0");
+  await page.waitForTimeout(4600);
+  await expect(player.getByRole("button", { name: "Pause", exact: true })).toBeVisible();
+  await expect(conversation(page).locator('[aria-current="true"]')).toHaveAttribute("data-turn", "0");
   expect(state.requests).toHaveLength(0);
   expect(state.assets).toBe(1);
-  await player
-    .getByRole("button", { name: "Désactiver la boucle", exact: true })
-    .click();
-  await expect(transcript.locator('article[data-turn="2"]')).toBeVisible({
-    timeout: 6000,
-  });
-  await player
-    .getByRole("button", {
-      name: "Réécouter la réplique précédente",
-      exact: true,
-    })
-    .click();
-  await expect(transcript.locator('article[data-turn="1"]')).toBeVisible();
-  await player
-    .getByRole("button", {
-      name: "Afficher toute la conversation",
-      exact: true,
-    })
-    .click();
-  await expect(transcript.locator("article")).toHaveCount(4);
+  await (await menu(page)).getByRole("button", { name: "Désactiver la boucle", exact: true }).click();
+  await expect(conversation(page).locator('[data-turn="2"]')).toHaveAttribute("aria-current", "true", { timeout: 6000 });
+  await expect(conversation(page).locator("[data-turn]")).toHaveCount(4);
 });
 
 test("mission-specific ordering, classification and summary tasks save and resume with complete-answer gating", async ({
@@ -732,6 +601,8 @@ test("mission-specific ordering, classification and summary tasks save and resum
   await page.goto(url);
   const count = page.locator("[data-quiz-count]");
   const next = () => page.getByRole("button", { name: "Question suivante", exact: true }).click();
+  // The path under the player goes to any question.
+  await expect(page.locator("[data-quiz-path] button")).toHaveCount(7);
   await expect(count).toHaveText("Question 1 sur 7");
   for (const label of [/Le budget/, /Vingt euros/, /Choisir le cinéma du centre/, /Réserver les billets/, /Ils vérifient le budget et les horaires, choisissent le cinéma puis réservent/]) {
     await page.getByRole("radio", { name: label }).click();
@@ -852,9 +723,8 @@ test("recorded scene loops are optional, keep steady volume and persist explicit
   state.release();
   await page.goto(url);
   const player = page.getByRole("region", { name: "Document sonore" });
-  await expect(
-    player.getByRole("button", { name: "Activer le fond sonore", exact: true }),
-  ).toBeDisabled();
+  await expect((await menu(page)).getByRole("button", { name: "Activer le fond sonore", exact: true })).toBeDisabled();
+  await page.keyboard.press("Escape");
   await player
     .getByRole("button", { name: "Écouter le document", exact: true })
     .click();
@@ -865,13 +735,7 @@ test("recorded scene loops are optional, keep steady volume and persist explicit
           .ambienceTracks.length,
     ),
   ).toBe(0);
-  await player
-    .getByRole("button", { name: "Réglages de l’écoute", exact: true })
-    .click();
-  const dialog = page.getByRole("dialog");
-  await dialog
-    .getByRole("tab", { name: "Décor et ambiance", exact: true })
-    .click();
+  const dialog = await sceneDialog(page);
   await expect(
     dialog.getByText("Aucune ambiance enregistrée", { exact: false }),
   ).toBeVisible();
@@ -900,9 +764,8 @@ test("recorded scene loops are optional, keep steady volume and persist explicit
     .click();
   expect(state.requests).toHaveLength(0);
   await page.reload();
-  await expect(
-    player.getByRole("button", { name: "Couper le fond sonore", exact: true }),
-  ).toBeEnabled();
+  await expect((await menu(page)).getByRole("button", { name: "Couper le fond sonore", exact: true })).toBeEnabled();
+  await page.keyboard.press("Escape");
   await player
     .getByRole("button", { name: /^(Écouter le document|Continuer l’écoute)$/ })
     .click();
@@ -974,9 +837,8 @@ test("supplied busy ambience is preloaded and plays automatically for its scene,
   state.release();
   await page.goto(url);
   const player = page.getByRole("region", { name: "Document sonore" });
-  await expect(
-    player.getByRole("button", { name: "Couper le fond sonore", exact: true }),
-  ).toBeEnabled();
+  await expect((await menu(page)).getByRole("button", { name: "Couper le fond sonore", exact: true })).toBeEnabled();
+  await page.keyboard.press("Escape");
   await expect
     .poll(trackState)
     .toEqual({ loop: true, paused: true, volume: 0.49500000000000005 });
@@ -990,13 +852,7 @@ test("supplied busy ambience is preloaded and plays automatically for its scene,
   await expect
     .poll(trackState)
     .toEqual({ loop: true, paused: true, volume: 0.49500000000000005 });
-  await player
-    .getByRole("button", { name: "Réglages de l’écoute", exact: true })
-    .click();
-  const dialog = page.getByRole("dialog");
-  await dialog
-    .getByRole("tab", { name: "Décor et ambiance", exact: true })
-    .click();
+  const dialog = await sceneDialog(page);
   await expect(
     dialog.getByRole("group", { name: "Décor sonore" }).getByRole("button"),
   ).toHaveCount(27);
@@ -1010,9 +866,7 @@ test("supplied busy ambience is preloaded and plays automatically for its scene,
     .getByRole("button", { name: "Appliquer les réglages", exact: true })
     .click();
   await page.reload();
-  await expect(
-    player.getByRole("button", { name: "Activer le fond sonore", exact: true }),
-  ).toBeEnabled();
+  await expect((await menu(page)).getByRole("button", { name: "Activer le fond sonore", exact: true })).toBeEnabled();
 });
 
 test("an existing audio interpretation reports completed blocks without starting another generation", async ({

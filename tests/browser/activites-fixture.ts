@@ -128,3 +128,12 @@ export async function settle(page: Page) {
   await page.mouse.move(0, 0);
   await page.waitForTimeout(600);
 }
+
+/** « Filtrer » › « Afficher en »: the list as cards or as rows. The panel closes behind it. */
+export async function showAs(page: Page, as: "Cartes" | "Liste") {
+  await page.getByRole("button", { name: /^Filtrer/ }).click();
+  const panel = page.getByRole("dialog", { name: "Filtrer et trier" });
+  await panel.getByRole("tab", { name: as, exact: true }).click();
+  await page.keyboard.press("Escape");
+  await panel.waitFor({ state: "detached" });
+}

@@ -7,43 +7,31 @@ import ScheduleActivityList from "./ScheduleActivityList";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { useRouter } from "next/navigation";
 import {
-  AddIcon,
   AllActivitiesIcon,
+  AllCategoriesIcon,
+  NextIcon,
+  PreviousIcon,
   BackIcon,
   CatchUpIcon,
-  DurationIcon,
-  FlagIcon,
   WeekIcon,
   MonthIcon,
-  DayViewIcon,
   CorrectIcon,
   DeleteIcon,
   HistoryIcon,
-  OpenEndedIcon,
   PlayIcon,
-  RecalculateIcon,
   RefreshIcon,
-  StopIcon,
-  StreakIcon,
-  ChartIcon,
   CloseIcon,
   ContinueIcon,
   WarningIcon,
   TodayIcon,
-  PlannerIcon,
   RevisionIcon,
   iconSize,
 } from "@/components/ui/icons";
-import SectionHeading from "@/components/ui/SectionHeading";
-import InfoTip, { HelpTip } from "@/components/ui/InfoTip";
 import { patch, post } from "@/components/ui";
 import { useConfirmDialog } from "@/components/ui/ConfirmDialog";
-import ControlButton, { ControlGroup, ControlLink } from "@/components/ui/ControlButton";
+import ControlButton from "@/components/ui/ControlButton";
 import Tabs from "@/components/ui/Tabs";
 import PageWash from "@/components/ui/PageWash";
-import Surface from "@/components/ui/Surface";
-import RingMeter from "@/components/ui/RingMeter";
-import Tooltip from "@/components/ui/Tooltip";
 import {
   activitiesFor,
   formatDate,
@@ -64,11 +52,13 @@ import { useAIProvider } from "@/lib/use-ai-provider";
 import type { Provider } from "@/lib/ai/client";
 import { estimateHours } from "@/lib/ai/schedule-prompt";
 import ScheduleSetup from "./ScheduleSetup";
-import ScheduleCalendar from "./ScheduleCalendar";
-import ScheduleDayDetail from "./ScheduleDayDetail";
 import ScheduleCatchUp from "./ScheduleCatchUp";
-import ScheduleWeekStrip from "./ScheduleWeekStrip";
-import ScheduleAside from "./ScheduleAside";
+import ActivityDetail from "./ActivityDetail";
+import PlannerDay from "./PlannerDay";
+import PlannerMonth from "./PlannerMonth";
+import PlannerTop from "./PlannerTop";
+import { Grid, Week } from "./PlannerWeek";
+import { say, upper, usePlanner } from "./planner-parts";
 import ScheduleContinue, { OPEN_EXTEND_WEEKS, extendProgramme } from "./ScheduleContinue";
 import type { SetupSource } from "./PlanRecalc";
 import type { UnfinishedProgramme } from "@/lib/server/unfinished-programme";
@@ -77,7 +67,8 @@ import FreeFrenchCard from "@/components/game/FreeFrenchCard";
 import { STREAK_EVENT, announceStreakCheck } from "@/lib/streak/announce";
 import type { StreakSummary } from "@/lib/streak/engine";
 import t from "@/components/ui/Type.module.css";
-import { PlanifierDialog, PlannerProblem, skills } from "./PlannerPrimitives";
+import { PlanifierDialog, PlannerProblem } from "./PlannerPrimitives";
+import p from "./Planner.module.css";
 import s from "./ScheduleView.module.css";
 
 export type ScheduleDayData = {
@@ -146,13 +137,12 @@ type Props = {
 /** The unfinished preparation the learner chose not to be reminded of. */
 const HIDDEN_DRAFT_KEY = "frenchprep:programme-draft-hidden";
 
-type View = "today" | "week" | "month" | "catchup" | "activities";
+type View = "grid" | "week" | "month" | "catchup" | "activities";
 
 /**
- * The Planifier (12.13c): the study app's layout in the new language. The programme's header with
- * its path and four numbers; the view switch, the whole list, « À rattraper » and the streak in one
- * row; then the day (under the week's tiles or the month) beside « La semaine en un regard »,
- * « Vos compétences » and « Prochaine étape ». Glass over the flag wash.
+ * The Planifier (22 Dec 2026): the parcours on its card, then the week as a grid of competences, as
+ * seven days or as a month, with the open day joined under it. The whole list and « À rattraper » share
+ * the same card. This file keeps the programme and saves it; the parts only show it.
  */
 export default function ScheduleView({
   activeSchedule,
@@ -195,11 +185,9 @@ export default function ScheduleView({
     setResuming(null);
   };
   const [modal, setModal] = useState<"history" | null>(null);
-  const [view, setView] = useState<View>("today");
+  const [view, setView] = useState<View>("grid");
   const today = localDate();
   const [selectedDate, setSelectedDate] = useState(today);
-  // A competence block picked in the week chart: its day's cards are ringed once shown.
-  const [highlight, setHighlight] = useState<{ skill: string; n: number } | null>(null);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
   const [retry, setRetry] = useState<(() => void) | null>(null);
@@ -253,9 +241,6 @@ export default function ScheduleView({
     days.find((d) => d.dateKey === selectedDate) ||
     days.find((d) => d.dateKey >= today && !d.completed) ||
     days.at(-1);
-  const week = day?.weekNumber || 1;
-  const weekDays = days.filter((d) => d.weekNumber === day?.weekNumber);
-  const weekNumbers = [...new Set(days.map((d) => d.weekNumber))];
   const studyDays = days.filter((d) => !d.isRestDay);
   const done = days.reduce((sum, d) => sum + validatedMinutes(d), 0);
   const planned = days.reduce((sum, d) => sum + d.totalMinutes, 0);
@@ -267,14 +252,6 @@ export default function ScheduleView({
       benchmark = planned / 60;
     }
   const remaining = Math.max(0, benchmark * 60 - done);
-  const journeyPercent = planned
-    ? Math.min(100, Math.round((done / planned) * 100))
-    : 0;
-  const weeklyDone = weekDays.reduce((sum, d) => sum + validatedMinutes(d), 0);
-  const weeklyTotal = weekDays.reduce((sum, d) => sum + d.totalMinutes, 0);
-  const nextDay = days.find(
-    (d) => d.dateKey > (day?.dateKey || today) && !d.isRestDay && !d.completed,
-  );
   const finished = studyDays.length > 0 && studyDays.every((d) => d.completed);
   // The catch-up slot holds what was missed earlier in its own week (up to the slot's day).
   const slotEntries =
@@ -284,7 +261,6 @@ export default function ScheduleView({
         )
       : [];
   const credited = Number(profile.creditedMinutes) || 0;
-  const lineage = (Number(profile.lineageMinutes) || 0) + done;
   const openEnded = !!profile.openEnded;
   const lastStudyDay = studyDays.at(-1)?.dateKey;
   // The goal is reached when its volume is validated or its last session is past.
@@ -351,27 +327,6 @@ export default function ScheduleView({
     } finally {
       setPending(false);
     }
-  }
-  const skillMinutes: Record<string, { planned: number; completed: number }> =
-    Object.fromEntries(
-      Object.keys(skills).map((key) => [key, { planned: 0, completed: 0 }]),
-    );
-  studyDays.forEach((d) =>
-    activitiesFor(d).forEach((activity) => {
-      const entry = (skillMinutes[activity.skill] ||= {
-        planned: 0,
-        completed: 0,
-      });
-      entry.planned += activity.minutes;
-      if (activity.checked) entry.completed += activity.minutes;
-    }),
-  );
-  // Work done in earlier programmes stays counted: it joins both what is done and the whole.
-  const carriedTotal = Object.values(carriedSkills).reduce((n, m) => n + m, 0);
-  for (const [skill, minutes] of Object.entries(carriedSkills)) {
-    const entry = (skillMinutes[skill] ||= { planned: 0, completed: 0 });
-    entry.planned += minutes;
-    entry.completed += minutes;
   }
   async function saveDay(
     changes: Record<string, unknown>,
@@ -440,19 +395,17 @@ export default function ScheduleView({
     setError("");
     setRetry(null);
   }
-  function selectView(mode: View) {
-    setView(mode);
-    if (mode === "today") selectDate(today);
-  }
-  function showWeek(number: number) {
-    const target =
-      days.find((d) => d.weekNumber === number && d.dateKey === today) ||
-      days.find((d) => d.weekNumber === number && !d.isRestDay) ||
-      days.find((d) => d.weekNumber === number);
-    if (!target) return;
-    selectDate(target.dateKey);
-    if (view === "catchup" || view === "activities") setView("week");
-  }
+  const planner = usePlanner({
+    schedule,
+    carried: carriedSkills,
+    today,
+    selected: day?.dateKey,
+    pending,
+    onSelect: selectDate,
+    onToggle: (dateKey, activity) => void complete({ activityId: activity.id, checked: !activity.checked }, dateKey),
+    onFinish: (target) => void complete({ completed: !target.completed }, target.dateKey),
+    onAddToday: (dateKey, activity) => void addToToday(dateKey, activity),
+  });
   async function activate(id: string) {
     setPending(true);
     setError("");
@@ -460,7 +413,7 @@ export default function ScheduleView({
       await patch(`/api/schedule/${id}`, { active: true });
       setModal(null);
       leaveSetup();
-      setView("today");
+      setView("grid");
       setSelectedDate(today);
       router.refresh();
     } catch {
@@ -611,7 +564,7 @@ export default function ScheduleView({
                 : "",
             );
             leaveSetup();
-            setView("today");
+            setView("grid");
             setSelectedDate(today);
             router.refresh();
           }}
@@ -620,211 +573,45 @@ export default function ScheduleView({
         {confirmDialog}
       </div>
     ));
-  const trackLabel =
-    schedule.track === "exam" ? "Préparation examen" : "Français au quotidien";
-  const lastStudy = studyDays.at(-1)?.dateKey || schedule.endDate;
-  const unplanned = Math.max(0, benchmark * 60 - planned);
-  const weekShare = weeklyTotal ? Math.round((weeklyDone / weeklyTotal) * 100) : 0;
-  // Where today sits between the first and last day of the programme, by the calendar.
-  const dayCount = (from: string, to: string) =>
-    Math.round((new Date(`${to}T12:00:00`).getTime() - new Date(`${from}T12:00:00`).getTime()) / 86_400_000);
-  const totalDays = Math.max(1, dayCount(schedule.startDate, schedule.endDate) + 1);
-  const daysDone = Math.max(0, Math.min(totalDays, dayCount(schedule.startDate, today)));
-  const calendarShare = daysDone / totalDays;
-  const pathSaid = `Jour ${Math.min(totalDays, daysDone + 1)} sur ${totalDays} · ${Math.max(0, totalDays - daysDone - 1)} jours restants · ${journeyPercent} % de la pratique validée`;
+  // The view's own step: a month in « Mois », a week elsewhere.
+  const timed = view === "grid" || view === "week" || view === "month";
+  const months = [...new Set(days.map((d) => d.dateKey.slice(0, 7)))];
+  const month = (day?.dateKey || today).slice(0, 7);
+  const spot = view === "month" ? months.indexOf(month) : planner.weeks.findIndex((item) => item.number === day?.weekNumber);
+  const last = (view === "month" ? months.length : planner.weeks.length) - 1;
+  const shownWeek = planner.weeks[view === "month" ? -1 : spot];
+  function move(by: number) {
+    if (view !== "month") return planner.openWeek(planner.weeks[spot + by].number);
+    const target = months[spot + by];
+    selectDate(planner.start?.startsWith(target) ? planner.start : days.find((d) => d.dateKey.startsWith(target))!.dateKey);
+  }
+  const column = planner.week.findIndex((item) => item.key === day?.dateKey);
+  const edge = view === "month" ? undefined : column === 0 ? "start" : column === planner.week.length - 1 ? "end" : undefined;
   return formatQuotedNodes((
     <div className={s.page} data-part="planifier">
       <PageWash />
-      <Surface
-        as="section"
-        material="panel"
-        padding="none"
-        className={`${s.journey} motion-enter`}
-        style={{ "--motion-order": 0 } as CSSProperties}
-        aria-label="Mon parcours"
-        data-part="journey"
-      >
-        <header className={s.journeyTop}>
-          <div className={s.titles}>
-            <SectionHeading as="span" icon={PlannerIcon} tone="flag-1">
-              Mon parcours · {trackLabel}
-            </SectionHeading>
-            <h1 className={s.levelsTitle}>
-              <span>
-                {schedule.currentLevel} <span className={s.arrow}>→</span> {schedule.targetLevel}
-              </span>
-              <span className={s.caption}>Chaque séance vous rapproche.</span>
-            </h1>
-            <p className={t.meta}>
-              {schedule.title} · Objectif : {formatDate(schedule.endDate)}
-            </p>
-          </div>
-          <ControlGroup aria-label="Programme" className={s.tools}>
-            <ControlButton
-              variant="icon"
-              tooltip="Recalculer mon parcours"
-              aria-label="Recalculer mon parcours"
-              data-part="recalculate"
-              onClick={() => setSetup("recalculate")}
-            >
-              <RecalculateIcon size={iconSize.md} />
-            </ControlButton>
-            <ControlButton
-              variant="icon"
-              tooltip="Historique"
-              aria-label="Historique"
-              onClick={() => setModal("history")}
-            >
-              <HistoryIcon size={iconSize.md} />
-            </ControlButton>
-            <ControlButton
-              variant="icon"
-              tooltip="Nouveau programme"
-              aria-label="Nouveau programme"
-              onClick={() => setSetup("new")}
-            >
-              <AddIcon size={iconSize.md} />
-            </ControlButton>
-            <ControlButton
-              variant="icon"
-              danger
-              tooltip="Supprimer le programme"
-              aria-label="Supprimer le programme"
-              disabled={pending}
-              onClick={() => void remove(schedule.id, schedule.title)}
-            >
-              <DeleteIcon size={iconSize.md} />
-            </ControlButton>
-          </ControlGroup>
-        </header>
-        <Tooltip text={pathSaid}>
-          <div
-            className={s.track}
-            role="img"
-            tabIndex={0}
-            aria-label={`Parcours ${schedule.currentLevel} vers ${schedule.targetLevel} : ${journeyPercent} % de la pratique planifiée validée. ${pathSaid}`}
-            data-part="journey-track"
-          >
-            <span className={s.trackLevel}>{schedule.currentLevel}</span>
-            <span className={s.trackLine}>
-              <span className={s.trackRail}>
-                <span
-                  className={`${s.trackFill} motion-grow`}
-                  style={{ "--share": journeyPercent / 100 } as CSSProperties}
-                />
-                {weekNumbers.slice(1).map((number) => (
-                  <span
-                    key={number}
-                    className={s.trackTick}
-                    style={{ "--at": (number - 1) / Math.max(1, weekNumbers.length) } as CSSProperties}
-                  />
-                ))}
-              </span>
-              <span
-                className={`${s.trackToday} motion-mark`}
-                data-part="journey-today"
-                style={{ "--at": calendarShare } as CSSProperties}
-              >
-                <span className={s.todayLabel}>Aujourd’hui</span>
-                <span className={s.todayDot} />
-              </span>
-            </span>
-            <span className={`${s.trackLevel} ${s.trackTarget}`}>{schedule.targetLevel}</span>
-            <span className={`${t.meta} ${s.trackStart}`}>{formatDate(schedule.startDate)}</span>
-            <span className={`${t.meta} ${s.trackEnd}`}>{formatDate(schedule.endDate)}</span>
-          </div>
-        </Tooltip>
-        <div className={s.metrics} data-part="metrics" role="group" aria-label="Progression du parcours">
-          <div className={`${s.metric} motion-enter`} style={{ "--motion-order": 1 } as CSSProperties}>
-            <RingMeter share={planned ? done / planned : 0} tone="flag-1">
-              {journeyPercent} %
-            </RingMeter>
-            <span className={s.metricText}>
-              <span className={`${t.label} ${s.labelTip}`}>Pratique validée
-                <HelpTip text="Minutes of the activities you ticked as done in this programme, out of all the minutes planned in it. The ring shows that share." />
-              </span>
-              <strong className={s.metricValue}>{formatMinutes(done)}</strong>
-              <span className={t.meta}>sur {formatMinutes(planned)} planifiées</span>
-            </span>
-          </div>
-          <div className={`${s.metric} motion-enter`} style={{ "--motion-order": 2 } as CSSProperties}>
-            <RingMeter share={benchmark ? done / (benchmark * 60) : 0} tone="flag-3">
-              <DurationIcon size={iconSize.sm} aria-hidden="true" />
-            </RingMeter>
-            <span className={s.metricText}>
-              <span className={`${t.label} ${s.labelTip}`}>Parcours restant
-                <HelpTip text="Practice still needed to reach this programme's volume: the typical hours for this level step, minus what you have validated (and any hours carried over from an earlier programme)." />
-              </span>
-              <strong className={s.metricValue}>{formatMinutes(remaining)}</strong>
-              <span className={t.meta}>
-                {openEnded ? (
-                  <>
-                    <OpenEndedIcon size={iconSize.xs} aria-hidden="true" /> pratique continue
-                  </>
-                ) : credited ? (
-                  `volume : ${benchmark} h · ${formatMinutes(credited)} déjà validées avant`
-                ) : (
-                  `volume de référence : ${benchmark} h`
-                )}
-              </span>
-            </span>
-          </div>
-          <div className={`${s.metric} motion-enter`} style={{ "--motion-order": 3 } as CSSProperties}>
-            <RingMeter share={weekShare / 100} tone="flag-1">
-              <WeekIcon size={iconSize.sm} aria-hidden="true" />
-            </RingMeter>
-            <span className={s.metricText}>
-              <span className={`${t.label} ${s.labelTip}`}>Semaine sélectionnée
-                <HelpTip text="How much of the selected week's planned practice you have ticked as done." />
-              </span>
-              <strong className={s.metricValue}>{weekShare} %</strong>
-              <span className={t.meta}>
-                {formatMinutes(weeklyDone)} / {formatMinutes(weeklyTotal)} validées
-              </span>
-            </span>
-          </div>
-          <div className={`${s.metric} motion-enter`} style={{ "--motion-order": 4 } as CSSProperties}>
-            <RingMeter share={calendarShare} tone="flag-3">
-              <FlagIcon size={iconSize.sm} aria-hidden="true" />
-            </RingMeter>
-            <span className={s.metricText}>
-              <span className={`${t.label} ${s.labelTip}`}>Dernière séance prévue
-                <HelpTip text="The date of the last planned session. If the calendar can't hold the whole volume, the part left to schedule is shown under it." />
-              </span>
-              <strong className={s.metricValue}>{formatDate(lastStudy)}</strong>
-              <span className={t.meta}>
-                {Math.round(unplanned / 60) > 0
-                  ? `${formatMinutes(unplanned)} restent à programmer`
-                  : "Le volume du parcours est planifié"}
-              </span>
-            </span>
-          </div>
-        </div>
-        <div className={s.journeyFoot}>
-          <p className={`${t.meta} ${s.journeyNote}`}>
-            Minutes des activités cochées
-            <InfoTip text="Les minutes validées correspondent aux activités cochées, pas à une mesure chronométrée. La progression ne constitue pas une certification CECR." />
-            {lineage > done && (
-              <span data-part="lineage">· {formatMinutes(lineage)} validées depuis votre premier programme</span>
-            )}
-          </p>
-          {openEnded && (
-            <ControlButton
-              variant="quiet"
-              size="row"
-              icon={<StopIcon size={iconSize.md} />}
-              disabled={pending}
-              data-part="open-ended"
-              onClick={() => void stopOpenEnded()}
-            >
-              Arrêter la pratique continue
-            </ControlButton>
-          )}
-          <ControlLink href="/progress" variant="quiet" size="row" icon={<ChartIcon size={iconSize.md} />}>
-            Mes progrès
-          </ControlLink>
-        </div>
-      </Surface>
+      <PlannerTop
+        planner={planner}
+        programme={{ ...schedule, openEnded, unplanned: Math.round(Math.max(0, benchmark * 60 - planned) / 60) ? Math.max(0, benchmark * 60 - planned) : 0 }}
+        pending={pending}
+        streak={
+          <span data-part="streak">
+            <StreakBadge
+              days={streakState.currentStreak}
+              todayCounted={!!streakState.todayCounted}
+              week={[]}
+              jokers={(streakState.jokers || 0) + (streakState.freeShields || 0)}
+              href="/serie"
+              weekShare={goalShare}
+            />
+          </span>
+        }
+        onRecalculate={() => setSetup("recalculate")}
+        onHistory={() => setModal("history")}
+        onNew={() => setSetup("new")}
+        onStop={() => void stopOpenEnded()}
+        onDelete={() => void remove(schedule.id, schedule.title)}
+      />
       {notice && (
         <p className={s.notice} data-part="notice" role="status">
           {notice}
@@ -898,16 +685,15 @@ export default function ScheduleView({
           }}
         />
       )}
-      <div className={s.views} data-part="views">
-        <div className={s.viewControls}>
+      <section className={`${p.card} motion-enter`} aria-label="Votre programme" data-part="programme" style={{ "--motion-order": 2 } as CSSProperties}>
+        <header className={p.bar} data-part="views">
           <Tabs<View>
             size="row"
-            className={s.viewTabs}
             label="Vue du programme"
             value={view}
-            onChange={selectView}
+            onChange={setView}
             items={[
-              { id: "today", label: "Aujourd’hui", icon: <DayViewIcon size={iconSize.md} aria-hidden="true" /> },
+              { id: "grid", label: "Grille", icon: <AllCategoriesIcon size={iconSize.md} aria-hidden="true" /> },
               { id: "week", label: "Semaine", icon: <WeekIcon size={iconSize.md} aria-hidden="true" /> },
               { id: "month", label: "Mois", icon: <MonthIcon size={iconSize.md} aria-hidden="true" /> },
               {
@@ -928,134 +714,85 @@ export default function ScheduleView({
             ]}
             door={{ label: "Ouvrir les activités", icon: RevisionIcon, tone: "flag-1", onOpen: () => router.push("/flashcards") }}
           />
+          {timed && day && (
+            <div className={p.move} data-part="move">
+              {day.dateKey !== planner.start && planner.start && (
+                <ControlButton size="row" variant="quiet" icon={<TodayIcon size={iconSize.md} aria-hidden="true" />} onClick={() => selectDate(planner.start!)}>
+                  Aujourd’hui
+                </ControlButton>
+              )}
+              <span data-part="stretch">
+                {view === "month" || !shownWeek
+                  ? upper(say(`${month}-01`, { month: "long", year: "numeric" }))
+                  : `${say(shownWeek.from, { day: "numeric", ...(shownWeek.from.slice(0, 7) !== shownWeek.to.slice(0, 7) ? { month: "short" } : {}) })} – ${say(shownWeek.to, { day: "numeric", month: "long" })}`}
+              </span>
+              <ControlButton variant="icon" size="row" tooltip={view === "month" ? "Mois précédent" : "Semaine précédente"} disabled={spot <= 0} onClick={() => move(-1)}>
+                <PreviousIcon size={iconSize.md} aria-hidden="true" />
+              </ControlButton>
+              <ControlButton variant="icon" size="row" tooltip={view === "month" ? "Mois suivant" : "Semaine suivante"} disabled={spot < 0 || spot >= last} onClick={() => move(1)}>
+                <NextIcon size={iconSize.md} aria-hidden="true" />
+              </ControlButton>
+            </div>
+          )}
+        </header>
+        <div key={view === "grid" || view === "week" ? `${view}${day?.weekNumber}` : view === "month" ? month : view} className="motion-fade-in">
+          {view === "grid" && day && <Grid planner={planner} />}
+          {view === "week" && day && <Week planner={planner} />}
+          {view === "month" && <PlannerMonth days={planner.byKey} month={month} chosen={day?.dateKey} today={today} end={schedule.endDate} onDay={selectDate} />}
+          {view === "activities" && (
+            <ScheduleActivityList
+              days={days}
+              pending={pending}
+              onToggle={(date, a) => void complete({ activityId: a.id, checked: !a.checked }, date)}
+              onOpenDay={(date) => {
+                setView("week");
+                selectDate(date);
+              }}
+            />
+          )}
+          {view === "catchup" && (
+            <ScheduleCatchUp
+              entries={missed}
+              pending={pending}
+              onComplete={(dateKey, activity) => void complete({ activityId: activity.id, checked: true }, dateKey)}
+              onAddToday={(dateKey, activity) => void addToToday(dateKey, activity)}
+            />
+          )}
         </div>
-        <span className={s.streak} data-part="streak">
-          <StreakBadge
-            days={streakState.currentStreak}
-            todayCounted={!!streakState.todayCounted}
-            week={streakState.week || []}
-            jokers={(streakState.jokers || 0) + (streakState.freeShields || 0)}
-            href="/serie"
-            weekShare={goalShare}
-          />
-        </span>
-      </div>
-      {view === "activities" ? (
-        <ScheduleActivityList
-          days={days}
-          pending={pending}
-          onToggle={(date, a) =>
-            void complete({ activityId: a.id, checked: !a.checked }, date)
-          }
-          onOpenDay={(date) => {
-            setView("week");
-            selectDate(date);
-          }}
-        />
-      ) : (
-        <div className={s.columns} data-part="columns">
-          <div className={s.main} data-part="main">
-            {view === "catchup" && (
-              <div className="motion-step-forward">
-                <ScheduleCatchUp
-                  entries={missed}
-                  pending={pending}
-                  onComplete={(dateKey, activity) =>
-                    void complete({ activityId: activity.id, checked: true }, dateKey)
-                  }
-                  onAddToday={(dateKey, activity) => void addToToday(dateKey, activity)}
-                />
-              </div>
-            )}
-            {view === "week" && (
-              <ScheduleWeekStrip
-                week={week}
-                weekDays={weekDays}
-                today={today}
-                selectedDate={day?.dateKey}
-                canPrevious={weekNumbers.includes(week - 1)}
-                canNext={weekNumbers.includes(week + 1)}
-                onShift={(offset) => showWeek(week + offset)}
-                onSelect={selectDate}
-              />
-            )}
-            {view === "month" && (
-              <ScheduleCalendar
-                days={days}
-                selectedDate={day?.dateKey || today}
-                onSelectDate={selectDate}
-              />
-            )}
-            {view === "today" && day && day.dateKey !== today && (
-              <p className={s.notice} data-part="notice">
+        {timed && planner.day && (
+          <PlannerDay planner={planner} day={planner.day} edge={edge} onNotes={(text) => saveDay({ notesJson: JSON.stringify({ text }) })}>
+            {selectedDate === today && day!.dateKey !== today && (
+              <p className={p.quiet} data-part="notice" role="status">
                 {today > schedule.endDate
                   ? "Votre calendrier est terminé. Prolongez-le ou recalculez votre parcours pour continuer."
-                  : `Pas de séance aujourd’hui. Voici votre prochaine séance disponible : ${formatDate(day.dateKey)}.`}
+                  : `Pas de séance aujourd’hui. Voici votre prochaine séance disponible : ${formatDate(day!.dateKey)}.`}
               </p>
             )}
-            {view !== "catchup" && day && isCatchUpDay(day, catchUpSlot) && slotEntries.length > 0 && (
-              <div className="motion-step-forward" data-part="catch-up-slot">
-                <ScheduleCatchUp
-                  slot
-                  entries={slotEntries}
-                  pending={pending}
-                  onComplete={(dateKey, activity) =>
-                    void complete({ activityId: activity.id, checked: true }, dateKey)
-                  }
-                />
+            {slotEntries.length > 0 && (
+              <div data-part="catch-up-slot">
+                <ScheduleCatchUp slot entries={slotEntries} pending={pending} onComplete={(dateKey, activity) => void complete({ activityId: activity.id, checked: true }, dateKey)} />
               </div>
             )}
-            {view !== "catchup" &&
-              (day ? (
-                <div className={`motion-step-forward ${s.session}`} key={day.id} data-part="day-glide">
-                  <ScheduleDayDetail
-                    day={day}
-                    nextDay={nextDay}
-                    pending={pending}
-                    onActivity={(a: Activity) =>
-                      void complete({ activityId: a.id, checked: !a.checked })
-                    }
-                    onDay={() => void complete({ completed: !day.completed })}
-                    onNotes={(text) =>
-                      saveDay({ notesJson: JSON.stringify({ text }) })
-                    }
-                    highlight={highlight}
-                    onHighlighted={() => setHighlight(null)}
-                  />
-                </div>
-              ) : null)}
-            {view === "today" && <FreeFrenchCard streak={streakState} onStreak={(next) => setStreak(next)} />}
-            {view !== "catchup" &&
-              (day ? null : (
-                <Surface
-                  as="section"
-                  material="panel"
-                  padding="none"
-                  className={s.empty}
-                >
-                  <TodayIcon size={iconSize.xl} aria-hidden="true" />
-                  <h2 className={t.panelTitle}>Aucune séance prévue</h2>
-                  <span className={t.meta}>
-                    Recalculez votre parcours pour organiser la suite.
-                  </span>
-                </Surface>
-              ))}
+          </PlannerDay>
+        )}
+        {timed && !day && (
+          <div className={s.empty}>
+            <TodayIcon size={iconSize.xl} aria-hidden="true" />
+            <h2 className={t.panelTitle}>Aucune séance prévue</h2>
+            <span className={t.meta}>Recalculez votre parcours pour organiser la suite.</span>
           </div>
-          <ScheduleAside
-            weekDays={weekDays}
-            selectedDate={day?.dateKey}
-            today={today}
-            skillMinutes={skillMinutes}
-            done={done + carriedTotal}
-            planned={planned + carriedTotal}
-            carried={carriedTotal}
-            onOpenDay={(dateKey, skill) => {
-              selectDate(dateKey);
-              setView("today");
-              setHighlight(skill ? { skill, n: Date.now() } : null);
-            }}
-          />
-        </div>
+        )}
+      </section>
+      {timed && day?.dateKey === planner.start && <FreeFrenchCard streak={streakState} onStreak={(next) => setStreak(next)} />}
+      {planner.method && (
+        <ActivityDetail
+          activity={planner.method.activity}
+          launch={planner.launchState(planner.method.activity)}
+          pending={pending}
+          onLaunch={() => planner.launch(planner.method!.activity)}
+          onToggle={() => planner.toggle(planner.method!.key, planner.method!.activity)}
+          onClose={() => planner.setMethod(null)}
+        />
       )}
       {historyDialog}
       {confirmDialog}

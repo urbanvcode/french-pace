@@ -600,3 +600,22 @@ test("the rule sheet builds each tense by itself, and never adds two together", 
   assert.equal(withoutForm("L’action en cours dans le récit (imparfait)", "imparfait"), "L’action en cours dans le récit");
   assert.equal(withoutForm("La durée (depuis, pendant)", "imparfait"), "La durée (depuis, pendant)");
 });
+
+test("« Les mots qui vont ensemble » asks for what its checks accept", () => {
+  const step = (answer: string, text: string): AtelierStep => ({
+    id: "p1", point: "p0", label: "un salaire", text, result: text.replace("___", answer),
+    moves: [
+      { kind: "multi", ask: "Lesquels vont avec « un salaire » ?", options: ["négocier un salaire", "toucher un salaire", "conduire un salaire", "réussir un salaire", "verser un salaire"], correct: [0, 1, 4], why: "Un salaire se négocie et se verse ; on peut aussi dire « percevoir un salaire »." },
+      { kind: "type", ask: "Complétez.", answer, accepted: [], choices: [answer, "un horaire", "un contrat"], why: "Un salaire est l’argent reçu pour un travail." },
+    ],
+  });
+  const good = step("un salaire", "Avant de signer, Hamza veut négocier ___ plus élevé.");
+  // Several answers are right in a pick of several: saying so is no contradiction.
+  assert.deepEqual(stepIssues(good, [{ id: "p0" }]), []);
+  const atelier = (one: AtelierStep) => ({ ...grammar, skill: "vocabulary" as const, game: "ensemble", play: { steps: [one] } });
+  const refused = (one: AtelierStep) => atelierIssues(atelier(one), size).issues.filter((issue) => issue.includes("le trou donne"));
+  assert.deepEqual(refused(good), []);
+  assert.equal(refused(step("négocier", "Hamza veut ___ son salaire.")).length, 1, "the companion word would give its pair away");
+  assert.deepEqual(moveOrder(good), [1, 0], "the word first, then what goes with it");
+  assert.match(gameById("ensemble")!.contract, /answer = le mot visé/u);
+});

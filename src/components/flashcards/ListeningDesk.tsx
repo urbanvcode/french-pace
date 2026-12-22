@@ -1,35 +1,26 @@
 // SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 "use client";
 
-import type { ReactNode } from "react";
-import type { ListeningLayout } from "./ActivityListeningPlayer";
+import { useMemo, useState, type ReactNode } from "react";
+import { ListeningStageContext, type ListeningLive } from "./listening-stage";
 import s from "./ListeningDesk.module.css";
 
 /**
- * A listening activity's player and its questions, held together as one screen (12.3, the user's
- * pick: the docked bar). The folded player stays at the top while the questions scroll under it. The
- * questions take the listening colour where they used charcoal (the chosen answer, « Suivant »), and
- * their answers the listening look (a tinted key, a soft lift, a tinted chosen card).
+ * A listening activity as one card (22 Dec 2026): the recording on top in the listening colour, the
+ * question under it on white, and the conversation beside the question once it is asked for. On the
+ * results the parts stand apart, as the results bring their own cards.
  */
-export default function ListeningDesk({
-  layout = "dock",
-  pinned = true,
-  player,
-  questions,
-}: {
-  /** The folded bar stays at the top while answering; on the results and corrections it doesn't, so
-   * its glass never sits over text being read. */
-  pinned?: boolean;
-  layout?: ListeningLayout;
-  player: ReactNode;
-  questions?: ReactNode;
-}) {
+export default function ListeningDesk({ results = false, player, questions }: { results?: boolean; player: ReactNode; questions?: ReactNode }) {
+  const [live, publish] = useState<ListeningLive | null>(null);
+  const [proof, setProof] = useState<number | null>(null);
+  const stage = useMemo(() => ({ live, publish, proof, setProof }), [live, proof]);
   return (
-    <div className={s.desk} data-listening-desk data-layout={layout} data-pinned={pinned || undefined}>
-      {/* Listening's wash behind an open activity comes from the Activités screen (RevisionStudio),
-          which washes any open activity in its competence's colour: a second one would double it. */}
-      <div className={s.player}>{player}</div>
-      {questions && <div className={s.questions}>{questions}</div>}
-    </div>
+    <ListeningStageContext.Provider value={stage}>
+      {/* Listening's wash behind an open activity comes from the Activités screen (RevisionStudio). */}
+      <div className={`${s.desk} motion-fade-in`} data-listening-desk data-results={results || undefined}>
+        {player}
+        {questions && <div className={s.questions}>{questions}</div>}
+      </div>
+    </ListeningStageContext.Provider>
   );
 }

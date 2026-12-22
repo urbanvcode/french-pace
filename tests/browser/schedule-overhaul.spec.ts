@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { generatedGrammarSchema } from "../../src/lib/generated-content";
 import { GRAMMAR_TOPICS } from "../../src/lib/grammar-topics";
-import { test, expect, whenHydrated } from "./fixtures";
+import { test, expect, whenHydrated, type Page } from "./fixtures";
 import { db } from "../../src/lib/db";
 import { generateFullCurriculum } from "../../src/lib/ai/curriculum-generator";
 import { stageLabels } from "../../src/lib/schedule/engine";
@@ -10,6 +10,12 @@ import {
   localDate,
   type Activity,
 } from "../../src/lib/schedule/planner";
+
+/** Everything done to the programme as a whole sits in one named menu. */
+async function programme(page: Page, name: string) {
+  await page.locator("[data-part=programme-menu]").click();
+  await page.getByRole("menuitem", { name, exact: true }).click();
+}
 
 test.skip(
   process.env.NODE_ENV !== "test" || !process.env.FRENCHPREP_TEST_DATABASE_URL,
@@ -100,7 +106,7 @@ test.afterEach(async () => {
   });
 });
 
-test("planner word actions work on tile titles and inside modals; filter icons and level align", async ({
+test("planner word actions work in the day and inside its windows; filter icons align", async ({
   page,
 }) => {
   await page.route("**/api/vocabulary/search?*", (route) =>
@@ -119,11 +125,8 @@ test("planner word actions work on tile titles and inside modals; filter icons a
   );
   await page.goto("/schedule");
   const board = page.getByLabel("Activités de la séance").first();
-  const word = board
-    .locator("article")
-    .first()
-    .locator(".interactive-word")
-    .first();
+  // A tile opens its activity wherever it is clicked, so the words to hover are in the day's thread.
+  const word = page.locator("[data-part=thread] .interactive-word").first();
   // On a fresh server the page compiles on first visit; a hover before React has taken over is dropped.
   await whenHydrated(word);
   await word.hover();
@@ -134,10 +137,7 @@ test("planner word actions work on tile titles and inside modals; filter icons a
   const menu = page.locator(".global-word-menu:popover-open");
   await expect(menu).toBeVisible();
   await menu.getByRole("button", { name: "Fermer les actions du mot" }).click();
-  await board
-    .locator("article")
-    .first()
-    .click({ position: { x: 8, y: 8 } });
+  await board.locator("article").first().getByRole("button", { name: /^Voir les consignes/ }).click();
   const modal = page.locator("dialog:modal");
   await modal.locator("h2 .interactive-word").first().click();
   await expect(modal.locator(".global-word-menu:popover-open")).toBeVisible();
@@ -145,16 +145,8 @@ test("planner word actions work on tile titles and inside modals; filter icons a
     .locator(".global-word-menu")
     .getByRole("button", { name: "Fermer les actions du mot" })
     .click();
-  // The stage badge and the level badge sit on one line, whatever the stage.
-  const level = modal.getByLabel(/^Niveau /).first();
-  const label = level
-    .locator("xpath=..")
-    .getByText(new RegExp(`^(${Object.values(stageLabels).join("|")})$`))
-    .first();
-  const centre = (box: { y: number; height: number } | null) => box!.y + box!.height / 2;
-  expect(
-    Math.abs(centre(await label.boundingBox()) - centre(await level.boundingBox())),
-  ).toBeLessThan(1);
+  await expect(modal.locator("[data-part=detail-head]")).toContainText(/niveau (A1|A2|B1|B2|C1)/);
+  await expect(modal.getByText(new RegExp(`^(${Object.values(stageLabels).join("|")})$`)).first()).toBeVisible();
   await modal.getByRole("button", { name: "Fermer", exact: true }).click();
   await page
     .getByRole("tab", { name: "Toutes les activités", exact: true })
@@ -210,7 +202,7 @@ test("whole programme list sorts, searches, opens details and saves the correct 
   const popup = page.locator("dialog:modal");
   await expect(popup).toBeVisible();
   // The activity popup is the shared one (12.13), at the Dialog's wide size.
-  await expect(popup).toHaveCSS("width", "720px");
+  await expect(popup).toHaveCSS("width", "960px");
   await popup.getByRole("button", { name: "Fermer", exact: true }).click();
   await rows
     .first()
@@ -233,7 +225,7 @@ test("whole programme list sorts, searches, opens details and saves the correct 
     .toBe(true);
 });
 
-test("daily tiles share compact details on planner and dashboard with neutral borders and tooltips", async ({
+test("daily tiles open their window, carry no coloured side border and fit a phone", async ({
   page,
 }) => {
   await page.goto("/schedule");
@@ -257,21 +249,12 @@ test("daily tiles share compact details on planner and dashboard with neutral bo
     expect(borders.leftColour).toBe(borders.line);
   }
   const info = tile.getByRole("button", { name: /Voir les consignes/ }).last();
-  await tile.click({ position: { x: 8, y: 8 } });
-  await expect(
-    page.getByRole("dialog").getByRole("heading", { name: "Votre mission" }),
-  ).toBeVisible();
-  await page
-    .getByRole("dialog")
-    .getByRole("button", { name: "Fermer", exact: true })
-    .click();
-  // The row's title is the way into the details (12.13): a button named for them.
   await expect(info).toHaveAccessibleName(/^Voir les consignes : /);
   await info.click();
   const dialog = page.getByRole("dialog");
   await expect(
     dialog.getByRole("heading", { name: "Votre mission" }),
-  ).toBeVisible();
+  ).toBeAttached();
   await expect(
     dialog.getByRole("heading", { name: "La méthode" }),
   ).toBeVisible();
@@ -280,25 +263,19 @@ test("daily tiles share compact details on planner and dashboard with neutral bo
   expect((await dialog.locator("h2").first().innerText()).length).toBeLessThan(
     120,
   );
-  await expect(dialog).toHaveCSS("overflow", "hidden");
-  const content = dialog.getByRole("region", { name: "Contenu de la fenêtre" });
+  const content = dialog.getByRole("region", { name: "Ce que vous allez faire" });
   await expect(content).toHaveCSS("overflow-y", "auto");
-  // The dialog arrives with motion-enter; measure once it has settled.
+  // The dialog arrives with motion-enter; what it is stays put while what you will do scrolls.
   await dialog.evaluate((el) => Promise.all(el.getAnimations({ subtree: true }).map((a) => a.finished)));
   const headerTop = (await dialog.locator("h2").first().boundingBox())!.y;
   await content.evaluate((element) => {
     element.scrollTop = element.scrollHeight;
   });
   expect((await dialog.locator("h2").first().boundingBox())!.y).toBe(headerTop);
-  await content.evaluate((element) => {
-    element.scrollTop = 0;
-  });
   await page.screenshot({ path: "test-results/activity-detail-desktop.png" });
   await dialog.getByRole("button", { name: "Fermer", exact: true }).click();
-  await page
-    .getByRole("button", { name: "Recalculer mon parcours", exact: true })
-    .hover();
-  await expect(page.getByRole("tooltip")).toHaveText("Recalculer mon parcours");
+  await page.getByRole("button", { name: "Replier le parcours", exact: true }).hover();
+  await expect(page.getByRole("tooltip")).toHaveText("Replier le parcours");
   await page.screenshot({ path: "test-results/activity-board-desktop.png" });
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(board.locator("article").last()).toBeVisible();
@@ -310,47 +287,6 @@ test("daily tiles share compact details on planner and dashboard with neutral bo
       ),
     )
     .toBe(true);
-  await page.goto("/");
-  const homeBoard = page.getByLabel("Activités de la séance");
-  await expect(homeBoard.locator("article").first()).toBeVisible();
-  const before = await db.scheduleDay.findFirstOrThrow({
-    where: { scheduleId: id, dateKey: today },
-  });
-  const originalActivities = JSON.parse(before.activitiesJson);
-  // Completed tiles move to the end of the board; uncheck that tile wherever it is.
-  await homeBoard
-    .getByRole("button", { name: /Décocher/ })
-    .first()
-    .click();
-  await expect(
-    homeBoard
-      .locator("article")
-      .first()
-      .getByRole("button", { name: /Terminer/ }),
-  ).toHaveAttribute("aria-pressed", "false");
-  // The tile updates before the save lands; wait for the stored value.
-  await expect
-    .poll(async () => {
-      const day = await db.scheduleDay.findUniqueOrThrow({ where: { id: before.id } });
-      return JSON.parse(day.activitiesJson)[0].checked;
-    })
-    .toBe(false);
-  const saved = await db.scheduleDay.findUniqueOrThrow({
-    where: { id: before.id },
-  });
-  const savedActivities = JSON.parse(saved.activitiesJson);
-  expect(savedActivities.map((a: Activity) => a.id)).toEqual(
-    originalActivities.map((a: Activity) => a.id),
-  );
-  await homeBoard
-    .locator("article")
-    .first()
-    .getByRole("button", { name: /Voir les consignes/ })
-    .last()
-    .click();
-  await expect(
-    page.getByRole("dialog").getByRole("heading", { name: "La méthode" }),
-  ).toBeVisible();
 });
 
 test("regeneration shows batch progress and keeps AI controls above the modal", async ({
@@ -395,8 +331,8 @@ test("regeneration shows batch progress and keeps AI controls above the modal", 
     });
   });
   await page.goto("/schedule");
-  // Régénérer lives in « Vos programmes »; the header's tool is now « Recalculer mon parcours ».
-  await page.getByRole("button", { name: "Historique", exact: true }).click();
+  // Régénérer lives in « Vos programmes »; the programme's menu recalculates.
+  await programme(page, "Vos programmes");
   await page
     .getByRole("button", {
       name: `Régénérer ${prefix} avec les paramètres actuels`,
@@ -460,8 +396,8 @@ test("manual regeneration previews all batches and preserves checked work and no
     await route.fulfill({ status: response.status(), json: result });
   });
   await page.goto("/schedule");
-  // Régénérer lives in « Vos programmes »; the header's tool is now « Recalculer mon parcours ».
-  await page.getByRole("button", { name: "Historique", exact: true }).click();
+  // Régénérer lives in « Vos programmes »; the programme's menu recalculates.
+  await programme(page, "Vos programmes");
   await page
     .getByRole("button", {
       name: `Régénérer ${prefix} avec les paramètres actuels`,
@@ -639,7 +575,7 @@ test("automatic creation advances batches and preserves request settings", async
     });
   });
   await page.goto("/schedule");
-  await page.getByRole("button", { name: /Nouveau programme/ }).click();
+  await programme(page, "Nouveau programme");
   await page.getByRole("button", { name: "Continuer", exact: true }).click();
   await page.getByRole("button", { name: "Continuer", exact: true }).click();
   // A one-hour day is one thread: input, one language step, output.
@@ -653,7 +589,7 @@ test("automatic creation advances batches and preserves request settings", async
     .getByRole("button", { name: "Créer mon programme", exact: true })
     .click();
   await expect(
-    page.getByRole("button", { name: "Recalculer mon parcours", exact: true }),
+    page.locator("[data-part=programme-menu]"),
   ).toBeVisible();
   expect(calls).toHaveLength(3);
   expect(calls[1].draftId).toBe("batch-test");

@@ -48,17 +48,14 @@ test("changing a planner reading activity to exam format keeps its objective and
     ),
   );
   const question = page.locator("[data-question] h3").last();
-  await expect(question).toHaveText("D’où part la séance ?");
-  await page.getByRole("button", { name: /^Créé pour vous/ }).click();
-  await page.getByRole("button", { name: /^Format examen/ }).click();
+  await expect(question).toHaveText("Quel exercice ?");
+  await page.getByRole("button", { name: /^Série courte/ }).click();
+  await page.getByRole("button", { name: /^Modifier : Étendue de la série/ }).click();
   await page.getByRole("button", { name: /^Série mixte/ }).click();
-  await expect(question).toHaveText("Quel niveau d’entraînement ?");
-  await page.getByRole("button", { name: "Continuer", exact: true }).click();
-  // The planner's subject is offered as the theme; « Surprise » leaves it out.
+  // The planner's subject is offered as the theme; an empty field leaves it out.
   await expect(page.getByLabel("Votre thème")).toHaveValue("L’intelligence artificielle à l’école");
-  await page.getByRole("button", { name: /^Surprise/ }).click();
-  const recap = await toRecap(page);
-  await expect(recap.locator("li").filter({ hasText: "Thème" })).toContainText("Surprise");
+  await page.getByLabel("Votre thème").fill("");
+  await toRecap(page);
   await expect(page.getByLabel(/Objectif de votre programme/)).toHaveValue(/Relevez les craintes/);
   await expect(page.getByText(/Cet objectif sera adapté au format choisi/)).toBeVisible();
   await page.getByRole("button", { name: "Créer la séance", exact: true }).click();
@@ -121,8 +118,8 @@ test("planner reading subject reaches generation and progress separates question
       }),
     ),
   );
-  const recap = await toRecap(page);
-  await expect(recap.locator("li").filter({ hasText: "Thème" })).toContainText("L’intelligence artificielle à l’école");
+  await toRecap(page);
+  await expect(page.getByLabel("Votre thème")).toHaveValue("L’intelligence artificielle à l’école");
   await page.getByRole("button", { name: "Créer la séance", exact: true }).click();
   await expect(
     page.getByText(/Questions vérifiées : 0\/20 · unités de lecture : 0\/15/),

@@ -50,34 +50,35 @@ test("every guide opens with its title, steps and, for a space, a way to open it
   await shot(page, "guide-hover", true);
 });
 
-test("the hub lists guides and features, and search finds answers across Aide", async ({
+test("Aide's doors lead to the guides, and search finds answers across it", async ({
   page,
 }) => {
   await page.goto("/aide");
   const search = page.locator("input[data-help-search]");
   await whenHydrated(search);
-  await expect(
-    page.locator('a[href="/aide/planifier"]', {
-      hasText: "Votre programme, jour par jour",
-    }),
-  ).toBeVisible();
-  await expect(page.locator('a[href="/aide/survol-des-mots"]')).toBeVisible();
   await shot(page, "hub", true);
+  // A door opens its room at its own address, and the way back leads home.
+  await page.getByRole("button", { name: /Votre journée/ }).click();
+  await expect(page).toHaveURL(/room=day$/);
+  await expect(page.locator('a[href="/aide/planifier"]', { hasText: "Planifier" })).toBeVisible();
+  await page.getByRole("tab", { name: "Les petits outils" }).click();
+  await expect(page.locator('a[href="/aide/survol-des-mots"]')).toBeVisible();
+  await page.getByRole("button", { name: "Toute l’aide" }).click();
+  await expect(page).toHaveURL(/\/aide$/);
 
   // Accents don't matter: « reglages » finds « Réglages ».
   await search.fill("sauvegarde");
   const results = page.locator("[data-help-results]");
   await expect(results).toBeVisible();
   await expect(results.locator('a[href="/aide/sauvegarde"]')).toBeVisible();
-  await expect(
-    results.locator('a[href="/aide/questions#backup"]'),
-  ).toBeVisible();
-  await expect(page.locator('a[href="/aide/planifier"]')).toBeHidden();
+  await results.locator("details#backup summary").click();
+  await expect(results.locator("details#backup")).toContainText("Télécharger la sauvegarde");
+  await expect(page.getByRole("button", { name: /Votre journée/ })).toHaveCount(0);
   await shot(page, "search");
   await search.fill("zzzz introuvable");
   await expect(page.getByText("Rien trouvé.", { exact: false })).toBeVisible();
   await search.fill("");
-  await expect(page.locator('a[href="/aide/planifier"]')).toBeVisible();
+  await expect(page.getByRole("button", { name: /Votre journée/ })).toBeVisible();
 });
 
 test("a link to a question opens its answer; troubleshooting and glossary read in English too", async ({
@@ -100,7 +101,10 @@ test("a link to a question opens its answer; troubleshooting and glossary read i
   ).toBeVisible();
   await shot(page, "troubleshooting-en");
   await page.goto("/aide/glossaire");
-  await expect(page.getByText("Ctrl / ⌘ + K")).toBeVisible();
+  await expect(page.locator("kbd", { hasText: "Ctrl" }).first()).toBeVisible();
+  // A term shows its meaning when it is picked.
+  await page.getByRole("button", { name: "NCLC", exact: true }).click();
+  await expect(page.locator("b", { hasText: "NCLC" }).first()).toBeVisible();
   await page.getByRole("tab", { name: "Français" }).click();
 });
 
@@ -126,7 +130,13 @@ test("a guide's scene plays to its last picture, and quoted terms show in bold, 
   await expect(stage).toHaveAttribute("data-play", "");
   await expect(stage.getByText("un très mauvais temps")).toBeVisible({ timeout: 10_000 });
   await expect(page.locator("strong.inline-quoted-term").first()).toBeVisible();
-  await expect(page.locator('[data-guide="selection"]')).not.toContainText("«");
+  // The guide's own words; what its drawings show is the app's screens, as they are.
+  const words = await page.locator('[data-guide="selection"]').evaluate((guide) => {
+    const copy = guide.cloneNode(true) as HTMLElement;
+    copy.querySelectorAll("[data-scene]").forEach((scene) => scene.remove());
+    return copy.textContent;
+  });
+  expect(words).not.toContain("«");
   await shot(page, "scene-selection");
 });
 
@@ -139,6 +149,11 @@ test("Aide's film streams in pieces, with its poster", async ({ page }) => {
   expect(poster.status()).toBe(200);
   await page.goto("/aide");
   await expect(page.locator("video[data-help-film]")).toHaveAttribute("poster", "/api/help/film?poster");
+  // Put away, it leaves the first screen and waits in « Bien commencer ».
+  await page.getByRole("button", { name: "Ranger le film" }).click();
+  await expect(page.locator("video[data-help-film]")).toHaveCount(0);
+  await page.getByRole("button", { name: /Bien commencer/ }).click();
+  await expect(page.locator("video[data-help-film]")).toBeVisible();
 });
 
 test("a preparation explains its wait and leads to the guide", async ({ page }) => {
@@ -147,4 +162,13 @@ test("a preparation explains its wait and leads to the guide", async ({ page }) 
   await page.goto("/aide/questions#why-long");
   await expect(page.locator("details#why-long")).toHaveAttribute("open", "");
   await expect(page.getByText("un second lecteur relit chaque question", { exact: false }).first()).toBeVisible();
+});
+
+test("every page of Aide fits a phone", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  for (const url of ["/aide", "/aide?room=day", "/aide?room=about", "/aide/questions", "/aide/glossaire", "/aide/planifier", "/aide/licence", "/aide/licences", "/conditions", "/confidentialite"]) {
+    await page.goto(url);
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), url).toBeLessThanOrEqual(0);
+  }
 });

@@ -478,7 +478,7 @@ html[data-reduced-motion="true"] .motion-lift:focus-within {
     transform: scale(1.16);
   }
 }
-.motion-wash-swell i {
+.motion-wash-swell {
   animation: motion-wash-swell calc(var(--motion-slow-reveal) * 3) var(--motion-ease) both;
 }
 
@@ -585,7 +585,7 @@ html[data-reduced-motion="true"] [data-mark] * {
   .motion-draw,
   .motion-pen,
   .motion-ring,
-  .motion-wash-swell i {
+  .motion-wash-swell {
     animation: none;
   }
 }
@@ -596,6 +596,6 @@ html[data-reduced-motion="true"] .motion-ring,
 html[data-reduced-motion="true"] .motion-bloom,
 html[data-reduced-motion="true"] .motion-letter,
 html[data-reduced-motion="true"] .motion-letter-lit,
-html[data-reduced-motion="true"] .motion-wash-swell i {
+html[data-reduced-motion="true"] .motion-wash-swell {
   animation: none;
 }

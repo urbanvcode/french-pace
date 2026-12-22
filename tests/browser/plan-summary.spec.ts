@@ -6,10 +6,13 @@ import { expect, test } from "@playwright/test";
 test("new programme summary and review draw the route, week, rings, phases and session", async ({ page }) => {
   await page.setViewportSize({ width: 1400, height: 1000 });
   await page.goto("/schedule");
-  const fresh = page.getByRole("button", { name: /Nouveau programme/ });
+  const menu = page.locator("[data-part=programme-menu]");
   const summary = page.getByRole("complementary", { name: "Votre parcours en direct" });
-  await expect(fresh.or(summary).first()).toBeVisible();
-  if (await fresh.isVisible()) await fresh.click();
+  await expect(menu.or(summary).first()).toBeVisible();
+  if (await menu.isVisible()) {
+    await menu.click();
+    await page.getByRole("menuitem", { name: "Nouveau programme", exact: true }).click();
+  }
   await expect(summary).toBeVisible();
   await expect(summary.locator('[data-part="ring-meter"]')).toHaveCount(2);
   await expect(summary.getByText("5 jours d’étude · 2 de repos par semaine")).toBeVisible();
@@ -44,10 +47,13 @@ test("a new programme starts from the welcome's plan and base level", async ({ p
     localStorage.setItem("frenchprep:learning-preferences", JSON.stringify({ defaultLevel: "B2" }));
   });
   await page.reload();
-  const fresh = page.getByRole("button", { name: /Nouveau programme/ });
+  const menu = page.locator("[data-part=programme-menu]");
   const summary = page.getByRole("complementary", { name: "Votre parcours en direct" });
-  await expect(fresh.or(summary).first()).toBeVisible();
-  if (await fresh.isVisible()) await fresh.click();
+  await expect(menu.or(summary).first()).toBeVisible();
+  if (await menu.isVisible()) {
+    await menu.click();
+    await page.getByRole("menuitem", { name: "Nouveau programme", exact: true }).click();
+  }
   await expect(summary.getByText("3 jours d’étude · 4 de repos par semaine")).toBeVisible();
   await expect(page.getByRole("button", { name: /Préparer un examen/ })).toHaveAttribute("aria-pressed", "true");
   await expect(page.getByRole("combobox", { name: /examen/i }).or(page.getByRole("button", { name: "TEF Canada" })).first()).toBeVisible();

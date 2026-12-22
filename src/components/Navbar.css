@@ -281,13 +281,18 @@ html[data-sidebar-hidden="true"] .compact-menu {
   transform: scale(1.1);
 }
 /* A short window: the icons sit closer, and scroll if they still can't all clear the row of marks. */
-@media (max-height: 759px) {
+@media (max-height: 829px) {
   .compact-menu {
     --drop-size: calc(var(--control-capsule-icon) - var(--space-1));
     --drop-gap: 0px;
   }
   .compact-item[data-section-start] {
     margin-top: var(--space-1);
+  }
+}
+@media (max-height: 679px) {
+  .compact-menu {
+    --drop-size: calc(var(--control-capsule-icon) - var(--space-2));
   }
 }
 /* The page's top line starts clear of the circle, on every screen. */

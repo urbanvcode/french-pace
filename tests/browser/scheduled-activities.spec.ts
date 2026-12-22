@@ -2,6 +2,7 @@
 import vocabularyFive from "../fixtures/vocabulary-five-formats.json";
 import grammarFive from "../fixtures/grammar-si-five-formats.json";
 import { test, expect, type Page } from "./fixtures";
+import { showAs } from "./activites-fixture";
 import { card } from "../fixtures/vocabulary-card";
 import { db } from "../../src/lib/db";
 import { normalizeWord } from "../../src/lib/vocabulary";
@@ -613,9 +614,7 @@ test("collection resumes the saved attempt and toggles completion from cards and
     collection.getByRole("button", { name: /^Marquer comme non terminée :/ }),
   ).toHaveAttribute("aria-pressed", "true");
   expect(writes).toBe(1);
-  await collection
-    .getByRole("tab", { name: "Vue liste", exact: true })
-    .click();
+  await showAs(page, "Liste");
   await collection
     .getByRole("button", { name: /^Marquer comme non terminée :/ })
     .click();
@@ -629,10 +628,10 @@ test("collection resumes the saved attempt and toggles completion from cards and
     .getByRole("tab", { name: "Toutes les activités", exact: true })
     .click();
   await expect(
-    collection.getByRole("button", { name: /^Reprendre l’activité :/ }),
+    collection.getByRole("button", { name: /^Reprendre : / }),
   ).toBeVisible();
   await collection
-    .getByRole("button", { name: /^Reprendre l’activité :/ })
+    .getByRole("button", { name: /^Reprendre : / })
     .click();
   await expect(page).toHaveURL(/attempt=attempt-1/);
   await expect(
@@ -1016,12 +1015,12 @@ test("automatic AI generation opens a writing mission and preserves its draft wi
         (await newControl.boundingBox())!.y,
     ),
   ).toBeLessThan(2);
-  expect(
-    Math.abs(
-      (await completeControl.boundingBox())!.y -
-        (await newControl.boundingBox())!.y,
-    ),
-  ).toBeLessThan(2);
+  // « Valider » is named, the others are round marks in their capsule: one line, by their middles.
+  const middle = async (control: typeof newControl) => {
+    const box = (await control.boundingBox())!;
+    return box.y + box.height / 2;
+  };
+  expect(Math.abs((await middle(completeControl)) - (await middle(newControl)))).toBeLessThan(2);
   expect(
     await newControl.evaluate((el) => getComputedStyle(el).borderRadius),
   ).toEqual(
@@ -1078,98 +1077,35 @@ test("activity collection scales through cards and sortable lists with shared fi
   );
   await page.goto("/flashcards?tab=activities");
   const collection = page.getByRole("region", { name: "Activités planifiées" });
-  await expect(collection.getByRole("heading", { level: 3 })).toHaveCount(12);
-  await expect(
-    collection.getByText("1–12 sur 60 activités", { exact: true }),
-  ).toBeVisible();
-  await collection
-    .getByRole("button", { name: "Page suivante", exact: true })
-    .click();
-  await expect(
-    collection.getByRole("heading", { name: "Mission 12", exact: true }),
-  ).toBeVisible();
-  // 12.15: competences are labelled Chips now, so the name is on the pill itself, not in a tooltip.
-  await collection
-    .getByRole("button", { name: "Grammaire", exact: true })
-    .click();
-  await expect(
-    collection.getByRole("button", { name: "Grammaire", exact: true }),
-  ).toHaveAttribute("aria-pressed", "true");
-  await expect(
-    collection.getByText("1–12 sur 30 activités", { exact: true }),
-  ).toBeVisible();
-  await collection
-    .getByRole("tab", { name: "Vue liste", exact: true })
-    .click();
-  await expect(collection.locator("tbody tr")).toHaveCount(25);
-  await expect(
-    collection.getByText("1–25 sur 30 activités", { exact: true }),
-  ).toBeVisible();
-  // 12.15: the shared DataTable's sort buttons are named by their column.
-  await collection
-    .getByRole("button", { name: "Durée", exact: true })
-    .click();
-  await collection
-    .getByRole("button", { name: "Durée", exact: true })
-    .click();
-  await expect(collection.locator("tbody tr").first()).toContainText(
-    "Mission 58",
-  );
-  await collection
-    .getByRole("searchbox", { name: "Rechercher une activité", exact: true })
-    .fill("mission 08");
-  await expect(collection.locator("tbody tr")).toHaveCount(1);
-  await collection
-    .getByRole("button", { name: "Réinitialiser les filtres", exact: true })
-    .click();
-  await expect(collection.locator("tbody tr")).toHaveCount(25);
-  await collection
-    .getByRole("button", { name: "Filtres détaillés", exact: true })
-    .click();
-  // 12.15: the dates are the shared DateRangePicker (no native date input); the stages are chips
-  // you can see and tap, with their counts, and more than one can be chosen.
-  const dates = collection.getByRole("button", { name: /^Dates : / });
-  await expect(dates).toBeVisible();
-  // The shared row height (46 px), as every control in this row.
-  expect((await dates.boundingBox())!.height).toBeLessThanOrEqual(48);
-  await expect(collection.locator('input[type="date"]')).toHaveCount(0);
-  const recall = collection.getByRole("group", { name: "Étape" }).getByRole("button", { name: /^Rappel espacé/ });
-  await expect(recall).toContainText("20");
-  await recall.click();
-  await expect(recall).toHaveAttribute("aria-pressed", "true");
-  await expect(collection.locator("tbody tr")).toHaveCount(20);
+  // The first thirty, then the rest on demand.
+  await expect(collection.locator("article")).toHaveCount(30);
+  await collection.getByRole("button", { name: "Voir la suite" }).click();
+  await expect(collection.locator("article")).toHaveCount(60);
+  const filter = collection.getByRole("button", { name: /^Filtrer/ });
+  const panel = page.getByRole("dialog", { name: "Filtrer et trier" });
+  await filter.click();
+  await panel.getByRole("button", { name: "Grammaire", exact: true }).click();
+  await expect(panel.getByRole("button", { name: "Grammaire", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await panel.getByRole("tab", { name: "Durée" }).click();
+  await page.keyboard.press("Escape");
+  await expect(collection.locator("article")).toHaveCount(30);
+  await showAs(page, "Liste");
+  await expect(collection.locator("article").first()).toContainText("Mission 00");
+  await collection.getByRole("searchbox", { name: "Rechercher une activité", exact: true }).fill("mission 08");
+  await expect(collection.locator("article")).toHaveCount(1);
+  await collection.getByRole("button", { name: "Effacer la recherche" }).click();
+  await filter.click();
+  await panel.getByRole("group", { name: "Étape" }).getByRole("button", { name: /^Rappel espacé/ }).click();
+  await page.keyboard.press("Escape");
+  await expect(collection.locator("article")).toHaveCount(10);
   await page.reload();
-  await expect(
-    collection.getByRole("tab", { name: "Vue liste", exact: true }),
-  ).toHaveAttribute("aria-selected", "true");
+  await expect(collection.locator("[data-activity-grid]")).toHaveAttribute("data-view", "list");
   await page.setViewportSize({ width: 390, height: 844 });
   // The sidebar animates its margin when crossing the mobile breakpoint.
-  await expect
-    .poll(() =>
-      page.evaluate(
-        () => document.documentElement.scrollWidth <= window.innerWidth,
-      ),
-    )
-    .toBe(true);
-  await collection
-    .getByRole("tab", { name: "Vue cartes", exact: true })
-    .click();
-  await expect(collection.getByRole("heading", { level: 3 })).toHaveCount(12);
-  // The sidebar animates its margin when crossing the mobile breakpoint.
-  await expect
-    .poll(() =>
-      page.evaluate(
-        () => document.documentElement.scrollWidth <= window.innerWidth,
-      ),
-    )
-    .toBe(true);
-  // 12.15: the view switch is the shared Tabs, with a short visible label.
-  await expect(
-    collection.getByRole("tab", { name: "Vue cartes", exact: true }),
-  ).toHaveText("Cartes");
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });
 
-test("missed activities badge filters unfinished past activities in both views", async ({ page }) => {
+test("the missed range holds unfinished past activities in both views", async ({ page }) => {
   await setup(page);
   const dateKey = (date: Date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
   const yesterday = new Date();
@@ -1184,13 +1120,12 @@ test("missed activities badge filters unfinished past activities in both views",
   await page.goto("/flashcards?tab=activities");
   const collection = page.getByRole("region", { name: "Activités planifiées" });
   const missed = collection.getByRole("tab", { name: "Activités manquées et non terminées" });
-  await expect(missed).toContainText("2");
   await missed.click();
   await expect(missed).toHaveAttribute("aria-selected", "true");
   await expect(collection.getByRole("heading", { name: /Mission manquée/ })).toHaveCount(2);
   await expect(collection.getByRole("heading", { name: "Mission du jour" })).toHaveCount(0);
-  await collection.getByRole("tab", { name: "Vue liste" }).click();
-  await expect(collection.locator("tbody tr")).toHaveCount(2);
+  await showAs(page, "Liste");
+  await expect(collection.locator("article")).toHaveCount(2);
 });
 
 
@@ -1314,7 +1249,8 @@ test("completed quiz has a visual score, targeted review and formatted explanati
   await results.screenshot({ path: test.info().outputPath("quiz-results-desktop.png") });
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(results).toBeVisible();
-  expect(await results.evaluate((element) => element.scrollWidth > element.clientWidth)).toBe(false);
+  // The deck's tabs settle to the new width on the next frame.
+  await expect.poll(() => results.evaluate((element) => element.scrollWidth > element.clientWidth)).toBe(false);
   await results.screenshot({ path: test.info().outputPath("quiz-results-mobile.png") });
   await results.getByRole("button", { name: "Revoir la question 4" }).click();
   await expect(count(page)).toHaveText("Question 4 sur 6");

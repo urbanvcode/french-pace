@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
+import { mistakeKinds } from "@/lib/server/mistakes";
 import type { Prisma } from "@prisma/client-frenchprep-v4";
 
 const examKinds = [
@@ -66,6 +67,7 @@ export async function resetGranularData(
       await tx.atelierPlay.deleteMany();
       await tx.revancheSession.deleteMany();
       await tx.weakPoint.deleteMany();
+      await tx.practiceSession.deleteMany({ where: { kind: { in: mistakeKinds } } });
       await tx.studyStreak.deleteMany();
       break;
     case "easy-news":

@@ -148,11 +148,11 @@ test.describe("design 9.1c batch 4", () => {
       test("planifier views", async ({ page }) => {
         await seedPlan();
         await page.goto("/schedule");
-        await expect(page.locator("[class*=number]").first()).toBeVisible();
+        await expect(page.locator("[data-part=grid]")).toBeVisible();
         await settle(page, theme);
         await shot(page, "b4-planifier-today");
         measures["low contrast: planifier today"] = await lowContrast(page);
-        measures["planner activity card"] = await pixelContrast(page.locator("[class*=tile]").first());
+        measures["planner activity card"] = await pixelContrast(page.locator("[data-part=activity-cards] article").first());
         await page.getByRole("tab", { name: "Semaine", exact: true }).click();
         await settle(page, theme);
         await shot(page, "b4-planifier-week");
@@ -163,7 +163,7 @@ test.describe("design 9.1c batch 4", () => {
         await settle(page, theme);
         await shot(page, "b4-planifier-all");
         measures["low contrast: planifier all"] = await lowContrast(page);
-        await page.getByRole("tab", { name: "Aujourd’hui", exact: true }).click();
+        await page.getByRole("tab", { name: "Grille", exact: true }).click();
         await page.getByRole("button", { name: /Voir les consignes/ }).first().click();
         await settle(page, theme);
         await shot(page, "b4-planifier-brief", false);

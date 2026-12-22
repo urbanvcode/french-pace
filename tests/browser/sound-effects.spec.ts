@@ -43,17 +43,18 @@ test("Réglages turns one sound off and sets the levels; Profil switches sounds 
 });
 
 test("the welcome chimes as it opens and ticks on each step; a sound switched off stays quiet", async ({ page }) => {
-  await page.goto("/design/welcome");
-  const dialog = page.getByRole("dialog");
+  await page.goto("/aide?room=film");
+  await page.getByRole("button", { name: /Revoir l’accueil|See the welcome again/ }).click();
+  const dialog = page.locator("[data-welcome-step]");
   await expect(dialog).toBeVisible();
   await expect.poll(() => heard(page)).toContain("welcome");
-  await dialog.getByRole("button", { name: "Suivant" }).click();
+  await dialog.getByRole("button", { name: /Continuer|Continue/ }).click();
   await expect.poll(() => heard(page)).toContain("step");
   await page.evaluate(() => {
     localStorage.setItem("frenchprep:sound-effects", JSON.stringify({ off: { step: true } }));
     (window as unknown as { __frenchpaceSounds: string[] }).__frenchpaceSounds = [];
   });
-  await dialog.getByRole("button", { name: "Suivant" }).click();
+  await dialog.getByRole("button", { name: /Continuer|Continue/ }).click();
   await page.waitForTimeout(300);
   expect(await heard(page)).not.toContain("step");
 });

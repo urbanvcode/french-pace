@@ -33,7 +33,7 @@ async function toTheField(page: Page, skill: "reading" | "listening" = "reading"
   const creator = page.locator(".lesson-creator");
   await creator.getByRole("button", { name: /^TCF Canada/ }).click();
   await creator.getByRole("button", { name: /^Votre document/ }).click();
-  await expect(creator.locator("[data-question] h3").last()).toHaveText("Votre document");
+  await expect(creator.locator("[data-question] h3").last()).toHaveText("Quel document ?");
 }
 /** From the field to « Créer la séance »: the level and the quiz keep their defaults. */
 async function createNow(page: Page) {
@@ -73,10 +73,10 @@ test("one field takes a link, a text or a file, and says what it understood", as
   await expect(page.getByText("Article reconnu")).toBeVisible();
   await field.fill("Bonjour");
   await expect(page.getByText(/un peu court/)).toBeVisible();
-  await expect(page.getByRole("button", { name: "Continuer", exact: true })).toBeDisabled();
+  await expect(page.getByRole("button", { name: "Créer la séance", exact: true })).toBeDisabled();
   await field.fill(TEXT);
   await expect(page.getByText(/Texte reconnu · \d+ mots/)).toBeVisible();
-  await expect(page.getByRole("button", { name: "Continuer", exact: true })).toBeEnabled();
+  await expect(page.getByRole("button", { name: "Créer la séance", exact: true })).toBeEnabled();
   await expect(page.getByText("Analyse et quiz complets")).toHaveCount(0);
 });
 
@@ -92,7 +92,7 @@ test("a file turns the field into its transcript, and never promises one that ca
   // Tests run with no connection able to listen: the box asks for the text instead.
   await expect(field).toHaveAttribute("placeholder", "Collez ici la transcription du fichier.");
   await expect(page.getByText("Laissez vide pour la transcrire automatiquement.")).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "Continuer", exact: true })).toBeEnabled();
+  await expect(page.getByRole("button", { name: "Créer la séance", exact: true })).toBeEnabled();
   await page.getByRole("button", { name: "Retirer le fichier" }).click();
   await expect(page.getByLabel("Lien, texte ou fichier")).toBeVisible();
 });

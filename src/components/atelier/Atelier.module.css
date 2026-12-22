@@ -19,11 +19,11 @@
   justify-content: space-between;
   gap: var(--space-2);
 }
-.step,
 .screenHost {
   position: relative;
   min-width: 0;
 }
+.step,
 .screen,
 .move {
   display: grid;
@@ -142,16 +142,17 @@
   gap: var(--space-2);
 }
 .word {
+  /* Several to pick: the same tile as a bank's word. */
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
   min-height: 44px;
   padding: var(--space-2) var(--space-4);
-  border: 1px solid var(--line-strong);
-  border-radius: var(--r-pill);
-  background: var(--surface-card);
+  border: 1px solid transparent;
+  border-radius: var(--r-md);
+  background: var(--surface-soft);
   color: var(--ink);
-  font-size: var(--type-base);
+  font-size: var(--type-lg);
   text-align: left;
 }
 .word:hover:not(:disabled),
@@ -269,42 +270,10 @@
 .next:empty {
   display: none;
 }
-.points {
-  display: grid;
-  gap: 0;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.point {
-  display: grid;
-  gap: var(--space-1);
-  padding: var(--space-3) 0;
-  border-top: 1px solid var(--line);
-}
-.point:first-child {
-  border-top: 0;
-}
-.pointHead {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2);
-}
 .pointName {
   font-size: var(--type-base);
   font-weight: 600;
   color: var(--ink);
-}
-.point ul {
-  list-style: disc;
-}
-.point ul {
-  display: grid;
-  gap: var(--space-2);
-  margin: var(--space-2) 0 0;
-  padding-left: 1.2em;
 }
 .miss {
   display: grid;
@@ -339,55 +308,6 @@
   font-variant-numeric: tabular-nums;
   color: var(--ink);
 }
-.today {
-  display: grid;
-  gap: var(--space-2);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.mistake {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space-2) var(--space-5);
-  padding: var(--space-3) var(--space-4);
-  border-radius: var(--r-lg);
-  background: var(--surface-soft);
-}
-.mistake > span {
-  display: grid;
-  gap: var(--space-1);
-  align-content: start;
-}
-.row {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-}
-.row .pointName {
-  flex: 1;
-  min-width: 0;
-}
-.all .points {
-  list-style: none;
-  padding: 0;
-  margin: 0;
-  gap: 0;
-}
-.wins {
-  display: inline-flex;
-  gap: var(--space-1);
-}
-.win {
-  width: 12px;
-  height: 12px;
-  border: 1px solid var(--line-strong);
-  border-radius: var(--r-circle);
-}
-.win[data-won="true"] {
-  border-color: var(--screen-tint);
-  background: var(--screen-tint);
-}
 @media (max-width: 600px) {
   .panel {
     padding: var(--space-4);
@@ -402,16 +322,58 @@
 
 /* ---- The card look (11 Dec 2026): each turn is a card on a deck. ---- */
 /* The scene reads on the card itself; two sentences side by side keep a soft box each. */
-.step > .card {
-  padding: 0;
-  background: transparent;
+/* What there is to read has its own stage (the user, 22 Dec 2026: « text hard to read »): a soft panel in
+   the skill's colour, the sentence centred and large, its gap white. A long text reads from the left. */
+.card[data-stage] {
+  --gap-fill: var(--surface-card);
+  justify-items: center;
+  gap: var(--space-3);
+  padding: var(--space-6) var(--space-5);
+  background: color-mix(in srgb, var(--screen-tint) 7%, var(--surface-card));
+  text-align: center;
 }
-.step > .card .sentence {
+.card[data-stage] .sentence {
+  max-width: 36em;
   font-size: var(--type-2xl);
-  line-height: 1.75;
+  line-height: 1.6;
+  text-wrap: balance;
 }
-.twins .card {
-  background: var(--surface-soft);
+.card[data-stage][data-long] {
+  justify-items: start;
+  text-align: left;
+}
+.card[data-stage][data-long] .sentence {
+  font-size: var(--type-xl);
+  text-wrap: pretty;
+}
+.card[data-stage] .filling,
+.card[data-stage] .added {
+  padding: 1px var(--space-2);
+  border-radius: var(--r-sm);
+  background: var(--surface-card);
+  font-weight: 600;
+}
+.twins .card[data-stage] {
+  align-content: center;
+  padding: var(--space-5) var(--space-4);
+}
+.twins .card[data-stage] .sentence {
+  font-size: var(--type-xl);
+}
+.move .rule {
+  margin: calc(-1 * var(--space-3)) 0 0;
+}
+@media (max-width: 640px) {
+  /* Two words side by side on a phone. */
+  .bank {
+    --bank-word: 124px;
+  }
+  .card[data-stage] {
+    padding: var(--space-5) var(--space-4);
+  }
+  .card[data-stage] .sentence {
+    font-size: var(--type-xl);
+  }
 }
 .hero {
   display: flex;
@@ -447,36 +409,43 @@
   font-weight: 650;
 }
 .bank {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--bank-word, 150px)), 1fr));
   gap: var(--space-2);
+}
+.bank[data-marked] {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--bank-word, 150px)), 1fr));
 }
 .bankWord.bankWord {
   display: inline-flex;
   align-items: center;
-  gap: var(--space-1);
-  padding: var(--space-2) var(--space-4);
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: 52px;
+  padding: var(--space-2) var(--space-3);
   border: 0;
-  border-radius: var(--r-pill);
-  background: var(--surface-card);
-  box-shadow: 0 0 0 1px var(--line);
-  font-weight: 600;
+  border-radius: var(--r-md);
+  background: var(--surface-soft);
+  color: var(--ink);
+  font-size: var(--type-lg);
+  font-weight: 500;
+  text-align: center;
   transition: transform var(--motion-base) ease, box-shadow var(--motion-base) ease;
 }
 .bankWord.bankWord:hover:not(:disabled) {
   transform: translateY(-1px);
   box-shadow: 0 0 0 1px var(--screen-tint);
 }
-.bankWord[data-state="picked"] {
+.bankWord.bankWord[data-state="picked"] {
   background: color-mix(in srgb, var(--screen-tint) 12%, var(--surface-card));
   box-shadow: 0 0 0 2px var(--screen-tint);
 }
-.bankWord[data-state="right"] {
+.bankWord.bankWord[data-state="right"] {
   background: var(--state-correct-soft);
-  box-shadow: none;
+  color: var(--state-correct-ink);
 }
-.bankWord[data-state="wrong"] {
-  text-decoration: line-through;
+.bankWord.bankWord[data-state="wrong"] {
+  background: var(--state-incorrect-soft);
   color: var(--state-incorrect-ink);
 }
 .bankWord:disabled {

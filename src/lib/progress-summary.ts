@@ -1,188 +1,87 @@
 // SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
-import { db } from "@/lib/db";
-import { getDashboardSummary, parseActivities, type DashboardSummary } from "@/lib/dashboard-summary";
-import { NON_PRACTICE_SPEAKING_KINDS } from "@/lib/learning-evidence";
-import { localDate } from "@/lib/schedule/planner";
-import { skills, type SkillId } from "@/lib/skill-appearance";
+import { parseActivities } from "./dashboard-summary";
+import { db } from "./db";
+import { NON_PRACTICE_SPEAKING_KINDS } from "./learning-evidence";
+import { mistakeThemes } from "./mistakes";
+import { roadOf, skillReport, TEXT_WEIGHT, type Marked, type Road, type RoadDay, type SkillReport } from "./progress";
+import { localDate } from "./schedule/planner";
+import { mistakesOverview } from "./server/mistakes";
+import { skills, type SkillId } from "./skill-appearance";
 
-/** How far back « Mes progrès » looks for its rhythm and competence counts. */
-export const PROGRESS_WEEKS = 8;
-
-export type ProgressSkill = {
-  id: SkillId;
+export type ProgressSkill = SkillReport & {
   label: string;
-  /** Sessions finished in the last PROGRESS_WEEKS weeks. */
-  sessions: number;
-  /** Minutes planned and validated in the active programme, when there is one. */
-  planned: number;
-  validated: number;
+  /** What keeps coming back, from « Mes erreurs ». */
+  themes: { id: string; label: string; count: number }[];
 };
+export type ProgressSummary = { now: string; road: Road | null; skills: ProgressSkill[] };
 
-export type ProgressWeek = {
-  /** Monday of the week, as a date key. */
-  start: string;
-  sessions: number;
-  bySkill: Partial<Record<SkillId, number>>;
-  /** Sessions per day, Monday first. */
-  days: number[];
-};
+const skillOf = (value: unknown): SkillId | null => (typeof value === "string" && Object.hasOwn(skills, value) ? (value as SkillId) : null);
+const revisionSkill = (kind: string): SkillId | null => (kind === "grammar" ? "grammar" : ["vocabulary", "flashcards", "essentials"].includes(kind) ? "vocabulary" : null);
 
-export type ProgressSummary = Pick<
-  DashboardSummary,
-  "savedWords" | "dueWords" | "grammarLessons" | "completedTotal" | "activityTotals" | "recent"
-> & {
-  skills: ProgressSkill[];
-  weeks: ProgressWeek[];
-  streak: { current: number; longest: number; totalDays: number } | null;
-  programme: { title: string; currentLevel: string; targetLevel: string; endDate: string } | null;
-  activeDays: number;
-};
-
-const skillOf = (value: unknown): SkillId | null =>
-  typeof value === "string" && Object.hasOwn(skills, value) ? (value as SkillId) : null;
-
-function revisionSkill(kind: string): SkillId | null {
-  if (kind === "grammar") return "grammar";
-  if (["vocabulary", "flashcards", "essentials", "mixed"].includes(kind)) return "vocabulary";
-  return null;
+/** The active programme's road: how far along, and whether the date holds. The home shows it too. */
+export async function getRoad(today = localDate()): Promise<Road | null> {
+  const schedule = await db.studySchedule.findFirst({ where: { active: true }, orderBy: { createdAt: "desc" }, include: { days: { select: { dateKey: true, activitiesJson: true, completed: true, isRestDay: true } } } });
+  if (!schedule) return null;
+  const days: RoadDay[] = schedule.days.map((day) => {
+    const list = parseActivities(day.activitiesJson);
+    const minutes = (activity: (typeof list)[number]) => (typeof activity.minutes === "number" ? activity.minutes : 0);
+    return { dateKey: day.dateKey, rest: day.isRestDay, planned: list.reduce((sum, item) => sum + minutes(item), 0), validated: list.reduce((sum, item) => sum + (day.completed || item.checked ? minutes(item) : 0), 0) };
+  });
+  return roadOf(schedule, days, today);
 }
 
-function mondayOf(dateKey: string) {
-  const date = new Date(`${dateKey}T12:00:00`);
-  date.setDate(date.getDate() - ((date.getDay() + 6) % 7));
-  return localDate(date);
-}
-
-/**
- * Everything « Mes progrès » shows, read once on the server: home's totals and recent sessions,
- * the last weeks of finished sessions by day and competence, the streak and the active programme's
- * minutes by competence.
- */
+/** Everything « Mes progrès » shows: the active programme's road, and each competence's marked answers. */
 export async function getProgressSummary(now = new Date()): Promise<ProgressSummary> {
-  const since = new Date(now);
-  since.setDate(since.getDate() - PROGRESS_WEEKS * 7);
+  const today = localDate(now);
+  const since = new Date(now.getFullYear(), now.getMonth() - 3, 1);
   const window = { gte: since, lte: now };
-  const [dashboard, revisions, conversations, quizzes, writing, speaking, scheduled, streak, schedule] =
-    await Promise.all([
-      getDashboardSummary(now),
-      db.practiceSession.findMany({
-        where: { status: "completed", completedAt: window },
-        select: { kind: true, completedAt: true, grammarExerciseSetId: true },
-      }),
-      db.dailyConversationAttempt.findMany({ where: { completedAt: window }, select: { completedAt: true } }),
-      db.quizAttempt.findMany({ where: { createdAt: window }, select: { createdAt: true, lessonId: true } }),
-      db.writingSubmission.findMany({ where: { submittedAt: window }, select: { submittedAt: true } }),
-      db.speakingSubmission.findMany({
-        where: { submittedAt: window, kind: { notIn: ["conversation", ...NON_PRACTICE_SPEAKING_KINDS] } },
-        select: { submittedAt: true },
-      }),
-      db.scheduledActivityAttempt.findMany({
-        where: { completedAt: window },
-        select: { completedAt: true, activityJson: true },
-      }),
-      db.studyStreak.findFirst({ orderBy: { updatedAt: "desc" } }),
-      db.studySchedule.findFirst({
-        where: { active: true },
-        orderBy: { createdAt: "desc" },
-        select: {
-          title: true,
-          currentLevel: true,
-          targetLevel: true,
-          endDate: true,
-          days: { select: { activitiesJson: true, completed: true, isRestDay: true } },
-        },
-      }),
-    ]);
-  const lessons = quizzes.length
-    ? await db.lesson.findMany({
-        where: { id: { in: [...new Set(quizzes.map((q) => q.lessonId))] } },
-        select: { id: true, primarySkill: true },
-      })
-    : [];
-  const lessonSkill = new Map(lessons.map((l) => [l.id, skillOf(l.primarySkill)]));
-
-  const events: Array<{ at: Date; skill: SkillId | null }> = [
-    ...revisions.map((r) => ({
-      at: r.completedAt!,
-      skill: r.grammarExerciseSetId ? ("grammar" as const) : revisionSkill(r.kind),
-    })),
-    ...conversations.map((c) => ({ at: c.completedAt!, skill: null })),
-    ...quizzes.map((q) => ({ at: q.createdAt, skill: lessonSkill.get(q.lessonId) ?? null })),
-    ...writing.map((w) => ({ at: w.submittedAt, skill: "writing" as const })),
-    ...speaking.map((s) => ({ at: s.submittedAt, skill: "speaking" as const })),
-    ...scheduled.map((a) => {
-      let skill: SkillId | null = null;
-      try {
-        skill = skillOf((JSON.parse(a.activityJson) as { skill?: unknown }).skill);
-      } catch {}
-      return { at: a.completedAt!, skill };
-    }),
-  ];
-
-  const firstMonday = mondayOf(localDate(since));
-  const weeks: ProgressWeek[] = [];
-  for (let i = 0; i <= PROGRESS_WEEKS; i++) {
-    const d = new Date(`${firstMonday}T12:00:00`);
-    d.setDate(d.getDate() + i * 7);
-    const start = localDate(d);
-    if (start > localDate(now)) break;
-    weeks.push({ start, sessions: 0, bySkill: {}, days: [0, 0, 0, 0, 0, 0, 0] });
+  const [attempts, revisions, writing, speaking, road, mistakes] = await Promise.all([
+    db.scheduledActivityAttempt.findMany({ where: { status: "completed", completedAt: window }, select: { activityJson: true, completedAt: true, practiceSessionId: true, submissionId: true } }),
+    db.practiceSession.findMany({ where: { reference: "revision", status: "completed", completedAt: window }, select: { kind: true, completedAt: true, score: true, questionCount: true } }),
+    db.writingSubmission.findMany({ where: { submittedAt: window }, select: { id: true, submittedAt: true, scoreGrammar: true, scoreVocabulary: true, scoreCoherence: true } }),
+    db.speakingSubmission.findMany({ where: { submittedAt: window, kind: { notIn: ["conversation", ...NON_PRACTICE_SPEAKING_KINDS] } }, select: { submittedAt: true } }),
+    getRoad(today),
+    mistakesOverview(today),
+  ]);
+  const scores = new Map(
+    (await db.practiceSession.findMany({ where: { id: { in: attempts.flatMap((item) => item.practiceSessionId ?? []) } }, select: { id: true, score: true, questionCount: true } })).map((item) => [item.id, item]),
+  );
+  const marked: Marked[] = [];
+  const done: { skill: SkillId; at: Date }[] = [];
+  for (const item of attempts) {
+    let skill: SkillId | null = null;
+    try {
+      skill = skillOf((JSON.parse(item.activityJson) as { skill?: unknown }).skill);
+    } catch {}
+    if (!skill) continue;
+    // A planned text is counted once, with its correction below.
+    if (skill !== "writing" || !item.submissionId) done.push({ skill, at: item.completedAt! });
+    const score = item.practiceSessionId ? scores.get(item.practiceSessionId) : undefined;
+    // Speaking is never judged, only practised.
+    if (score && skill !== "speaking") marked.push({ at: item.completedAt!, skill, score: score.score, total: score.questionCount });
   }
-  const weekAt = new Map(weeks.map((w) => [w.start, w]));
-  const activeDays = new Set<string>();
-  const sessionsBySkill: Partial<Record<SkillId, number>> = {};
-  for (const event of events) {
-    const key = localDate(event.at);
-    const week = weekAt.get(mondayOf(key));
-    if (!week) continue;
-    activeDays.add(key);
-    week.sessions += 1;
-    week.days[(new Date(`${key}T12:00:00`).getDay() + 6) % 7] += 1;
-    if (event.skill) {
-      week.bySkill[event.skill] = (week.bySkill[event.skill] || 0) + 1;
-      sessionsBySkill[event.skill] = (sessionsBySkill[event.skill] || 0) + 1;
-    }
+  for (const item of revisions) {
+    const skill = revisionSkill(item.kind);
+    if (!skill) continue;
+    done.push({ skill, at: item.completedAt! });
+    marked.push({ at: item.completedAt!, skill, score: item.score, total: item.questionCount });
   }
-
-  const minutes: Partial<Record<SkillId, { planned: number; validated: number }>> = {};
-  for (const day of schedule?.days || []) {
-    if (day.isRestDay) continue;
-    for (const activity of parseActivities(day.activitiesJson)) {
-      const id = skillOf(activity.skill);
-      if (!id) continue;
-      const entry = (minutes[id] ||= { planned: 0, validated: 0 });
-      const value = typeof activity.minutes === "number" ? activity.minutes : 0;
-      entry.planned += value;
-      if (day.completed || activity.checked) entry.validated += value;
-    }
+  for (const item of writing) {
+    done.push({ skill: "writing", at: item.submittedAt });
+    const mean = (item.scoreGrammar + item.scoreVocabulary + item.scoreCoherence) / 3;
+    // Zero everywhere is a text that was never marked.
+    if (mean > 0) marked.push({ at: item.submittedAt, skill: "writing", score: (mean / 100) * TEXT_WEIGHT, total: TEXT_WEIGHT });
   }
+  for (const item of speaking) done.push({ skill: "speaking", at: item.submittedAt });
 
+  const themes = mistakeThemes(mistakes.mistakes.filter((item) => item.status === "active"), mistakes.points);
   return {
-    savedWords: dashboard.savedWords,
-    dueWords: dashboard.dueWords,
-    grammarLessons: dashboard.grammarLessons,
-    completedTotal: dashboard.completedTotal,
-    activityTotals: dashboard.activityTotals,
-    recent: dashboard.recent,
+    now: now.toISOString(),
+    road,
     skills: (Object.keys(skills) as SkillId[]).map((id) => ({
-      id,
+      ...skillReport(id, marked, done.filter((item) => item.skill === id).map((item) => item.at), now),
       label: skills[id].label,
-      sessions: sessionsBySkill[id] || 0,
-      planned: minutes[id]?.planned || 0,
-      validated: minutes[id]?.validated || 0,
+      themes: themes.filter((item) => item.skill === id).slice(0, 3).map((item) => ({ id: item.id, label: item.label, count: item.items.length })),
     })),
-    weeks,
-    streak: streak
-      ? { current: streak.currentStreak, longest: streak.longestStreak, totalDays: streak.totalDaysStudied }
-      : null,
-    programme: schedule
-      ? {
-          title: schedule.title,
-          currentLevel: schedule.currentLevel,
-          targetLevel: schedule.targetLevel,
-          endDate: schedule.endDate,
-        }
-      : null,
-    activeDays: activeDays.size,
   };
 }

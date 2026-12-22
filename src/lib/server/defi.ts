@@ -127,7 +127,7 @@ export async function buildDefi(date = localDate()): Promise<Defi> {
   const theme = themeOf(date);
   const words = await db.vocabularyItem.findMany({
     where: { saved: true },
-    select: { id: true, french: true, english: true, partOfSpeech: true, contextSentence: true, nextReviewDate: true },
+    select: { id: true, french: true, english: true, partOfSpeech: true, contextSentence: true, nextReviewDate: true, createdAt: true },
     orderBy: { id: "asc" },
   });
   const rounds: DefiRound[] = [];
@@ -135,7 +135,7 @@ export async function buildDefi(date = localDate()): Promise<Defi> {
   if (words.length >= 4) {
     const byId = new Map(words.map((w) => [w.id, w]));
     const dayEnd = new Date(`${addDays(date, 1)}T00:00:00`);
-    const ofDay = dailyWordIds(words.map((w) => w.id), date)[0];
+    const ofDay = dailyWordIds(words, date)[0];
     const due = words.filter((w) => w.id !== ofDay && w.nextReviewDate < dayEnd).sort((a, z) => +a.nextReviewDate - +z.nextReviewDate);
     const pool = due.length >= 2 ? due.slice(0, 12) : shuffle(words.filter((w) => w.id !== ofDay), rand);
     const warm = [byId.get(ofDay)!, ...shuffle(pool, rand).slice(0, 2)].filter(Boolean);

@@ -1,0 +1,105 @@
+/* SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0 */
+.drawing {
+  display: block;
+  width: 100%;
+  max-width: 19rem;
+  overflow: visible;
+  fill: var(--tone);
+}
+.drawing > * {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: var(--motion-slow-reveal) var(--motion-ease-out) calc(var(--motion-stagger) * var(--i, 0) + var(--motion-base)) backwards;
+}
+.soft {
+  opacity: 0.38;
+}
+.paper {
+  fill: var(--surface-card);
+}
+.rise {
+  animation-name: rise;
+}
+.pop {
+  animation-name: pop;
+}
+.drawing > .write {
+  transform-origin: left center;
+  animation-name: write;
+}
+.ink {
+  fill: none;
+  stroke: var(--tone);
+  stroke-width: 8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1;
+}
+.drawing > .ink {
+  animation-name: ink;
+  animation-duration: var(--motion-loop);
+  animation-timing-function: var(--motion-ease-glide);
+}
+.fromLeft {
+  --from: -36px;
+  animation-name: slide;
+}
+.fromRight {
+  --from: 36px;
+  animation-name: slide;
+}
+.drop {
+  animation-name: drop;
+}
+.drawing > .fan {
+  transform: rotate(var(--turn)) translateX(calc(var(--turn) / 1deg * 2.4px));
+  transform-origin: bottom center;
+  animation-name: fan;
+}
+@keyframes rise {
+  from {
+    transform: scaleY(0.05);
+  }
+}
+@keyframes pop {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+}
+@keyframes write {
+  from {
+    transform: scaleX(0);
+  }
+}
+@keyframes ink {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+@keyframes slide {
+  from {
+    opacity: 0;
+    transform: translateX(var(--from));
+  }
+}
+@keyframes drop {
+  from {
+    opacity: 0;
+    transform: translateY(-36px);
+  }
+}
+@keyframes fan {
+  from {
+    opacity: 0;
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .drawing > * {
+    animation: none;
+  }
+}
+:global(html[data-reduced-motion="true"]) .drawing > * {
+  animation: none;
+}

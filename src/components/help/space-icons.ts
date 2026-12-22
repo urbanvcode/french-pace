@@ -56,7 +56,7 @@ export const PLACE_ICONS: Record<string, LucideIcon> = {
   "/speaking": skillIcons.speaking,
   "/aide": GuideIcon,
   "/lessons": MyLessonsIcon,
-  "/revanche": TrainTaskIcon,
+  "/mes-erreurs": TrainTaskIcon,
   "/daily-french": ConversationIcon,
   "/text-analysis": AnalyseIcon,
   "/exams": ExamIcon,

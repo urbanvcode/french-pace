@@ -1,0 +1,538 @@
+/* SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0 */
+:is(.page, .stop, .welcome) :where(h1, h2, p, ul, ol, dl, dd) {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.stage {
+  display: grid;
+  min-width: 0;
+  overflow: hidden;
+  border-radius: var(--r-lg);
+  background: color-mix(in srgb, var(--tone) 12%, var(--surface-card));
+}
+.stage > * {
+  height: 100%;
+  border-radius: 0;
+}
+/* Quiet shapes in the tile's own colour. */
+.drawing {
+  display: block;
+  width: 100%;
+  overflow: visible;
+  fill: var(--tone);
+}
+.drawing [data-soft] {
+  opacity: 0.28;
+}
+.drawing [data-paper] {
+  fill: var(--surface-card);
+}
+.drawing [data-line] {
+  fill: none;
+  stroke: var(--tone);
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-dasharray: 1 12;
+}
+.drawing > * {
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: transform var(--motion-slow) var(--motion-ease-out);
+}
+button:hover > .drawing > :nth-child(odd) {
+  transform: translateY(-4px);
+}
+button:hover > .drawing > :nth-child(3n) {
+  transform: translateY(3px) scale(1.05);
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(var(--motion-shift));
+  }
+}
+.steer {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding-inline: var(--space-3);
+}
+/* ---- the welcome ---- */
+.welcome {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: var(--space-5);
+  overflow: hidden auto;
+  scrollbar-width: none;
+  border: 0;
+  background: var(--surface-page);
+  color: var(--ink);
+}
+.sheet {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+  width: min(72rem, 100%);
+  min-height: min(44rem, 100dvh - 3rem);
+  padding: var(--space-4);
+  border-radius: var(--r-xl);
+  background: var(--surface-card);
+  box-shadow: var(--shadow-3);
+}
+.asking {
+  display: grid;
+  grid-template: auto 1fr auto / minmax(0, 1fr);
+  gap: var(--space-5);
+  padding: var(--space-3) var(--space-6) var(--space-3) var(--space-4);
+}
+.asking .steer {
+  padding: 0;
+  justify-content: start;
+}
+.top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.dots {
+  display: flex;
+  gap: var(--space-2);
+}
+.dots button {
+  width: 1.7rem;
+  height: 6px;
+  border-radius: var(--r-pill);
+  background: var(--surface-strong);
+  transition: background var(--motion-slow) var(--motion-ease);
+}
+.dots :is([data-done], [aria-current]) {
+  background: var(--tint-flag-a);
+}
+.question {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: center;
+  justify-items: start;
+  gap: var(--space-4);
+  animation: rise var(--motion-emphasis) var(--motion-ease-out);
+}
+.question h1 {
+  outline: none;
+  font-size: var(--type-5xl);
+  font-weight: 700;
+  line-height: 1.06;
+  letter-spacing: -0.045em;
+  text-wrap: balance;
+}
+.question > p {
+  margin-bottom: var(--space-2);
+  font-size: var(--type-xl);
+  line-height: 1.4;
+  color: var(--ink-muted);
+}
+.question > :is(label, div:not([role="tablist"])) {
+  width: 100%;
+}
+.question > [role="group"]:has(> :nth-child(3):last-child) {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.days {
+  display: flex;
+  gap: var(--space-2);
+}
+.days [aria-pressed="true"] {
+  background: color-mix(in srgb, var(--tone) 18%, var(--surface-card));
+  color: var(--tone);
+  font-weight: 700;
+}
+.go {
+  display: grid;
+  gap: var(--space-3);
+  width: 100%;
+}
+.go :is(button, a) {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  width: 100%;
+  padding: var(--space-4);
+  border-radius: var(--r-xl);
+  background: color-mix(in srgb, var(--tone) 9%, var(--surface-card));
+  color: var(--ink);
+  text-align: left;
+  transition: transform var(--motion-slow) var(--motion-ease-out);
+}
+.go :is(button, a):hover {
+  transform: translateX(6px);
+}
+.go i {
+  display: grid;
+  place-items: center;
+  width: 3.2rem;
+  aspect-ratio: 1;
+  border-radius: var(--r-circle);
+  background: var(--surface-card);
+  color: var(--tone);
+}
+.go span {
+  display: grid;
+  flex: 1;
+}
+.go b {
+  font-size: var(--type-xl);
+  font-weight: 650;
+}
+.go small {
+  color: var(--ink-muted);
+}
+.picture {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  place-items: center;
+  min-width: 0;
+  padding: var(--space-6);
+  overflow: hidden;
+  border-radius: var(--r-lg);
+  background: color-mix(in srgb, var(--tone) 13%, var(--surface-card));
+}
+.picture > .stage {
+  width: 100%;
+  background: transparent;
+  zoom: 1.1;
+}
+.hello {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-4);
+  max-width: 100%;
+  text-align: center;
+}
+.hello > b {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  font-size: var(--type-6xl);
+  font-weight: 700;
+  line-height: 1.05;
+  letter-spacing: -0.045em;
+  color: var(--tone);
+}
+.stairs {
+  display: flex;
+  align-items: end;
+  gap: var(--space-2);
+  width: 100%;
+  height: 20rem;
+}
+.stairs i {
+  display: grid;
+  flex: 1;
+  place-items: start center;
+  height: calc(var(--h) * 16.6%);
+  padding-top: var(--space-2);
+  border-radius: var(--r-md);
+  background: color-mix(in srgb, var(--tone) 20%, var(--surface-card));
+  font-style: normal;
+  transition: background var(--motion-slow) var(--motion-ease);
+}
+.stairs [data-on] {
+  background: var(--tone);
+}
+.stairs b {
+  font-size: var(--type-xl);
+  color: var(--surface-card);
+}
+.road {
+  position: relative;
+  width: min(100%, 22rem);
+}
+.road > :is(b, span) {
+  position: absolute;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+}
+.road > b {
+  top: 4%;
+  right: 30%;
+  font-size: var(--type-3xl);
+  animation: rise var(--motion-emphasis) var(--motion-ease-out);
+}
+.road > span {
+  bottom: 4%;
+  left: 25%;
+  font-size: var(--type-2xl);
+  color: var(--ink-muted);
+}
+.week {
+  display: grid;
+  justify-items: center;
+}
+.week > div {
+  display: flex;
+  align-items: center;
+  height: 6rem;
+}
+.week i {
+  width: 3.7rem;
+  aspect-ratio: 1;
+  margin-inline: -0.2rem;
+  border-radius: var(--r-circle);
+  background: color-mix(in srgb, var(--tone) 28%, var(--surface-card));
+  transform: scale(var(--size));
+  transition:
+    transform var(--motion-slow-reveal) var(--motion-ease-out),
+    background var(--motion-slow) var(--motion-ease);
+}
+.week [data-on] {
+  background: var(--tone);
+}
+.week b {
+  font-size: var(--type-7xl);
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.05em;
+}
+.week span {
+  font-size: var(--type-xl);
+  color: var(--ink-muted);
+}
+.mini {
+  --day: var(--surface-page);
+  --day-panel: var(--surface-card);
+  --day-line: var(--surface-strong);
+  --night: var(--ink);
+  --night-panel: color-mix(in srgb, var(--ink) 82%, var(--surface-card));
+  --night-line: color-mix(in srgb, var(--ink) 60%, var(--surface-card));
+  --panel: var(--day-panel);
+  --line-of: var(--day-line);
+  display: flex;
+  gap: var(--space-4);
+  width: 100%;
+  height: 20rem;
+  padding: var(--space-4);
+  border-radius: var(--r-xl);
+  background: var(--day);
+  box-shadow: var(--shadow-3);
+  transition: background var(--motion-slow) var(--motion-ease);
+}
+/* On a dark page the two swap, so « Clair » still shows a light app. */
+:global([data-theme="dark"]) .mini {
+  --day: color-mix(in srgb, var(--ink) 90%, var(--surface-page));
+  --day-panel: var(--ink);
+  --day-line: color-mix(in srgb, var(--ink) 74%, var(--surface-page));
+  --night: var(--surface-page);
+  --night-panel: var(--surface-card);
+  --night-line: var(--surface-strong);
+}
+.mini[data-look="dark"] {
+  --panel: var(--night-panel);
+  --line-of: var(--night-line);
+  background: var(--night);
+}
+.mini[data-look="system"] {
+  background: linear-gradient(105deg, var(--day) 50%, var(--night) 50.2%);
+}
+.mini > div {
+  display: grid;
+  align-content: start;
+  gap: var(--space-3);
+  width: 28%;
+  transition: width var(--motion-slow-reveal) var(--motion-ease-out);
+}
+.mini > div i {
+  height: 1.1rem;
+  border-radius: var(--r-pill);
+  background: var(--line-of);
+}
+.mini > div i:first-child {
+  background: var(--tone);
+}
+.mini[data-menu="compact"] > div {
+  width: 1.8rem;
+}
+.mini[data-menu="compact"] > div i {
+  height: auto;
+  aspect-ratio: 1;
+}
+.mini[data-menu="compact"] > div i:not(:first-child) {
+  opacity: 0;
+}
+.mini > section {
+  display: grid;
+  flex: 1;
+  grid-template: auto 1fr 1fr / 1fr 1fr;
+  gap: var(--space-3);
+}
+.mini section b {
+  grid-column: 1 / -1;
+  width: 55%;
+  height: 1.5rem;
+  border-radius: var(--r-pill);
+  background: var(--line-of);
+}
+.mini section :is(span, em) {
+  border-radius: var(--r-lg);
+  background: var(--panel);
+}
+.phrase {
+  display: grid;
+  gap: var(--space-5);
+  justify-items: center;
+}
+.phrase > div {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-6);
+  border-radius: var(--r-xl);
+  background: var(--surface-card);
+  box-shadow: var(--shadow-2);
+}
+.phrase b {
+  font-size: var(--type-4xl);
+  font-weight: 700;
+  line-height: 1.12;
+  letter-spacing: -0.035em;
+}
+.phrase span {
+  font-size: var(--type-xl);
+  color: var(--ink-muted);
+  animation: rise var(--motion-emphasis) var(--motion-ease-out);
+}
+.phrase p {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 4rem;
+}
+.phrase p i {
+  width: 8px;
+  height: calc(var(--h) * 0.45rem);
+  border-radius: var(--r-pill);
+  background: var(--tone);
+  animation: rise var(--motion-emphasis) var(--motion-ease-out) backwards;
+  animation-delay: calc(var(--i) * var(--motion-fast) / 3);
+}
+.pass {
+  display: grid;
+  gap: var(--space-4);
+  width: min(100%, 23rem);
+  padding: var(--space-6);
+  border-radius: var(--r-xl);
+  background: var(--surface-card);
+  box-shadow: var(--shadow-3);
+  animation: rise var(--motion-slow-reveal) var(--motion-ease-out);
+}
+.pass > b {
+  overflow-wrap: anywhere;
+  font-size: var(--type-5xl);
+  font-weight: 700;
+  line-height: 1.05;
+  letter-spacing: -0.045em;
+}
+.pass dl {
+  display: grid;
+}
+.pass dl > div {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding-block: var(--space-3);
+  border-top: 1px solid var(--line);
+  font-size: var(--type-lg);
+}
+.pass dt {
+  color: var(--ink-muted);
+}
+.pass dd {
+  font-weight: 650;
+}
+@media (max-width: 860px) {
+  .sheet {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .picture {
+    order: -1;
+    min-height: 14rem;
+  }
+}
+
+.note {
+  color: var(--ink-muted);
+}
+.question > .note {
+  margin: 0;
+  font-size: var(--type-md);
+}
+.link {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  color: var(--ink-muted);
+}
+.link > svg {
+  flex: none;
+  color: var(--tone);
+}
+.link > span {
+  flex: 1;
+}
+/* The picture grows its words with the text size. */
+.mini[data-text="large"] section b {
+  height: 2rem;
+  width: 68%;
+}
+.mini[data-text="largest"] section b {
+  height: 2.6rem;
+  width: 84%;
+}
+/* A phone: the picture is a short strip, the steps share the line with the close button, the seven
+ * days share theirs. */
+@media (max-width: 860px) {
+  .welcome {
+    padding: var(--space-3);
+    place-items: start center;
+  }
+  .sheet {
+    padding: var(--space-3);
+  }
+  .asking {
+    padding: var(--space-4) var(--space-2) var(--space-2);
+  }
+  .top {
+    gap: var(--space-4);
+  }
+  .dots {
+    flex: 1;
+    gap: var(--space-1);
+  }
+  .dots li {
+    flex: 1;
+  }
+  .dots button {
+    width: 100%;
+  }
+  .question h1 {
+    font-size: var(--type-4xl);
+  }
+  .question > .days {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: var(--space-1);
+  }
+  .days button {
+    width: 100%;
+    min-width: 0;
+    padding: 0;
+  }
+  .week i {
+    width: 2.7rem;
+  }
+}

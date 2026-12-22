@@ -287,8 +287,8 @@ export const topics: Topic[] = [
           "Can I do an activity outside the plan?",
         ),
         a: T(
-          "Oui. « Créer » sur le Tableau de bord, « Créer une activité » dans Activités & révision, ou le bouton de création de chaque compétence. Ces activités sont indépendantes du programme.",
-          "Yes. « Créer » on the Dashboard, « Créer une activité » in Activities & review, or each skill's create button. These activities are independent of the plan.",
+          "Oui. « Créer » sur le Tableau de bord, « Créer » dans Activités & révision, ou le bouton de création de chaque compétence. Ces activités sont indépendantes du programme.",
+          "Yes. « Créer » on the Dashboard, « Créer » in Activities & review, or each skill's create button. These activities are independent of the plan.",
         ),
       },
       {
@@ -327,11 +327,11 @@ export const topics: Topic[] = [
         ),
       },
       {
-        id: "revanche",
-        q: T("À quoi sert La Revanche ?", "What is La Revanche for?"),
+        id: "erreurs",
+        q: T("À quoi sert « Mes erreurs » ?", "What is « Mes erreurs » for?"),
         a: T(
-          "Vos erreurs de quiz reviennent, trois par jour, jusqu'à être battues trois jours différents. « Chercher dans mes anciens quiz » y ajoute vos erreurs passées.",
-          "Your quiz mistakes come back, three a day, until beaten on three different days. « Chercher dans mes anciens quiz » adds your past mistakes.",
+          "Vos questions manquées reviennent, cinq à la fois, jusqu'à être réussies trois jours différents.",
+          "The questions you missed come back, five at a time, until you get them right on three different days.",
         ),
       },
       {
@@ -1034,10 +1034,10 @@ export const glossary: Term[] = [
     ),
   },
   {
-    term: "La Revanche",
+    term: "Mes erreurs",
     def: T(
-      "L'espace où vos erreurs reviennent jusqu'à être battues trois jours différents.",
-      "The space where your mistakes come back until beaten on three different days.",
+      "L'espace où vos erreurs reviennent jusqu'à être réussies trois jours différents.",
+      "The space where your mistakes come back until you get them right on three different days.",
     ),
   },
   {

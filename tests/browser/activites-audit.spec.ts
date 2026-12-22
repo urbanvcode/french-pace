@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import path from "node:path";
 import { test, expect, type Page } from "./fixtures";
-import { clearActivities, prepare, seedActivities, settle, SCHEDULE } from "./activites-fixture";
+import { clearActivities, prepare, seedActivities, settle, SCHEDULE, showAs } from "./activites-fixture";
 
 /**
  * Review evidence for 12.15: every reachable state of the Activités screen before its remake,
@@ -43,11 +43,11 @@ for (const theme of ["light", "dark"] as const)
         await page.getByRole("tab", { name: label, exact: true }).click();
         await shot(name);
       }
-      await page.getByRole("tab", { name: "Vue liste" }).click();
+      await showAs(page, "Liste");
       await shot("06-all-table");
       await page.getByRole("button", { name: "Activité", exact: true }).click();
       await shot("07-table-sorted-title", false);
-      await page.getByRole("button", { name: "Filtres détaillés" }).click();
+      await page.getByRole("button", { name: /^Filtrer/ }).click();
       await shot("08-advanced-filters", false);
       const select = page.getByRole("button", { name: /^Dates : / }).first();
       if (await select.isVisible().catch(() => false)) {
@@ -57,13 +57,13 @@ for (const theme of ["light", "dark"] as const)
       }
       await page.getByRole("button", { name: "Grammaire", exact: true }).first().click();
       await shot("10-skill-grammar-table");
-      await page.getByRole("tab", { name: "Vue cartes" }).click();
+      await showAs(page, "Liste");
       await shot("11-skill-grammar-cards");
       await page.getByRole("searchbox", { name: "Rechercher une activité" }).first().fill("zzzz");
       await shot("12-search-no-result");
       await page.getByRole("searchbox", { name: "Rechercher une activité" }).first().fill("logement");
       await shot("13-search-logement");
-      await page.getByRole("button", { name: "Réinitialiser les filtres" }).first().click();
+      await page.getByRole("button", { name: "Tout effacer" }).first().click();
       // A card's hover and its icon tooltips.
       const card = page.locator("article").first();
       await card.hover();

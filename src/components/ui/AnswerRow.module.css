@@ -122,7 +122,7 @@
   color: var(--state-incorrect-ink) !important;
 }
 :global(html[data-theme="dark"]) .row {
-  background-color: var(--surface-card) !important;
+  background-color: var(--answer-rest, var(--surface-card)) !important;
   border-color: var(--line) !important;
   color: var(--ink) !important;
 }
@@ -150,10 +150,10 @@
  */
 .plain.plain {
   min-height: 0;
-  padding: var(--space-2) var(--space-3);
+  padding: var(--answer-room, var(--space-2) var(--space-3));
   border: 0;
-  border-radius: var(--r-pill);
-  background: transparent;
+  border-radius: var(--answer-corner, var(--r-pill));
+  background: var(--answer-rest, transparent);
   box-shadow: none;
 }
 .plain.plain:hover:not(:disabled, [aria-disabled="true"]) {
@@ -166,7 +166,7 @@
 }
 .plain.plain[data-state="picked"] {
   background: color-mix(in srgb, var(--screen-tint) 9%, transparent);
-  box-shadow: none;
+  box-shadow: var(--answer-edge, none);
 }
 .plain[data-state="picked"] .key {
   background: var(--screen-tint);

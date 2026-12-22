@@ -14,6 +14,7 @@ import {
   OpenIcon,
   PartialIcon,
   RecurringIcon,
+  TranslateIcon,
   WrongIcon,
   iconSize,
 } from "@/components/ui/icons";
@@ -123,13 +124,18 @@ function ReviewRow({
   views,
   onOpen,
   actions,
+  proof,
+  english,
 }: {
   item: ReviewItem;
   views: ReviewViews;
+  proof?: ReactNode;
+  english?: string;
   onOpen: (() => void) | null;
   actions?: ReactNode;
 }) {
   const look = lookOf(item);
+  const [translated, setTranslated] = useState(false);
   const View = views[item.body.kind] as ComponentType<ReviewViewProps>;
   return (
     <li
@@ -160,11 +166,23 @@ function ReviewRow({
       </div>
       <Prompt item={item} />
       <View body={item.body as never} verdict={item.verdict} emptyLabel={item.leftBlank ? "Sans réponse" : "Non enregistré"} />
-      {item.explanation && (
-        <div lang="fr" className={s.why} data-review-why>
-          <French text={item.explanation} />
-        </div>
-      )}
+      {proof}
+      {item.explanation &&
+        (proof ? (
+          <div className={s.because} data-review-why>
+            <h5>Pourquoi ?</h5>
+            <div lang={translated ? "en" : "fr"}>{translated && english ? english : <French text={item.explanation} />}</div>
+            {english && (
+              <ControlButton size="row" variant="quiet" icon={<TranslateIcon size={iconSize.md} aria-hidden="true" />} onClick={() => setTranslated(!translated)}>
+                {translated ? "En français" : "En anglais"}
+              </ControlButton>
+            )}
+          </div>
+        ) : (
+          <div lang="fr" className={s.why} data-review-why>
+            <French text={item.explanation} />
+          </div>
+        ))}
       {item.comment && (
         <div lang="fr" className={s.why} data-review-comment>
           <French text={item.comment} />
@@ -186,7 +204,11 @@ function ReviewDeck({
   views,
   actionsFor,
   openFor,
+  proofFor,
+  englishFor,
 }: {
+  proofFor?: (item: ReviewItem) => ReactNode;
+  englishFor?: (item: ReviewItem) => string | undefined;
   items: ReviewItem[];
   filter: ResultsFilter;
   onFilter: (next: ResultsFilter) => void;
@@ -268,7 +290,7 @@ function ReviewDeck({
             }
           >
             <ul className={s.deckItem} data-results-list>
-              <ReviewRow item={item} views={views} actions={actionsFor(item)} onOpen={openFor(item)} />
+              <ReviewRow item={item} views={views} actions={actionsFor(item)} onOpen={openFor(item)} proof={proofFor?.(item)} english={englishFor?.(item)} />
             </ul>
           </DeckCard>
         )}
@@ -293,6 +315,8 @@ export default function QuizResults({
   analysisAttempt,
   analysisAction,
   itemActions,
+  proofFor,
+  englishFor,
   views,
   skill,
   summary: ownSummary,
@@ -322,6 +346,10 @@ export default function QuizResults({
   analysisAction?: ReactNode;
   /** More round buttons on a question: Chunk 11.3's "Analyser". */
   itemActions?: (item: ReviewItem) => ReactNode;
+  /** What backs the right answer, shown before why (a listening: who said it, to hear again). Deck look only. */
+  proofFor?: (item: ReviewItem) => ReactNode;
+  /** The explanation in English, offered beside it. */
+  englishFor?: (item: ReviewItem) => string | undefined;
   /** A format's own view, in place of the shared one. */
   views?: Partial<ReviewViews>;
 }) {
@@ -452,6 +480,8 @@ export default function QuizResults({
           filter={filter}
           onFilter={choose}
           toReview={toReview}
+          proofFor={proofFor}
+          englishFor={englishFor}
           views={allViews}
           actionsFor={(item) =>
             itemActions?.(item) ??

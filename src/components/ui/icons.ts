@@ -46,6 +46,8 @@ import {
   Shuffle,
   Utensils,
   Minus,
+  TrendingDown,
+  TrendingUp,
   Snail,
   Rabbit,
   Volume1,
@@ -212,6 +214,7 @@ import {
   CarTaxiFront,
   ListX,
   Boxes,
+  Undo2,
 } from "lucide-react";
 
 export {
@@ -279,6 +282,8 @@ export const NotRecordedIcon = CircleDashed;
 export const AnalyseIcon = ScanText;
 export const JumpIcon = CornerDownRight;
 export const ReturnIcon = ArrowUp;
+/** Take back what was just done. */
+export const UndoIcon = Undo2;
 /* Typing suggestions: one icon per kind, and for a word saved in the learner’s vocabulary. */
 export const WordIcon = BookOpen;
 export const ExpressionIcon = MessageSquareText;
@@ -503,6 +508,10 @@ export const QuietIcon = Volume1;
 export const ImmersiveIcon = Waves;
 /** One step less, beside AddIcon's one step more, such as a sound level. */
 export const RemoveIcon = Minus;
+/* Mes progrès: a competence against the two months before. */
+export const TrendUpIcon = TrendingUp;
+export const TrendDownIcon = TrendingDown;
+export const SteadyIcon = Minus;
 /** Where a loop starts and ends, on a line of the transcript. */
 export const LoopStartIcon = FlagTriangleLeft;
 export const LoopEndIcon = FlagTriangleRight;

@@ -46,19 +46,23 @@ function beatMs(stage: HTMLElement) {
   return raw.endsWith("ms") ? value : value * 1000;
 }
 
+/** A scene can be shown smaller than it is drawn: what is measured on screen, back in its own pixels. */
+const scaleOf = (stage: HTMLElement, box: DOMRect) => box.width / stage.offsetWidth || 1;
+
 /** The pointer's trip for scenes that list waypoints: it glides to each spot and rests there. */
 function walk(stage: HTMLElement, def: SceneDef) {
   const pointer = stage.querySelector<HTMLElement>("[data-scene-pointer]");
   if (!pointer || !def.pointer?.length) return;
   const box = stage.getBoundingClientRect();
+  const scale = scaleOf(stage, box);
   const spot = (name: string) => {
     const el = stage.querySelector<HTMLElement>(`[data-spot="${name}"]`);
     if (!el) return null;
     const r = el.getBoundingClientRect();
-    return `translate(${r.left - box.left + r.width / 2}px, ${r.top - box.top + r.height * 0.7}px)`;
+    return `translate(${(r.left - box.left + r.width / 2) / scale}px, ${(r.top - box.top + r.height * 0.7) / scale}px)`;
   };
   const total = def.beats ?? Math.max(...def.pointer.map((p) => p.at)) + 2;
-  const from = `translate(${box.width + 24}px, ${box.height + 24}px)`;
+  const from = `translate(${box.width / scale + 24}px, ${box.height / scale + 24}px)`;
   const frames: Keyframe[] = [{ offset: 0, opacity: 0, transform: from }];
   def.pointer.forEach((point, i) => {
     const place = spot(point.spot);
@@ -80,18 +84,19 @@ const REPLAY: Text = { fr: "Revoir", en: "Play again" };
 /** Where the pointer goes: the centre of each `[data-spot]`, relative to the stage, as CSS vars. */
 function measure(stage: HTMLElement) {
   const box = stage.getBoundingClientRect();
-  stage.style.setProperty("--from-x", `${box.width + 24}px`);
-  stage.style.setProperty("--from-y", `${box.height + 24}px`);
+  const scale = scaleOf(stage, box);
+  stage.style.setProperty("--from-x", `${box.width / scale + 24}px`);
+  stage.style.setProperty("--from-y", `${box.height / scale + 24}px`);
   stage.querySelectorAll<HTMLElement>("[data-spot]").forEach((el) => {
     const r = el.getBoundingClientRect();
     const name = el.dataset.spot;
     stage.style.setProperty(
       `--${name}-x`,
-      `${r.left - box.left + r.width / 2}px`,
+      `${(r.left - box.left + r.width / 2) / scale}px`,
     );
     stage.style.setProperty(
       `--${name}-y`,
-      `${r.top - box.top + r.height * 0.7}px`,
+      `${(r.top - box.top + r.height * 0.7) / scale}px`,
     );
   });
 }
@@ -100,10 +105,13 @@ export default function GuideScene({
   slug,
   tone,
   lang,
+  bare = false,
 }: {
   slug: string;
   tone: GuideTone;
   lang: HelpLang;
+  /** Inside a frame that has its own colour and edge: the drawing alone, and nothing of it cut. */
+  bare?: boolean;
 }) {
   const def = SCENES[slug];
   const ref = useRef<HTMLElement>(null);
@@ -143,7 +151,7 @@ export default function GuideScene({
   return (
     <figure
       ref={ref}
-      className={`material-panel ${s.stage}`}
+      className={`${bare ? s.bare : "material-panel"} ${s.stage}`}
       data-tone={tone}
       data-scene={slug}
       aria-hidden="true"
@@ -152,15 +160,17 @@ export default function GuideScene({
       <span className={s.pointer} data-scene-pointer>
         <PointerIcon size={iconSize.lg} />
       </span>
-      <ControlButton
-        variant="icon"
-        tooltip={REPLAY[lang]}
-        aria-label={REPLAY[lang]}
-        className={s.replay}
-        onClick={play}
-      >
-        <RestartIcon size={iconSize.sm} />
-      </ControlButton>
+      {!bare && (
+        <ControlButton
+          variant="icon"
+          tooltip={REPLAY[lang]}
+          aria-label={REPLAY[lang]}
+          className={s.replay}
+          onClick={play}
+        >
+          <RestartIcon size={iconSize.sm} />
+        </ControlButton>
+      )}
     </figure>
   );
 }
@@ -321,7 +331,7 @@ function PlanScene({ lang }: SceneProps) {
     { name: { fr: "Sam", en: "Sat" }, pills: [] },
     {
       name: { fr: "Dim", en: "Sun" },
-      pills: [P("grammar", "Revanche", "Revanche")],
+      pills: [P("grammar", "Erreurs", "Mistakes")],
     },
   ];
   let order = 0;

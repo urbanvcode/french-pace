@@ -20,6 +20,12 @@
   );
 }
 
+.stage.bare {
+  overflow: visible;
+  border-radius: 0;
+  background: none;
+}
+
 .stage[data-tone="flag-3"] {
   --tone: var(--tint-flag-b);
 }
@@ -412,7 +418,7 @@
   align-content: start;
   gap: var(--space-1);
   min-height: 8.5rem;
-  padding: var(--space-2);
+  padding: var(--space-2) var(--space-1);
   border-radius: var(--r-md);
   background: color-mix(in srgb, var(--surface-card) 78%, transparent);
   box-shadow: var(--shadow-1);

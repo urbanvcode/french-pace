@@ -151,9 +151,9 @@ html[data-page-glass="off"] .material-panel[data-tint] {
 [data-tint="grammar"] { --panel-tint: var(--skill-grammar); }
 [data-tint="vocabulary"] { --panel-tint: var(--skill-vocabulary); }
 
-/* What the glass has to show: a still, soft wash of colour behind the whole page, from PageWash.
+/* What the glass has to show: a soft wash of colour behind the whole page, from PageWash.
  * --wash-a, -b and -c are a screen's identity; left unset, it is the flag wash through --aura-*.
- * Nothing here moves while idle. */
+ * Its colours drift, each at its own slow pace; reduced motion keeps them still. */
 .page-wash {
   position: fixed;
   z-index: -1;
@@ -164,12 +164,36 @@ html[data-page-glass="off"] .material-panel[data-tint] {
 }
 .page-wash i {
   position: absolute;
-  width: 56vmax;
+  /* The colour reaches 56vmax; the rest is its soft edge. */
+  width: 86vmax;
+  margin: -15vmax;
   aspect-ratio: 1;
-  border-radius: var(--r-circle);
   opacity: calc(var(--wash-share) * var(--wash-strength));
-  filter: blur(calc(var(--space-7) * 2));
+  /* A soft edge drawn in the gradient itself, not with a blur: a blur would be worked out again for
+   * every frame the colour moves. */
+  background: radial-gradient(
+    closest-side,
+    color-mix(in srgb, currentColor 98%, transparent) 30%,
+    color-mix(in srgb, currentColor 84%, transparent) 48%,
+    color-mix(in srgb, currentColor 50%, transparent) 65%,
+    color-mix(in srgb, currentColor 16%, transparent) 83%,
+    transparent
+  );
+  animation: wash-drift var(--drift-time, var(--motion-drift)) ease-in-out infinite alternate;
+  will-change: transform;
 }
+.page-wash i:nth-child(1) { --drift: translate(-10%, 9%) scale(1.14); }
+.page-wash i:nth-child(2) { --drift: translate(9%, 13%) scale(0.9); --drift-time: calc(var(--motion-drift) * 1.3); }
+.page-wash i:nth-child(3) { --drift: translate(-14%, -9%) scale(1.1); --drift-time: calc(var(--motion-drift) * 0.8); }
+@keyframes wash-drift {
+  to {
+    transform: var(--drift);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .page-wash i { animation: none; }
+}
+html[data-reduced-motion="true"] .page-wash i { animation: none; }
 /* A competence's wash: its one colour, softened in the other two places. */
 .page-wash[data-skill] {
   --wash-share: var(--wash-skill-share);
@@ -182,8 +206,8 @@ html[data-page-glass="off"] .material-panel[data-tint] {
   z-index: -1;
 }
 .page-wash[data-contained] i {
-  width: 90%;
-  filter: blur(var(--space-7));
+  width: 138%;
+  margin: -24%;
 }
 .page-wash[data-contained] i:nth-child(1) {
   top: -30%;
@@ -200,31 +224,32 @@ html[data-page-glass="off"] .material-panel[data-tint] {
 .page-wash i:nth-child(1) {
   top: -18vmax;
   left: 8vmax;
-  background: var(--wash-a, var(--aura-sky));
+  color: var(--wash-a, var(--aura-sky));
 }
 .page-wash i:nth-child(2) {
   top: 2vmax;
   right: -14vmax;
-  background: var(--wash-b, var(--aura-rose));
+  color: var(--wash-b, var(--aura-rose));
 }
 .page-wash i:nth-child(3) {
   bottom: -26vmax;
   left: 26vmax;
-  background: var(--wash-c, var(--aura-peach));
+  color: var(--wash-c, var(--aura-peach));
 }
 
 /* The wash leaving (PageWash `dispersing`): its colours drift apart and fade, once. Reduced motion
  * keeps only a short fade (--motion-disperse is short there and --motion-shift is 0). */
 .page-wash[data-dispersing] i {
-  animation: wash-disperse var(--motion-disperse) var(--motion-ease) forwards;
+  animation: wash-drift var(--drift-time, var(--motion-drift)) ease-in-out infinite alternate, wash-disperse var(--motion-disperse) var(--motion-ease) forwards;
 }
-.page-wash[data-dispersing] i:nth-child(1) { --disperse-to: translate(calc(-1 * var(--motion-shift, 0px) * 12), calc(-1 * var(--motion-shift, 0px) * 10)); }
-.page-wash[data-dispersing] i:nth-child(2) { --disperse-to: translate(calc(var(--motion-shift, 0px) * 14), calc(-1 * var(--motion-shift, 0px) * 4)); }
-.page-wash[data-dispersing] i:nth-child(3) { --disperse-to: translate(calc(var(--motion-shift, 0px) * 2), calc(var(--motion-shift, 0px) * 14)); }
+.page-wash[data-dispersing] i:nth-child(1) { --disperse-to: calc(-1 * var(--motion-shift, 0px) * 12) calc(-1 * var(--motion-shift, 0px) * 10); }
+.page-wash[data-dispersing] i:nth-child(2) { --disperse-to: calc(var(--motion-shift, 0px) * 14) calc(-1 * var(--motion-shift, 0px) * 4); }
+.page-wash[data-dispersing] i:nth-child(3) { --disperse-to: calc(var(--motion-shift, 0px) * 2) calc(var(--motion-shift, 0px) * 14); }
 @keyframes wash-disperse {
   to {
     opacity: 0;
-    transform: var(--disperse-to) scale(calc(1 + (1 - var(--motion-zoom, 1)) * 12));
+    translate: var(--disperse-to);
+    scale: calc(1 + (1 - var(--motion-zoom, 1)) * 12);
   }
 }
 

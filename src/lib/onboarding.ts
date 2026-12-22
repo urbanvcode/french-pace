@@ -54,4 +54,5 @@ export function saveOnboarding(change: Partial<OnboardingState>) {
 }
 
 export const openWelcome = () => window.dispatchEvent(new Event(WELCOME_EVENT));
-export const startTour = () => window.dispatchEvent(new Event(TOUR_EVENT));
+/** The whole tour, or from the first stop of a chapter. */
+export const startTour = (from = 0) => window.dispatchEvent(new CustomEvent(TOUR_EVENT, { detail: from }));

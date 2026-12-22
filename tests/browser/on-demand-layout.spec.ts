@@ -5,7 +5,7 @@ for (const viewport of [
   { width: 1280, height: 768 },
   { width: 390, height: 844 },
 ]) {
-  test(`activity creation fits both steps and preserves choices at ${viewport.width}px`, async ({
+  test(`activity creation fits every step and preserves choices at ${viewport.width}px`, async ({
     page,
   }) => {
     await page.setViewportSize(viewport);
@@ -50,17 +50,12 @@ for (const viewport of [
       "Écriture",
       "Écoute",
     ]) {
-      await dialog
-        .getByRole("button", { name: new RegExp(`^${skill}`) })
-        .click();
+      await dialog.getByRole("button", { name: skill, exact: true }).click();
+      await dialog.getByRole("button", { name: "Continuer", exact: true }).waitFor();
       await fits();
-      await dialog
-        .getByRole("button", { name: "Continuer", exact: true })
-        .click();
-      const recap = dialog.getByRole("region", {
-        name: "Vos choix de l’étape 1",
-      });
-      await expect(recap).toContainText(skill);
+      await dialog.getByRole("button", { name: "Continuer", exact: true }).click();
+      const chosen = dialog.getByRole("region", { name: "Vos choix" });
+      await expect(chosen).toContainText(skill);
       const formats: Record<string, string> = {
         Grammaire: "Quiz ciblé",
         Vocabulaire: "Quiz ciblé",
@@ -68,22 +63,13 @@ for (const viewport of [
         Écriture: "TCF Canada · Tâche 1 · Message",
         Écoute: "Conversation",
       };
-      await expect(recap).toContainText(formats[skill]);
-      if (skill === "Écoute")
-        await expect(recap).toContainText("Repérer les informations");
+      await expect(chosen).toContainText(formats[skill]);
+      if (skill === "Écoute") await expect(chosen).toContainText("Repérer les informations");
       await fits();
-      await recap
-        .getByRole("button", { name: "Modifier", exact: true })
-        .click();
+      await dialog.getByRole("button", { name: "Que voulez-vous travailler ?" }).click();
     }
+    await dialog.getByRole("button", { name: "Écoute", exact: true }).click();
     const selected = dialog.getByRole("button", { name: /^Conversation/ });
-    // No separate tick badge; the user asked (10 Nov) for the chosen option's circle to hold a check.
-    await expect(selected.locator("svg.lucide-check")).toHaveCount(0);
-    await expect(selected.locator("svg.lucide-circle-check")).toHaveCount(1);
-    await expect(selected).not.toHaveCSS(
-      "background-color",
-      "rgba(0, 0, 0, 0)",
-    );
     await expect(selected).toHaveAttribute("aria-pressed", "true");
     await dialog
       .getByRole("button", { name: "Continuer", exact: true })
@@ -91,7 +77,7 @@ for (const viewport of [
     await fits();
     await expect(
       dialog.getByRole("group", { name: "Compétence", exact: true }),
-    ).toBeHidden();
+    ).toHaveCount(0);
     await dialog
       .getByRole("textbox", { name: "Sujet ou notion" })
       .fill("Le logement");

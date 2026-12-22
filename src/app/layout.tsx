@@ -15,12 +15,14 @@ import SelectionToolbar from "@/components/SelectionToolbar";
 import TutorDock from "@/components/tutor/TutorDock";
 import { TutorProvider } from "@/components/tutor/TutorProvider";
 import GlobalAudioControl from "@/components/GlobalAudioControl";
+import ActivityCreator from "@/components/create/ActivityCreator";
 import LessonCreator from "@/components/lesson-creator/LessonCreator";
 import AppPreferences from "@/components/AppPreferences";
 import DevIndicatorToggle from "@/components/DevIndicatorToggle";
 import SpotlightSearch from "@/components/search/SpotlightSearch";
 import DailyWelcome from "@/components/game/DailyWelcome";
 import StreakWatcher from "@/components/game/StreakWatcher";
+import WonWatcher from "@/components/game/WonWatcher";
 import appPackage from "../../package.json";
 import ProblemReportHost from "@/components/ui/ProblemReport";
 import Onboarding from "@/components/onboarding/Onboarding";
@@ -96,6 +98,7 @@ export default function RootLayout({
         <SelectionToolbar />
         <GlobalAudioControl />
         <LessonCreator />
+        <ActivityCreator />
         <main className="main">
           <header className={`topbar ${chrome.topbar}`}>
             <div className={chrome.identity}>
@@ -115,6 +118,7 @@ export default function RootLayout({
           <div className="page">{children}</div>
           <DailyWelcome />
           <StreakWatcher />
+          <WonWatcher />
           <ProblemReportHost />
           <Onboarding />
           <footer className={`footer ${chrome.footer}`} data-footer>

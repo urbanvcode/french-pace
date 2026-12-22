@@ -2,12 +2,6 @@
 "use client";
 
 import { Fragment, useState, type CSSProperties } from "react";
-import { useRouter } from "next/navigation";
-import { scheduledActivityLink } from "@/lib/schedule/activity-launch";
-import {
-  rememberPlannerActivity,
-  usePlannerProgress,
-} from "@/lib/schedule/activity-progress";
 import {
   Info,
   RotateCw,
@@ -19,17 +13,13 @@ import { CorrectIcon, DurationIcon, PlayIcon, RestartIcon, SelectedIcon, iconSiz
 import SurfaceButton from "@/components/ui/SurfaceButton";
 import TooltipButton from "@/components/ui/TooltipButton";
 import { stageLabels } from "@/lib/schedule/engine";
-import { preparePlannerLesson } from "@/lib/schedule/lesson-draft";
-import { vocabularyLaunchLink } from "@/lib/schedule/vocabulary-draft";
-import { activityOutcomes } from "@/lib/schedule/daily-blocks";
 import { formatMinutes, type Activity } from "@/lib/schedule/planner";
-import { PlanifierDialog, skills } from "./PlannerPrimitives";
+import { skills } from "./PlannerPrimitives";
 import ActivityDetail from "./ActivityDetail";
 import DayRow, { dayRowClass } from "@/components/dashboard/DayRow";
-import ActivityCard, { activityCardGrid } from "@/components/flashcards/ActivityCard";
-import { localDate } from "@/lib/schedule/planner";
 import s from "./ActivityBoard.module.css";
 import StageLabel from "./StageLabel";
+import { useActivityLaunch } from "./use-activity-launch";
 import InteractiveText from "@/components/vocabulary/InteractiveText";
 import {
   studentActivityCopy,
@@ -49,8 +39,6 @@ export type ActivityBoardProps = {
   showOverview?: boolean;
   /** Home opens the next activity larger with « Commencer »; the Planifier keeps every row plain. */
   expandNext?: boolean;
-  /** The Planifier's day grid (12.13c): 12.15's shared card, numbered, with info, play and the tick. */
-  cards?: { dateKey: string };
   /** « À rattraper »: each row can move its activity into today's session. */
   onAddToday?: (activity: Activity) => void;
 };
@@ -67,18 +55,14 @@ export default function ActivityBoard({
   dashboard = false,
   showOverview = true,
   expandNext = true,
-  cards,
   onAddToday,
 }: ActivityBoardProps) {
-  const router = useRouter();
-  const progress = usePlannerProgress(preview ? undefined : scheduleId);
   const [selected, setSelected] = useState<string | null>(
     detailOnly ? activities[0]?.id || null : null,
   );
   const activity = activities.find((a) => a.id === selected);
   const selectedSkill = skills[activity?.skill || "reading"] || skills.reading;
   const SelectedIcon = selectedSkill.icon;
-  const detailCopy = activity ? studentActivityCopy(activity) : null;
   const remaining = activities
     .filter((a) => !a.checked)
     .reduce((sum, a) => sum + a.minutes, 0);
@@ -91,64 +75,15 @@ export default function ActivityBoard({
   const firstCompleted = preview
     ? -1
     : orderedActivities.findIndex((a) => a.checked);
-  function launch(a: Activity) {
-    const previous = progress[a.id];
-    if (scheduleId) rememberPlannerActivity(scheduleId, a.id);
-    const activityLink = scheduledActivityLink(a, scheduleId);
-    if ((!activityLink || a.skill !== "listening") && previous?.href?.startsWith("/") && !previous.href.startsWith("//")) {
+  const { launch, launchState } = useActivityLaunch({
+    scheduleId,
+    preview,
+    onLeave: () => {
       setSelected(null);
       onDetailClose?.();
-      router.push(previous.href);
-      return;
-    }
-    if (activityLink) {
-      setSelected(null);
-      onDetailClose?.();
-      const attemptId =
-        previous?.resumeAttemptId || previous?.preparedAttemptId;
-      router.push(
-        attemptId
-          ? `${activityLink}&attempt=${encodeURIComponent(attemptId)}`
-          : activityLink,
-      );
-      return;
-    }
-    if (a.lessonDraft || a.appLink?.startsWith("/")) {
-      setSelected(null);
-      onDetailClose?.();
-    }
-    if (a.lessonDraft)
-      window.dispatchEvent(
-        new CustomEvent("frenchprep:create-lesson", {
-          detail: {
-            ...preparePlannerLesson(a.lessonDraft, a),
-            scheduleId,
-            activityId: a.id,
-          },
-        }),
-      );
-    else if (a.appLink?.startsWith("/"))
-      router.push(
-        a.skill === "vocabulary" ? vocabularyLaunchLink(a) : a.appLink,
-      );
-    else setSelected(a.id);
-  }
-  function launchState(a: Activity) {
-    const entry = progress[a.id];
-    // Advance preparation alone does not make an activity "started".
-    const resumed =
-      !!entry &&
-      !a.checked &&
-      !(entry.preparedAttemptId && !entry.resumeAttemptId);
-    const label = resumed
-      ? "Reprendre l’activité"
-      : entry?.preparedAttemptId
-        ? "Commencer l’activité · déjà préparée"
-        : scheduledActivityLink(a, scheduleId)
-          ? "Ouvrir l’activité"
-          : a.appLinkLabel || "Préparer l’activité";
-    return { resumed, label };
-  }
+    },
+    onDetails: (a) => setSelected(a.id),
+  });
   function actions(a: Activity, withInfo = true) {
     const { resumed, label } = launchState(a);
     return (
@@ -214,37 +149,7 @@ export default function ActivityBoard({
           </strong>
         </div>
       )}
-      {!detailOnly && cards && (
-        <div className={`${activityCardGrid} ${s.cards}`} aria-label="Activités de la séance" data-part="activity-cards">
-          {orderedActivities.map((a, index) => (
-            <Fragment key={a.id}>
-              {index === firstCompleted && index > 0 && (
-                <p className={s.cardsDivider} data-part="done-divider">
-                  <CorrectIcon size={iconSize.sm} aria-hidden="true" /> Activités terminées
-                </p>
-              )}
-              <div id={`task-${a.id}`} className={s.cardPlace}>
-                <ActivityCard
-                  task={{ scheduleId: scheduleId || "", dateKey: cards.dateKey, activity: a }}
-                  today={localDate()}
-                  order={index}
-                  pending={!!pending}
-                  onToggle={() => onToggle?.(a)}
-                  planifier={{
-                    number: activities.indexOf(a) + 1,
-                    onInfo: () => setSelected(a.id),
-                    // Named with its activity, as 12.13's rows were: six cards, six distinct names.
-                    launch: { ...launchState(a), label: `${launchState(a).label} : ${a.title}` },
-                    onLaunch: () => launch(a),
-                    toggleLabel: `${a.checked ? "Décocher" : "Terminer"} : ${a.title}`,
-                  }}
-                />
-              </div>
-            </Fragment>
-          ))}
-        </div>
-      )}
-      {!detailOnly && !cards && (
+      {!detailOnly && (
         <div className={s.grid} aria-label="Activités de la séance">
           {orderedActivities.map((a, index) => {
             const copy = studentActivityCopy(a);
@@ -355,27 +260,18 @@ export default function ActivityBoard({
         </div>
       )}
       {activity && (
-        <PlanifierDialog
-          title={detailCopy!.heading}
+        <ActivityDetail
+          activity={activity}
+          launch={launchState(activity)}
+          pending={pending}
+          preview={preview}
+          onLaunch={() => launch(activity)}
+          onToggle={onToggle ? () => onToggle(activity) : undefined}
           onClose={() => {
             setSelected(null);
             onDetailClose?.();
           }}
-        >
-          <ActivityDetail
-            activity={activity}
-            skillLabel={skills[activity.skill]?.label || "Pratique"}
-            context={detailCopy!.context}
-            objective={detailCopy!.objective}
-            paragraphs={instructionParagraphs(activity.guidance || "")}
-            outcome={activity.deliverable || activityOutcomes[activity.skill]}
-            launch={launchState(activity)}
-            pending={pending}
-            preview={preview}
-            onLaunch={() => launch(activity)}
-            onToggle={onToggle ? () => onToggle(activity) : undefined}
-          />
-        </PlanifierDialog>
+        />
       )}
     </div>
   );

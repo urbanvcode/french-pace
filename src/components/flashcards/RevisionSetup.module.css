@@ -1,47 +1,32 @@
 /* SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0 */
-/*
- * Révision setup (4 Dec 2026 rethink): a composer of choices on the left and a sticky summary rail
- * on the right that holds the goal, the start button and why it may be off. One type scale (title,
- * option title, note), one spacing rhythm and one option look for every choice. Tokens only.
- */
+/* Révision's set-up (22 Dec 2026): four equal cards for what to review, one plain panel of questions,
+ * and one button beside the session in words. Tokens only. */
 .setup {
-  display: grid;
-  gap: var(--space-5);
+  margin-top: var(--space-5);
 }
-
-/* Panels: one glass, one corner, one padding. */
-.panel.panel {
+.setup,
+.composer {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  align-content: start;
-  gap: var(--space-4);
-  padding: var(--space-5);
+  gap: var(--space-5);
+}
+.panel.panel {
+  min-width: 0;
+  padding: var(--space-3) var(--space-6) var(--space-5);
   border-radius: var(--r-xl);
-}
-
-.stepHead {
-  display: grid;
-  gap: var(--space-1);
-}
-.stepTitle {
-  font-size: var(--type-lg);
-  font-weight: 600;
-  line-height: 1.3;
-  color: var(--ink);
 }
 .note {
   font-size: var(--type-sm);
   line-height: 1.45;
   color: var(--ink-muted);
 }
-.fieldLabel {
-  font-size: var(--type-sm);
-  font-weight: 600;
-  color: var(--ink);
+.stepTitle {
+  font-size: var(--type-lg);
+  font-weight: 650;
 }
-
-/* The open session leads. */
 .lead.lead {
+  display: grid;
+  padding: var(--space-5);
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
   gap: var(--space-4) var(--space-5);
@@ -71,19 +56,9 @@
 }
 
 /* Folded composer and the « Personnaliser » panel share one disclosure look. */
-.fold,
-.extra {
+.fold {
   display: grid;
   gap: var(--space-4);
-}
-.extra {
-  padding: var(--space-4) var(--space-5);
-  border: 1px solid var(--line);
-  border-radius: var(--r-xl);
-  background: var(--surface-soft);
-}
-.extra[open] {
-  padding-bottom: var(--space-5);
 }
 .foldSummary {
   display: grid;
@@ -128,301 +103,136 @@ details[open] > .foldSummary .foldChevron {
 }
 
 /* Composer: choices and the rail. */
-.composer {
+.kinds {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(18rem, 22rem);
-  align-items: start;
-  gap: var(--space-5);
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-4);
 }
-.main {
-  display: grid;
-  gap: var(--space-5);
-  min-width: 0;
-}
-.rail.rail {
-  position: sticky;
-  top: var(--space-5);
-}
-
-.toolbar {
-  display: grid;
-  gap: var(--space-3);
-}
-.search {
-  margin: 0;
-}
-
-/* One option look: content, themes, notions and goals. */
-.modeGrid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
-  gap: var(--space-3);
-}
-.list {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr));
-  grid-auto-rows: max-content;
-  gap: var(--space-2);
-  max-height: 28rem;
-  overflow-y: auto;
-  padding: var(--space-1);
-  margin: calc(-1 * var(--space-1));
-}
-.option.option {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: center;
-  gap: var(--space-3);
-  min-height: 3.5rem;
-  padding: var(--space-3) var(--space-4);
-  border: 1px solid var(--line);
-  border-radius: var(--r-lg);
-  background: var(--surface-card);
-  color: var(--ink);
-  text-align: left;
-  transition:
-    border-color var(--motion-base) var(--motion-ease),
-    background-color var(--motion-base) var(--motion-ease),
-    box-shadow var(--motion-base) var(--motion-ease);
-}
-.modeGrid .option.option {
-  grid-template-columns: auto minmax(0, 1fr);
-  align-items: start;
-}
-.option.option:hover:not(:disabled) {
-  border-color: var(--line-strong);
-  box-shadow: var(--shadow-control);
-}
-.option.option[aria-pressed="true"] {
-  border-color: var(--screen-tint);
-  background: color-mix(in srgb, var(--screen-tint) 9%, var(--surface-card));
-  box-shadow: inset 0 0 0 1px var(--screen-tint);
-}
-.option.option:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-.optionCopy {
-  display: grid;
+.kind {
+  display: flex;
+  flex-direction: column;
   gap: var(--space-1);
-  min-width: 0;
-}
-.optionTitle {
-  font-size: var(--type-md);
-  font-weight: 600;
-  line-height: 1.35;
+  height: 12.5rem;
+  padding: var(--space-4) var(--space-5);
+  border-radius: var(--r-xl);
+  background: var(--surface-card);
+  box-shadow: var(--shadow-2);
+  text-align: left;
   color: var(--ink);
+  transition: transform var(--motion-slow) var(--motion-ease-out);
 }
-.topic.topic {
+.kind:hover {
+  transform: translateY(calc(var(--motion-lift) * -2));
+}
+.kind[aria-pressed="true"] {
+  box-shadow:
+    inset 0 0 0 2px var(--tone),
+    var(--shadow-2);
+}
+.kind b {
+  font-size: var(--type-lg);
+  font-weight: 650;
+  letter-spacing: -0.015em;
+}
+.kind small {
+  font-size: var(--type-sm);
+  color: var(--ink-muted);
+}
+.picture {
+  display: grid;
+  flex: 1;
+  place-items: center;
+  min-height: 0;
+  color: var(--tone);
+}
+.picture > svg {
+  max-width: 78%;
+}
+/* One question: its name, then its answers. */
+.setting {
+  display: grid;
+  grid-template-columns: 10rem minmax(0, 1fr);
   align-items: start;
+  gap: var(--space-4);
+  padding-block: var(--space-4);
+  border-bottom: 1px solid var(--line);
 }
-.badges {
+.setting > h2 {
+  margin: 0;
+  padding-top: var(--space-2);
+  font-size: var(--type-lg);
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+.setting > div {
   display: flex;
   flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: var(--space-1);
-}
-.check {
-  display: inline-grid;
-  place-items: center;
-  width: 1.5rem;
-  height: 1.5rem;
-  border: 1.5px solid var(--line-strong);
-  border-radius: var(--r-circle);
-  color: var(--ink-muted);
-}
-.option[aria-pressed="true"] .check {
-  border-color: var(--screen-tint);
-  color: var(--screen-tint);
-  background: var(--surface-card);
-}
-.empty {
-  grid-column: 1 / -1;
-  padding: var(--space-5);
-  text-align: center;
-  font-size: var(--type-sm);
-  color: var(--ink-muted);
-}
-.panelFoot {
-  display: grid;
-  gap: var(--space-4);
-  padding-top: var(--space-4);
-  border-top: 1px solid var(--line);
-}
-.seriesPicker {
-  display: grid;
-  gap: var(--space-2);
-}
-
-/* Where the words come from: one row of choices, then only that choice's list. */
-.sourceGrid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
-  gap: var(--space-3);
-}
-.sourceBody {
-  display: grid;
-  gap: var(--space-3);
-}
-
-/*
- * Themes and series: one grouped list with thin dividers, not a grid of boxes. A round check,
- * the title and a quiet count; the selected row takes a soft tint.
- */
-.rows {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(20rem, 1fr));
-  column-gap: var(--space-5);
-  max-height: 24rem;
-  overflow-y: auto;
-  padding: var(--space-1) var(--space-3);
-  border: 1px solid var(--line);
-  border-radius: var(--r-lg);
-  background: var(--surface-soft);
-}
-.row.row {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
   gap: var(--space-3);
-  min-height: 3rem;
-  padding: var(--space-2) var(--space-2);
-  border: 0;
-  border-bottom: 1px solid var(--line);
-  border-radius: 0;
-  background: transparent;
-  color: var(--ink);
-  text-align: left;
-  transition: background-color var(--motion-base) var(--motion-ease);
+  min-width: 0;
 }
-.row.row:hover {
-  background: color-mix(in srgb, var(--screen-tint) 5%, transparent);
-}
-.row.row[aria-pressed="true"] {
-  background: color-mix(in srgb, var(--screen-tint) 10%, transparent);
-}
-.row .optionTitle {
-  font-weight: 500;
-}
-.row[aria-pressed="true"] .optionTitle {
-  font-weight: 600;
-}
-.row[aria-pressed="true"] .check {
-  border-color: var(--screen-tint);
-  color: var(--screen-tint);
-  background: var(--surface-card);
-}
-.count {
-  font-size: var(--type-sm);
-  color: var(--ink-muted);
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-
-/* The rail. */
-.summary {
-  display: grid;
-  gap: var(--space-2);
-  margin: 0;
-  padding: var(--space-3) var(--space-4);
-  border-radius: var(--r-lg);
-  background: var(--surface-soft);
-}
-.summary > div {
+.chips {
   display: flex;
-  justify-content: space-between;
-  gap: var(--space-3);
-}
-.summary dt {
-  font-size: var(--type-sm);
-  color: var(--ink-muted);
-}
-.summary dd {
-  margin: 0;
-  font-size: var(--type-sm);
-  font-weight: 600;
-  text-align: right;
-  color: var(--ink);
-}
-.goals {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  flex-wrap: wrap;
+  align-items: center;
   gap: var(--space-2);
+  min-width: 0;
 }
-.goal.goal {
-  grid-template-columns: minmax(0, 1fr);
-  justify-items: center;
-  gap: 0;
-  padding: var(--space-3) var(--space-2);
-  text-align: center;
-}
-.goalValue {
-  font-size: var(--type-2xl);
-  font-weight: 600;
-  line-height: 1.1;
-  color: var(--ink);
-}
-.railFoot {
+.choices {
   display: grid;
+  justify-items: start;
   gap: var(--space-3);
-  padding-top: var(--space-4);
-  border-top: 1px solid var(--line);
-}
-.start.start {
   width: 100%;
-  justify-content: center;
 }
-
-/* Why the start button is off: a readable line under it, never small print. */
-.blocked {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  align-items: start;
+.search {
+  width: min(100%, 18rem);
+}
+.focus {
+  flex: 1 1 100%;
+}
+.go {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
   gap: var(--space-3);
-  padding: var(--space-3) var(--space-4);
-  border: 1px solid color-mix(in srgb, var(--tone-sand) 35%, var(--line));
-  border-radius: var(--r-lg);
-  background: color-mix(in srgb, var(--tone-sand) 10%, var(--surface-card));
+  padding-top: var(--space-5);
 }
-.blocked > :last-child:not(.blockedText) {
-  grid-column: 1 / -1;
-  justify-self: start;
+.go > span:first-child {
+  display: grid;
+  flex: 1 1 16rem;
+  gap: var(--space-1);
 }
-.blockedText {
-  font-size: var(--type-sm);
-  font-weight: 600;
-  line-height: 1.45;
-  color: var(--ink);
-}
-
-@media (max-width: 1024px) {
-  .composer {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .rail.rail {
-    position: static;
-  }
+.go b {
+  font-size: var(--type-2xl);
+  font-weight: 650;
+  line-height: 1.2;
+  letter-spacing: -0.025em;
 }
 @media (max-width: 760px) {
-  .lead.lead {
-    grid-template-columns: auto minmax(0, 1fr);
+  .panel.panel {
+    padding-inline: var(--space-4);
+  }
+  .kinds {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-3);
+  }
+  .kind {
+    height: 11rem;
+    padding: var(--space-3) var(--space-4);
+  }
+  .setting {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-2);
   }
   .leadActions {
     grid-column: 1 / -1;
-    justify-content: stretch;
-  }
-  .leadActions > * {
-    flex: 1;
-    justify-content: center;
-  }
-  .panel.panel {
-    padding: var(--space-4);
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .row.row,
-  .option.option,
-  .foldChevron {
+  .kind {
     transition: none;
+  }
+  .kind:hover {
+    transform: none;
   }
 }

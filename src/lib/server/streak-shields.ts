@@ -31,8 +31,23 @@ const gameSchema = z.object({
   clearDays: z.array(z.string()).catch([]),
   /** Each badge's reached tiers, with the day each was won. */
   badges: z.record(z.string(), z.array(z.string())).catch({}),
+  /** Each stamp won (« Les petites victoires »), with its day. */
+  stamps: z.record(z.string(), z.string()).catch({}),
+  /** What was won and not celebrated yet: a badge with its stage, or a stamp. */
+  news: z.array(z.object({ id: z.string(), tier: z.number().int().min(1).max(5).optional() })).catch([]),
 });
 export type GameState = z.infer<typeof gameSchema>;
+
+/**
+ * One change to the game at a time. It is one record, read then saved whole: two requests crossing (a page
+ * opens with two of them) would undo each other's. Never call it inside itself.
+ */
+const turns = globalThis as unknown as { frenchPaceGameTurn?: Promise<unknown> };
+export function gameTurn<T>(work: () => Promise<T>): Promise<T> {
+  const turn = (turns.frenchPaceGameTurn ?? Promise.resolve()).then(work, work);
+  turns.frenchPaceGameTurn = turn.catch(() => undefined);
+  return turn;
+}
 
 export async function loadGame(): Promise<GameState> {
   const row = await db.practiceSession.findUnique({ where: { id: GAME_ID } });
@@ -42,7 +57,7 @@ export async function loadGame(): Promise<GameState> {
   } catch {
     raw = {};
   }
-  const state = gameSchema.parse({ shields: [], autoApply: true, weeklyTarget: null, launch: null, counters: {}, clearDays: [], badges: {}, ...(raw as object) });
+  const state = gameSchema.parse({ shields: [], autoApply: true, weeklyTarget: null, launch: null, counters: {}, clearDays: [], badges: {}, stamps: {}, news: [], ...(raw as object) });
   if (!state.launch) {
     state.launch = localDate();
     await saveGame(state);
@@ -76,7 +91,8 @@ export class ShieldError extends Error {}
  * Protect a missed day (up to PROTECT_BACK_DAYS back), book a future one, or give a placed Bouclier
  * back. Earned Boucliers go first, as auto-apply does. A booked day that has passed can't be undone.
  */
-export async function placeShield(action: "protect" | "book" | "cancel", date: string, today = localDate()) {
+export const placeShield = (action: "protect" | "book" | "cancel", date: string, today = localDate()) => gameTurn(() => place(action, date, today));
+async function place(action: "protect" | "book" | "cancel", date: string, today: string) {
   const game = await loadGame();
   const streak = await streakWithShields(today, game);
   if (action === "cancel") {

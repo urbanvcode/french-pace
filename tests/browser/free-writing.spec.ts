@@ -149,10 +149,10 @@ test("activities open first and revision contains its own history", async ({
   // 12.15: the two views and Révision's two parts are the shared Tabs.
   await page.goto("/flashcards");
   await expect(
-    page.getByRole("heading", { name: "Activités & révision", exact: true }),
+    page.getByRole("tablist", { name: "Activités et révision" }),
   ).toBeVisible();
   await expect(
-    page.getByRole("tab", { name: "Activités du jour", exact: true }),
+    page.getByRole("tab", { name: "Activités", exact: true }),
   ).toHaveAttribute("aria-selected", "true");
   await expect(
     page.getByRole("tablist", { name: "Séances de révision" }),

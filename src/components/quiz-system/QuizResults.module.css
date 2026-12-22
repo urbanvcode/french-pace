@@ -261,6 +261,30 @@
   line-height: 1.5;
   overflow-wrap: anywhere;
 }
+/* With its proof above it, the explanation has its own small title and an English side. */
+.because {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: var(--space-1) var(--space-5);
+  font-size: var(--type-lg);
+  line-height: 1.55;
+}
+.because h5 {
+  grid-column: 1 / -1;
+  margin: 0;
+  font-size: var(--type-lg);
+  font-weight: 650;
+}
+.because > div {
+  max-width: 68ch;
+}
+@media (max-width: 640px) {
+  .because {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: start;
+  }
+}
 .empty {
   display: flex;
   align-items: center;

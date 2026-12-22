@@ -5,15 +5,13 @@ import { useState, type CSSProperties } from "react";
 import Chip from "@/components/ui/Chip";
 import ControlButton from "@/components/ui/ControlButton";
 import { HelpTip } from "@/components/ui/InfoTip";
-import SectionHeading from "@/components/ui/SectionHeading";
-import Surface from "@/components/ui/Surface";
+import SurfaceButton from "@/components/ui/SurfaceButton";
 import Tabs from "@/components/ui/Tabs";
 import TextField from "@/components/ui/TextField";
 import {
   AiIcon,
   CancelIcon,
   CorrectIcon,
-  FreeFrenchIcon,
   FreeListenIcon,
   FreeReadIcon,
   FreeSpeakIcon,
@@ -32,27 +30,24 @@ import s from "./FreeFrench.module.css";
 import type { FreeKind, FreeLog, FreeOption, FreePick } from "@/lib/free-french";
 export type { FreeKind, FreeOption };
 
-const KINDS: { id: FreeKind; label: string; icon: typeof FreeListenIcon }[] = [
-  { id: "listen", label: "Écouter", icon: FreeListenIcon },
-  { id: "watch", label: "Regarder", icon: FreeWatchIcon },
-  { id: "read", label: "Lire", icon: FreeReadIcon },
-  { id: "speak", label: "Parler", icon: FreeSpeakIcon },
+const KINDS: { id: FreeKind; label: string; icon: typeof FreeListenIcon; tone: string }[] = [
+  { id: "listen", label: "Écouter", icon: FreeListenIcon, tone: "var(--skill-listening)" },
+  { id: "watch", label: "Regarder", icon: FreeWatchIcon, tone: "var(--tint-flag-b)" },
+  { id: "read", label: "Lire", icon: FreeReadIcon, tone: "var(--skill-reading)" },
+  { id: "speak", label: "Parler", icon: FreeSpeakIcon, tone: "var(--skill-speaking)" },
 ];
 const MINUTES = [10, 20, 30, 45];
 import { STREAK_MINUTES } from "@/lib/streak/engine";
-const initials = (source: string) =>
-  source
-    .replace(/\(.*?\)|·.*$/g, "")
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((w) => w[0]!.toUpperCase())
-    .join("");
+/** « RFI · Journal en français facile »: the name that goes on the cover, then what it is. */
+const names = (source: string) => {
+  const [name, ...rest] = source.split(/\s*·\s*/);
+  return { name, rest: rest.join(" · ") };
+};
 
 /**
- * « Français libre » (30 Nov 2026), in the app's own style with a playful touch: the flame mascot
- * and a ring filling toward the 20 minutes that secure the streak. Tabs for the four ways in, a few
- * rows from the learner's sources with the day's AI pick first, Chips for the minutes.
+ * « Français libre » (22 Dec 2026): on one side the flame inside its ring, which fills toward the 20
+ * minutes that keep the streak; on the other a few covers from the learner's sources, the day's AI
+ * pick first and larger. It takes the colour of the way in: to listen, watch, read or speak.
  */
 export default function FreeFrench({
   options,
@@ -118,76 +113,32 @@ export default function FreeFrench({
     }
   }
   const ring = Math.min(1, today / STREAK_MINUTES);
+  const tone = KINDS.find((item) => item.id === kind)!.tone;
 
   return (
-    <Surface as="section" material="panel" padding="none" className={s.panel} data-part="free-french" aria-label="Français libre">
+    <section className={`${s.panel} motion-enter`} data-part="free-french" aria-label="Français libre" style={{ "--tone": tone } as CSSProperties}>
       <Confetti trigger={party} reach={180} />
-      <header className={s.head}>
-        <FlameMascot
-          days={Math.max(1, secured ? streak + 1 : streak)}
-          mood={secured ? "cheer" : today > 0 ? "happy" : "worried"}
-          size={56}
-          play={reward?.n || 0}
-        />
-        <div className={s.titles}>
-          <SectionHeading as="span" icon={FreeFrenchIcon} tone="flag-1">
-            Français libre
-          </SectionHeading>
-          <h3 className={s.title}>
-            {secured ? "Série assurée pour aujourd’hui" : `${STREAK_MINUTES - Math.min(today, STREAK_MINUTES - 1)} min pour garder votre série`}
-            <HelpTip text="French you choose yourself, outside the programme: a podcast, a video, an article, or speaking aloud. It doesn't add to the programme's hours, but 20 minutes or more in a day keeps your streak going." />
-          </h3>
-        </div>
-        {onRefresh && (
-          <ControlButton variant="icon" tooltip="Actualiser les suggestions" disabled={loading} onClick={onRefresh}>
-            <RefreshIcon size={iconSize.md} />
-          </ControlButton>
-        )}
+      <header className={s.side}>
         <span className={s.goal} role="img" aria-label={`${today} minutes sur ${STREAK_MINUTES}`} data-secured={secured || undefined}>
           <svg viewBox="0 0 36 36">
-            <circle className={s.goalTrack} cx="18" cy="18" r="15" pathLength={100} />
-            <circle className={s.goalFill} cx="18" cy="18" r="15" pathLength={100} style={{ strokeDasharray: `${Math.round(ring * 100)} 100` }} />
+            <circle className={s.goalTrack} cx="18" cy="18" r="16.5" pathLength={100} />
+            {ring > 0 && <circle className={s.goalFill} cx="18" cy="18" r="16.5" pathLength={100} style={{ strokeDasharray: `${Math.round(ring * 100)} 100` }} />}
           </svg>
-          <strong>{Math.min(today, 99)}</strong>
-          <small>/ {STREAK_MINUTES}</small>
+          <FlameMascot days={Math.max(1, secured ? streak + 1 : streak)} mood={secured ? "cheer" : today > 0 ? "happy" : "worried"} size={64} play={reward?.n || 0} />
           {reward && (
             <span key={reward.n} className={s.reward}>
               +{reward.minutes} min
             </span>
           )}
         </span>
+        <h2 className={s.name}>
+          Français libre <HelpTip text="French you choose yourself, outside the programme: a podcast, a video, an article, or speaking aloud. It doesn't add to the programme's hours, but 20 minutes or more in a day keeps your streak going." />
+        </h2>
+        <p className={s.title}>{secured ? "Série assurée pour aujourd’hui" : `${STREAK_MINUTES - Math.min(today, STREAK_MINUTES - 1)} min pour garder votre série`}</p>
       </header>
-
-      {logs.length > 0 && (
-        <ul className={s.logs} aria-label="Votre Français libre aujourd’hui" data-part="free-french-logs">
-          {logs.map((log) => (
-            <li key={log.id} className={`${s.log} motion-enter`}>
-              <CorrectIcon size={iconSize.sm} aria-hidden="true" />
-              <span className={s.logText}>
-                {log.title} · {formatMinutes(log.minutes)}
-              </span>
-              {onRemove && (
-                <ControlButton
-                  variant="icon"
-                  size="inline"
-                  tooltip="Retirer ce moment"
-                  aria-label={`Retirer ${log.title}`}
-                  onClick={() => void onRemove(log.id).catch(() => setError("Ce moment n’a pas pu être retiré. Réessayez."))}
-                >
-                  <CancelIcon size={iconSize.sm} />
-                </ControlButton>
-              )}
-            </li>
-          ))}
-        </ul>
-      )}
-      {error && !doing && (
-        <p role="alert" className={s.prompt}>
-          {error}
-        </p>
-      )}
-
-      <Tabs<FreeKind>
+      <div className={s.main}>
+        <div className={s.bar}>
+          <Tabs<FreeKind>
         size="row"
         label="Type de pratique"
         value={kind}
@@ -197,11 +148,15 @@ export default function FreeFrench({
         }}
         items={KINDS.map((k) => ({ id: k.id, label: k.label, icon: <k.icon size={iconSize.sm} /> }))}
       />
-
+          {onRefresh && (
+            <ControlButton variant="icon" size="row" tooltip="Actualiser les suggestions" disabled={loading} onClick={onRefresh}>
+              <RefreshIcon size={iconSize.md} />
+            </ControlButton>
+          )}
+        </div>
       {doing ? (
         <div className={`${s.finish} motion-step-forward`} data-part="free-french-finish">
           <p className={s.doing}>
-            <span className={s.logo}>{initials(doing.source)}</span>
             <span>
               <strong>{doing.title}</strong>
               <small>{doing.source}</small>
@@ -237,39 +192,70 @@ export default function FreeFrench({
           Recherche des épisodes, vidéos et articles du jour…
         </p>
       ) : (
-        <ul className={s.rows} key={kind}>
+        <ul className={s.covers} key={kind}>
           {shown.map((option, i) => {
             const isPick = option.id === pick?.id;
+            const { name, rest } = names(option.source);
+            const Go = option.href ? GoIcon : PlayIcon;
             return (
-              <li key={option.id} className={`${s.row} motion-enter`} data-pick={isPick || undefined} style={{ "--motion-order": i } as CSSProperties}>
-                <span className={s.logo}>{initials(option.source)}</span>
-                <span className={s.rowText}>
-                  {isPick && (
-                    <span className={s.pick}>
-                      <AiIcon size={iconSize.sm} aria-hidden="true" /> Suggestion du jour
+              <li key={option.id} className="motion-enter" data-pick={isPick || undefined} style={{ "--motion-order": i } as CSSProperties}>
+                <SurfaceButton className={s.cover} onClick={() => start(option)}>
+                  <span className={s.source}>{name}</span>
+                  <span className={s.about}>
+                    {isPick && (
+                      <span className={s.pick}>
+                        <AiIcon size={iconSize.sm} aria-hidden="true" /> Suggestion du jour
+                      </span>
+                    )}
+                    <strong>{option.title}</strong>
+                    {isPick ? <small>{pick!.reason}</small> : option.prompt ? <small>{option.prompt}</small> : rest ? <small>{rest}</small> : null}
+                  </span>
+                  <span className={s.foot}>
+                    <small>
+                      {formatMinutes(option.minutes)}
+                      {option.level ? ` · ${option.level}` : ""}
+                    </small>
+                    <span className={s.go}>
+                      <Go size={iconSize.sm} aria-hidden="true" />
+                      {option.href ? "Ouvrir" : "C’est parti"}
                     </span>
-                  )}
-                  <strong>{option.title}</strong>
-                  <small>
-                    {option.source} · {formatMinutes(option.minutes)}
-                    {option.level ? ` · ${option.level}` : ""}
-                  </small>
-                  {isPick && <em className={s.reason}>{pick!.reason}</em>}
-                  {option.prompt && <span className={s.prompt}>{option.prompt}</span>}
-                </span>
-                <ControlButton
-                  variant={isPick ? "primary" : "secondary"}
-                  size="row"
-                  icon={option.href ? <GoIcon size={iconSize.md} /> : <PlayIcon size={iconSize.md} />}
-                  onClick={() => start(option)}
-                >
-                  {option.href ? "Ouvrir" : "C’est parti"}
-                </ControlButton>
+                  </span>
+                </SurfaceButton>
               </li>
             );
           })}
         </ul>
       )}
-    </Surface>
+      {logs.length > 0 && (
+        <ul className={s.logs} aria-label="Votre Français libre aujourd’hui" data-part="free-french-logs">
+          {logs.map((log) => (
+            <li key={log.id} className={`${s.log} motion-enter`}>
+              <CorrectIcon size={iconSize.sm} aria-hidden="true" />
+              <span className={s.logText}>
+                {log.title} · {formatMinutes(log.minutes)}
+              </span>
+              {onRemove && (
+                <ControlButton
+                  variant="icon"
+                  size="inline"
+                  tooltip="Retirer ce moment"
+                  aria-label={`Retirer ${log.title}`}
+                  onClick={() => void onRemove(log.id).catch(() => setError("Ce moment n’a pas pu être retiré. Réessayez."))}
+                >
+                  <CancelIcon size={iconSize.sm} />
+                </ControlButton>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+      {error && !doing && (
+        <p role="alert" className={s.prompt}>
+          {error}
+        </p>
+      )}
+
+      </div>
+    </section>
   );
 }

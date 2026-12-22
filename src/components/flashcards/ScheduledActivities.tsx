@@ -9,6 +9,7 @@ import {
   useRef,
   useState,
   type CSSProperties,
+  type ReactNode,
 } from "react";
 import Link from "next/link";
 import ActivityCollection from "./ActivityCollection";
@@ -25,6 +26,7 @@ import type { ActivityPreparation } from "@/lib/activity-preparation";
 import AtelierPlayer from "@/components/atelier/AtelierPlayer";
 import SpeakingActivityPlayer from "./SpeakingActivityPlayer";
 import ActivityListeningPlayer from "./ActivityListeningPlayer";
+import ListeningProof from "./ListeningProof";
 import ListeningDesk from "./ListeningDesk";
 import DailyWords from "@/components/vocabulary/DailyWords";
 import { vocabularyDraftFor } from "@/lib/schedule/vocabulary-draft";
@@ -74,6 +76,7 @@ import t from "@/components/ui/Type.module.css";
 import Surface from "@/components/ui/Surface";
 import Dialog from "@/components/ui/Dialog";
 import ActivityShellHead from "./ActivityShellHead";
+import PageHero from "./PageHero";
 import ActivityHistory from "./ActivityHistory";
 import aidStyles from "@/components/writing/WritingAssistance.module.css";
 import { ReportFailureButton } from "@/components/ui/ProblemReport";
@@ -111,6 +114,7 @@ export default function ScheduledActivities({
   initialAttemptId = "",
   initialReport = false,
   saved = false,
+  head,
   onSkill,
 }: {
   scheduleId?: string;
@@ -119,6 +123,8 @@ export default function ScheduledActivities({
   initialReport?: boolean;
   /** The list shows « Activités enregistrées » instead of the plan's activities. */
   saved?: boolean;
+  /** The page's switch and « Créer », for the list's first card; an open activity has its own. */
+  head?: ReactNode;
   /** The open activity's competence (none on the list), so the page's wash takes its colour. */
   onSkill?: (skill: SkillId | undefined) => void;
 }) {
@@ -455,7 +461,7 @@ export default function ScheduledActivities({
     const accepted = await confirm({
       title: "Supprimer cette pratique ?",
       message:
-        "L’exercice, son brouillon et ses corrections seront supprimés de l’historique. Vos points faibles sont d’abord gardés dans La Revanche. La validation du programme reste inchangée.",
+        "L’exercice, son brouillon et ses corrections seront supprimés de l’historique. Vos erreurs déjà notées restent dans « Mes erreurs ». La validation du programme reste inchangée.",
       confirmLabel: "Supprimer",
       destructive: true,
     });
@@ -522,9 +528,12 @@ export default function ScheduledActivities({
   }
   if (loading)
     return (
-      <p role="status">
-        <LoadingIcon size={18} className="spin" /> Chargement des activités…
-      </p>
+      <>
+        {!activityId && <PageHero top={head} title="Vos activités" />}
+        <p role="status">
+          <LoadingIcon size={18} className="spin" /> Chargement des activités…
+        </p>
+      </>
     );
   if (!activityId || !scheduleId)
     return (
@@ -532,6 +541,7 @@ export default function ScheduledActivities({
         <ErrorMessage message={error} />
         <ActivityCollection
           saved={saved}
+          head={head}
           tasks={tasks}
           onDelete={async (task) => {
             const response = await fetch("/api/scheduled-activities/on-demand", {
@@ -605,6 +615,7 @@ export default function ScheduledActivities({
           onCorrect={correctAttempt}
           onNotice={setSaveStatus}
           onView={setQuizView}
+          proofFor={exercise.format === "listening" ? (evidence) => <ListeningProof evidence={evidence} /> : undefined}
         />
       ))
   );
@@ -657,7 +668,8 @@ export default function ScheduledActivities({
       <div className={s.activityIntro}>
         <ActivityShellHead
           activity={a}
-          title={exercise?.title || studentActivityCopy(a).heading}
+          // A listening shows its own title on its card: here, what was planned.
+          title={(exercise?.format !== "listening" && exercise?.title) || studentActivityCopy(a).heading}
           briefId={`activity-brief-${a.id}`}
           briefOpen={expandedBriefId === a.id}
           foldable={!attempt?.writingPrompt && !showQuizResults && !(exercise?.format === "atelier" && attempt?.status !== "completed")}
@@ -705,6 +717,7 @@ export default function ScheduledActivities({
           onPractise={() => void generateAttempt(!!attempt?.exercise || !!attempt?.unreadable)}
           onRepeat={detail?.task && attempt?.exercise ? () => void repeatExercise(attempt.id) : undefined}
           checked={!!detail?.task?.activity.checked}
+          answered={attempt?.status === "completed"}
           onValidate={detail?.task ? () => void validate() : undefined}
           busy={busy}
           ready={ready}
@@ -856,7 +869,7 @@ export default function ScheduledActivities({
       )}
       {exercise?.format === "speaking" && attempt && <SpeakingActivityPlayer key={attempt.id} attempt={attempt} exercise={exercise} onUpdate={install} />}
       {exercise?.format === "listening" && attempt && (
-        <ListeningDesk pinned={!feedback && !showQuizResults && attempt.status !== "completed"} questions={quizNode} player={
+        <ListeningDesk results={showQuizResults} questions={quizNode} player={
         <ActivityListeningPlayer key={attempt.id} storyKey={`${attempt.scheduleId}:${attempt.activityId}`} objectives={a.listeningObjectives} presentation={a.listeningPresentation} attemptId={attempt.id} exercise={exercise} level={a.cefrLevel} completed={!!feedback} onReveal={async () => {
           await post(endpoint, { action: "help", attemptId: attempt.id });
           setHelp(true);

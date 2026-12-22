@@ -9,6 +9,12 @@ import { sustainableActivities } from "../../src/lib/schedule/daily-blocks";
 
 // These fixtures become active programmes. Never run them against the user's database.
 // The test server must use the same dedicated database with NODE_ENV=test.
+/** Everything done to the programme as a whole sits in one named menu. */
+async function programme(page: Page, name: string) {
+  await page.locator("[data-part=programme-menu]").click();
+  await page.getByRole("menuitem", { name, exact: true }).click();
+}
+
 test.skip(
   process.env.NODE_ENV !== "test" || !process.env.FRENCHPREP_TEST_DATABASE_URL,
   "Planner fixtures require a dedicated FRENCHPREP_TEST_DATABASE_URL and NODE_ENV=test.",
@@ -201,15 +207,13 @@ test("specific assignments open the matching activity and new skill progress sta
   });
   try {
     await page.goto("/schedule");
-    const matrix = page.locator("[data-part=skills]");
-    await expect(matrix.locator("progress")).toHaveCount(6);
-    for (const progress of await matrix.locator("progress").all())
-      await expect(progress).toHaveAttribute("value", "0");
+    const rows = page.locator("[data-part=skill-row]");
+    await expect(rows).toHaveCount(6);
+    for (const row of await rows.all()) await expect(row).toContainText(/0 min sur/);
     // One connected day: its thread is shown and every step has its own card.
     await expect(page.getByLabel("Fil du jour")).toContainText(
       blocks[0].brief!.mission!.topic,
     );
-    await expect(matrix.locator("button")).toHaveCount(0);
     await expect(
       page.getByLabel("Activités de la séance").first().locator("article"),
     ).toHaveCount(blocks.length);
@@ -343,15 +347,8 @@ test("competency progress covers the whole programme after completing one week",
   });
   try {
     await page.goto("/schedule");
-    await expect(
-      page.getByText("Pratique cumulée · programme complet"),
-    ).toBeVisible();
-    const progress = page.locator('[data-part=skills] progress[aria-label^="Écoute"]');
-    await expect(progress).toHaveAttribute("value", "210");
-    await expect(progress).toHaveAttribute("max", "420");
-    await expect(page.locator("[data-part=skill-summary]")).toContainText(
-      "7 h validées sur 14 h",
-    );
+    await expect(page.locator("[data-part=skill-row][data-skill=listening]")).toContainText("3 h 30 sur 7 h");
+    await expect(page.locator("[data-part=metrics]")).toContainText("validées sur 14 h");
   } finally {
     for (const day of originals)
       await db.scheduleDay.update({
@@ -411,7 +408,7 @@ test("dashboard completion, failed saves, navigation, themes and mobile layout",
     page.getByRole("region", { name: "Séance" }).getByLabel("Activités de la séance").locator("article"),
   ).toHaveCount(3);
   await expect(
-    page.getByRole("tab", { name: "Aujourd’hui", exact: true }),
+    page.getByRole("tab", { name: "Grille", exact: true }),
   ).toHaveAttribute("aria-selected", "true");
   await page
     .getByRole("button", { name: "Voir les consignes : Écoute ciblée" })
@@ -441,7 +438,7 @@ test("dashboard completion, failed saves, navigation, themes and mobile layout",
   await expect(
     page.getByRole("button", { name: "Décocher : Écoute ciblée", exact: true }),
   ).toBeVisible();
-  await expect(page.locator("[data-part=metrics] > div").first()).toContainText(
+  await expect(page.locator("[data-part=metrics] > li").first()).toContainText(
     "30 min",
   );
   await page
@@ -455,8 +452,7 @@ test("dashboard completion, failed saves, navigation, themes and mobile layout",
     .click();
   await expect(check).toBeEnabled();
   await page.getByRole("tab", { name: "Semaine", exact: true }).click();
-  // « Semaine » (12.13c): the week's seven tiles above the day, as in the study app.
-  await expect(page.locator("[data-part=week-strip] [data-part=week-day]")).toHaveCount(7);
+  await expect(page.locator("[data-part=week] [data-part=week-day]")).toHaveCount(7);
   await expect(page.locator("[data-part=week]")).toHaveCount(1);
   await page.screenshot({
     path: "test-results/planner-week-skill-colors.png",
@@ -464,9 +460,7 @@ test("dashboard completion, failed saves, navigation, themes and mobile layout",
   });
   await page.getByRole("tab", { name: "Mois", exact: true }).click();
   await expect(page.locator("[data-part=calendar]")).toBeVisible();
-  await expect(
-    page.locator("[data-part=month-grid] [data-part=month-day]"),
-  ).toHaveCount(42);
+  await expect(page.locator("[data-part=month-day]").first()).toBeVisible();
   await page.screenshot({
     path: "test-results/planner-month-skill-colors.png",
     fullPage: true,
@@ -474,7 +468,6 @@ test("dashboard completion, failed saves, navigation, themes and mobile layout",
   await page.getByRole("tab", { name: "Semaine", exact: true }).click();
   const weekRows = page.locator("[data-part=week] [data-part=week-day]");
   await expect(weekRows).toHaveCount(7);
-  await expect(page.locator("[data-part=week] [data-part=day-skills]").first()).toBeVisible();
   await weekRows.first().click();
   await expect(weekRows.first()).toHaveAttribute("aria-pressed", "true");
   await page.screenshot({
@@ -510,7 +503,7 @@ test("history opens centered and wizard stages read as individual step cards", a
   page,
 }) => {
   await page.goto("/schedule");
-  await page.getByRole("button", { name: "Historique", exact: true }).click();
+  await programme(page, "Vos programmes");
   const activeItem = page
     .locator("[data-part=history-item][data-active]")
     .filter({ hasText: prefix });
@@ -553,7 +546,7 @@ test("history opens centered and wizard stages read as individual step cards", a
   );
   await page.unroute(`**/api/schedule/${fixtureId}/regenerate`);
   await page.reload();
-  await page.getByRole("button", { name: "Historique", exact: true }).click();
+  await programme(page, "Vos programmes");
   const box = await page.locator("dialog:modal").boundingBox();
   expect(box).not.toBeNull();
   const viewport = page.viewportSize()!;
@@ -564,12 +557,7 @@ test("history opens centered and wizard stages read as individual step cards", a
     8,
   );
   await page.getByRole("button", { name: "Fermer", exact: true }).click();
-  const newPlan = page.getByRole("button", {
-    name: /Nouveau programme/,
-  });
-  if (!(await newPlan.isVisible()))
-    await page.locator(".pl-menu summary").click();
-  await newPlan.click();
+  await programme(page, "Nouveau programme");
   // The steps are the shared Tabs (12.13): three, the later ones closed until reached.
   const steps = page.getByRole("tablist", { name: "Étapes du programme" }).getByRole("tab");
   await expect(steps).toHaveCount(3);
@@ -589,12 +577,7 @@ test("wizard keeps choices, previews only in review, handles overload and manual
     });
   });
   await page.goto("/schedule");
-  const newPlan = page.getByRole("button", {
-    name: /Nouveau programme/,
-  });
-  if (!(await newPlan.isVisible()))
-    await page.locator(".pl-menu summary").click();
-  await newPlan.click();
+  await programme(page, "Nouveau programme");
   await page
     .getByRole("group", { name: "Mon objectif", exact: true })
     .getByRole("button", { name: "B2", exact: true })
@@ -646,7 +629,7 @@ test("wizard keeps choices, previews only in review, handles overload and manual
     .getByRole("button", { name: "Créer mon programme", exact: true })
     .click();
   await expect(
-    page.getByRole("button", { name: "Recalculer mon parcours", exact: true }),
+    page.locator("[data-part=programme-menu]"),
   ).toBeVisible();
 });
 
@@ -654,7 +637,7 @@ test("recalculating prefills the wizard, compares before and after, and archives
   page,
 }) => {
   await page.goto("/schedule");
-  await page.getByRole("button", { name: "Recalculer mon parcours", exact: true }).click();
+  await programme(page, "Recalculer mon parcours");
   await expect(page.getByRole("heading", { name: "Repartir d’aujourd’hui." })).toBeVisible();
   await expect(page.locator("[data-part=recalc-status]")).toContainText("Où vous en êtes");
   await page.getByRole("button", { name: "Continuer", exact: true }).click();
@@ -678,7 +661,7 @@ test("recalculating prefills the wizard, compares before and after, and archives
     expect(profile.slideMissed).toBe(true);
     expect(profile.catchUpWeekday).toBe(7);
     expect((await db.studySchedule.findUniqueOrThrow({ where: { id: fixtureId } })).active).toBe(false);
-    await page.getByRole("button", { name: "Historique", exact: true }).click();
+    await programme(page, "Vos programmes");
     await expect(page.locator("[data-part=history-item][data-active]")).toContainText("Recalculé depuis");
     await expect(page.getByRole("button", { name: "Reprendre", exact: true }).first()).toBeVisible();
   } finally {
@@ -700,7 +683,7 @@ test("a programme being prepared can be stopped and picks up again after a reloa
     return route.fulfill({ json: { draftId: "stop-draft", completedDays: 14, totalDays: 21 } }).catch(() => {});
   });
   await page.goto("/schedule");
-  await page.getByRole("button", { name: "Recalculer mon parcours", exact: true }).click();
+  await programme(page, "Recalculer mon parcours");
   await page.getByRole("button", { name: "Continuer", exact: true }).click();
   await page.getByRole("button", { name: "Continuer", exact: true }).click();
   await page.getByRole("button", { name: "Recalculer mon parcours", exact: true }).click();
@@ -711,7 +694,7 @@ test("a programme being prepared can be stopped and picks up again after a reloa
   release();
   // A reload remembers the stopped preparation for the same answers.
   await page.reload();
-  await page.getByRole("button", { name: "Recalculer mon parcours", exact: true }).click();
+  await programme(page, "Recalculer mon parcours");
   await expect(page.getByRole("button", { name: "Reprendre la préparation", exact: true })).toBeVisible();
   await expect(page.getByRole("progressbar", { name: "Progression de la préparation" })).toHaveAttribute("value", "7");
   await page.evaluate(() => localStorage.removeItem("frenchprep:programme-draft"));
@@ -759,14 +742,14 @@ test("an unfinished preparation is offered on the Planifier with its own answers
     await offer.getByRole("button", { name: "Masquer la préparation non terminée" }).click();
     await expect(offer).toHaveCount(0);
     await page.reload();
-    await expect(page.getByRole("button", { name: "Recalculer mon parcours", exact: true })).toBeVisible();
+    await expect(page.locator("[data-part=programme-menu]")).toBeVisible();
     await expect(offer).toHaveCount(0);
     // Nothing prepared lies ahead any more: not offered.
     await page.evaluate(() => localStorage.removeItem("frenchprep:programme-draft-hidden"));
     const old = { ...answers, startDate: addDays(today, -12) };
     await db.practiceSession.update({ where: { id: draft.id }, data: { metaJson: JSON.stringify({ version: 4, config: { ...old, totalDays: 51 }, profile: old, cursor: 12, preservedDates: [] }) } });
     await page.reload();
-    await expect(page.getByRole("button", { name: "Recalculer mon parcours", exact: true })).toBeVisible();
+    await expect(page.locator("[data-part=programme-menu]")).toBeVisible();
     await expect(offer).toHaveCount(0);
   } finally {
     await db.practiceSession.delete({ where: { id: draft.id } });
@@ -918,12 +901,7 @@ test("automatic provider UI uses the same planning request and responsive review
     return route.fulfill({ json: { id: fixtureId } });
   });
   await page.goto("/schedule");
-  const newPlan = page.getByRole("button", {
-    name: /Nouveau programme/,
-  });
-  if (!(await newPlan.isVisible()))
-    await page.locator(".pl-menu summary").click();
-  await newPlan.click();
+  await programme(page, "Nouveau programme");
   await page.getByRole("button", { name: "Continuer", exact: true }).click();
   await page.getByRole("button", { name: "Continuer", exact: true }).click();
   await expect(

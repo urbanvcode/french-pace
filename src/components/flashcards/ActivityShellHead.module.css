@@ -1,48 +1,74 @@
 /* SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0 */
-/* The open activity's head (12.15; one compact row since 12.6). Tokens only. */
-.back {
-  display: flex;
+/* The open activity's head (22 Dec 2026): the page's first card, for one activity. Tokens only. */
+.head {
+  display: grid;
+  grid-template: auto auto auto / minmax(0, 1fr) 17rem;
   align-items: center;
-  gap: var(--space-3);
-}
-/* On the wash, not on glass: full ink, as the Planifier measured (12.13). */
-.onWash.onWash {
+  gap: var(--space-3) var(--space-6);
+  padding: var(--space-4) var(--space-4) var(--space-5) var(--space-6);
+  border-radius: var(--r-xl);
+  background: var(--surface-card);
+  box-shadow: var(--shadow-2);
   color: var(--ink);
 }
-.head.head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-4);
-  padding: var(--space-4) var(--space-5);
-  border-radius: var(--r-xl);
-}
-.main {
+.top {
   display: flex;
   align-items: center;
   gap: var(--space-3);
-  flex: 1 1 20rem;
-  min-width: 0;
+  margin-left: calc(-1 * var(--space-2));
 }
-.titles {
-  display: grid;
-  gap: var(--space-1);
+.sign {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--type-md);
+  font-weight: 650;
+  color: var(--tone);
+}
+.words {
   min-width: 0;
 }
 .title {
+  margin: 0;
   overflow-wrap: anywhere;
+  font-size: var(--type-4xl);
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
 }
 .metaLine {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-1) var(--space-3);
+  margin: var(--space-1) 0 0;
+  font-size: var(--type-lg);
+  color: var(--ink-muted);
 }
-.stage {
-  display: inline-flex;
+/* The competence, drawn. The panel fills once every answer is in, as the card does. */
+.scene {
+  display: grid;
+  grid-area: 1 / 2 / 4 / 3;
+  align-self: stretch;
+  place-items: center;
+  padding: var(--space-4);
+  border-radius: var(--r-lg);
+  background: color-mix(in srgb, var(--tone) 9%, var(--surface-card));
+  transition: background var(--motion-slow) var(--motion-ease);
+}
+.scene[data-fill="full"] {
+  background: color-mix(in srgb, var(--tone) 24%, var(--surface-card));
+}
+.scene svg {
+  width: 82%;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-1);
+  gap: var(--space-2);
+  margin-top: var(--space-1);
 }
 .chevron {
   transition: transform var(--motion-base) var(--motion-ease);
@@ -50,41 +76,39 @@
 .chevron[data-open] {
   transform: rotate(180deg);
 }
-.actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: flex-end;
-  gap: var(--space-2);
-}
 .clock {
   display: flex;
 }
-/* The brief, unfolded inside the head below a line, across its width. */
+/* The brief, under a line across the card's whole width. */
 .brief {
-  flex: 1 1 100%;
-  padding-top: var(--space-4);
+  grid-column: 1 / -1;
+  margin-top: var(--space-2);
+  padding: var(--space-5) var(--space-2) 0 0;
   border-top: 1px solid var(--line);
 }
-/* Narrow: the actions start under the title, on the left, sharing lines instead of stacking. */
-@media (max-width: 640px) {
-  .head.head {
+.brief[hidden] {
+  display: none;
+}
+@media (max-width: 900px) {
+  .head {
+    grid-template-columns: minmax(0, 1fr);
     padding: var(--space-4);
   }
-  .actions {
-    flex: 1 1 100%;
-    justify-content: flex-start;
+  .top {
+    margin-left: 0;
   }
-  /* « Consigne » and the actions capsule share the first line; the clock takes the second. */
-  .clock {
-    order: 1;
+  .scene {
+    display: none;
   }
-  .actions > [role="status"] {
-    order: 2;
+}
+@media (max-width: 640px) {
+  .title {
+    font-size: var(--type-3xl);
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .chevron {
+  .chevron,
+  .scene {
     transition: none;
   }
 }

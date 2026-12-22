@@ -1,43 +1,79 @@
 /* SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0 */
-/* A listening activity as one screen (12.3, the user's pick: the docked bar). Tokens only. */
+/* One card: the recording on top in the listening colour, the question under it, and the conversation
+ * beside the question when it is open. Tokens only. */
 .desk {
+  --screen: var(--skill-listening);
   /* The questions' chosen answer and main action take the listening colour, never charcoal. */
   --action: var(--skill-listening);
   --action-hover: color-mix(in srgb, var(--skill-listening) 86%, var(--ink));
   --on-action: var(--surface-card);
-  /* The answers' listening look (AnswerRow's hooks): a tinted key, a soft lift, a tinted choice. */
-  --answer-row-bg: color-mix(in srgb, var(--surface-card) 88%, transparent);
-  --answer-row-hover: var(--surface-card);
-  --answer-key-bg: color-mix(in srgb, var(--skill-listening) 12%, var(--surface-card));
-  --answer-key-ink: var(--skill-listening);
-  --answer-picked-bg: color-mix(in srgb, var(--skill-listening) 9%, var(--surface-card));
-  --answer-lift: calc(-1 * var(--motion-lift));
-  /* Where the folded bar stops: under the compact menu's circle or a phone's top row. */
-  --dock-top: var(--space-3);
+  /* The question and its answers are larger here, each answer on its own soft tile. */
+  --question-size: var(--type-3xl);
+  --answer-rest: var(--surface-soft);
+  --answer-room: var(--space-3) var(--space-4);
+  --answer-corner: var(--r-lg);
+  --answer-edge: inset 0 0 0 2px var(--skill-listening);
   display: grid;
-  gap: var(--space-5);
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+  border-radius: var(--r-xl);
+  background: var(--surface-card);
+  box-shadow: var(--shadow-2);
+}
+.desk > * {
   min-width: 0;
 }
-:global(html[data-sidebar-hidden="true"]) .desk {
-  --dock-top: calc(var(--space-3) + var(--control-row-h) + var(--space-2));
+.desk > :first-child {
+  grid-column: 1 / -1;
 }
-@media (max-width: 780px) {
-  .desk {
-    --dock-top: calc(var(--control-row-h) + var(--space-3) + var(--space-2));
-  }
-}
-.player,
 .questions {
-  min-width: 0;
+  padding: var(--space-5) var(--space-6);
+}
+.desk:has(> [data-listening-talk]) {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 27rem);
+}
+.desk:has(> [data-listening-talk]) > .questions {
+  grid-column: 1;
+  grid-row: 2;
+}
+/* The help beside each answer waits quietly until it is wanted. */
+.desk [data-choice-row-tools] {
+  opacity: 0.55;
+  transition: opacity var(--motion-base) var(--motion-ease);
+}
+.desk [data-choice-row-tools]:is(:hover, :focus-within) {
+  opacity: 1;
 }
 
-/* The folded player is a slim bar that stays at the top while the questions scroll. Unfolded, or
- * with the transcript or notes open, it is taller and scrolls with the page. */
-.desk[data-layout="dock"][data-pinned] .player {
-  position: sticky;
-  top: var(--dock-top);
-  z-index: 4;
+/* The results bring their own cards: the recording and the conversation become cards beside them. */
+.desk[data-results] {
+  gap: var(--space-5);
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
 }
-.desk[data-layout="dock"] .player:has([data-open]) {
-  position: static;
+.desk[data-results] > .questions {
+  padding: 0;
+}
+.desk[data-results] > :not(.questions) {
+  border-radius: var(--r-xl);
+  box-shadow: var(--shadow-1);
+}
+
+@media (max-width: 1180px) {
+  .desk:has(> [data-listening-talk]) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .desk:has(> [data-listening-talk]) > .questions {
+    grid-row: auto;
+  }
+}
+@media (max-width: 640px) {
+  .desk {
+    --question-size: var(--type-2xl);
+    --answer-room: var(--space-3);
+  }
+  .questions {
+    padding: var(--space-5) var(--space-4);
+  }
 }

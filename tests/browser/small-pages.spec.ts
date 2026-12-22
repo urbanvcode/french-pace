@@ -173,7 +173,7 @@ test("/import opens the lesson creator over listening", async ({ page }) => {
   await mockApp(page, "light");
   await page.goto("/import");
   await expect(page).toHaveURL(/\/listening$/);
-  await expect(page.getByRole("dialog").filter({ hasText: "Créer une séance d’écoute" })).toBeVisible();
+  await expect(page.getByRole("dialog", { name: "Créer une leçon" })).toBeVisible();
 });
 
 test("a search result is one target, from any point of its row and by keyboard", async ({ page }) => {

@@ -86,7 +86,7 @@ async function open(page: Page, theme: string, width: number) {
     localStorage.setItem("frenchprep:appearance", JSON.stringify({ theme, accent: "green" }));
   }, theme);
   await page.goto("/schedule");
-  await expect(page.getByRole("heading", { level: 1, name: TITLE })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Mon parcours" })).toBeVisible();
   await page.addStyleTag({ content: "[data-tutor-launcher] { display: none !important; }" });
   await page.waitForTimeout(1200);
 }
@@ -127,13 +127,14 @@ for (const width of [1440, 390])
     await shot(page, `${theme}-05-rattraper`);
     await page.getByRole("tab", { name: "Toutes les activités", exact: true }).click();
     await shot(page, `${theme}-06-toutes`);
-    await page.getByRole("tab", { name: "Aujourd’hui", exact: true }).click();
+    await page.getByRole("tab", { name: "Grille", exact: true }).click();
     // Dialogs from the path card.
     for (const [label, name] of [
-      ["Historique", "09-historique"],
+      ["Vos programmes", "09-historique"],
       ["Supprimer le programme", "10-supprimer"],
     ] as const) {
-      await page.getByRole("button", { name: label, exact: typeof label === "string" }).first().click();
+      await page.locator("[data-part=programme-menu]").click();
+      await page.getByRole("menuitem", { name: label, exact: true }).click();
       await expect(page.getByRole("dialog").or(page.getByRole("alertdialog")).first()).toBeVisible();
       await shot(page, `${theme}-${name}`, false);
       await page.keyboard.press("Escape");
@@ -148,7 +149,8 @@ for (const width of [1440, 390])
     await shot(page, `${theme}-11-activite`, false);
     await page.keyboard.press("Escape");
     // The setup wizard.
-    await page.getByRole("button", { name: "Nouveau programme", exact: true }).click();
+    await page.locator("[data-part=programme-menu]").click();
+    await page.getByRole("menuitem", { name: "Nouveau programme", exact: true }).click();
     await shot(page, `${theme}-12-nouveau`);
     for (const step of ["13-nouveau-2", "14-nouveau-3"]) {
       await page.getByRole("button", { name: "Continuer", exact: true }).click();

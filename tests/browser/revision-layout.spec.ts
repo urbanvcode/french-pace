@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { test, expect } from "./fixtures";
 
-test("revision panels do not overlap in any mode and counters stay transparent in dark mode", async ({
+test("revision panels do not overlap in any mode, at any width", async ({
   page,
 }) => {
   await page.route("**/api/practice**", (route) =>
@@ -45,10 +45,6 @@ test("revision panels do not overlap in any mode and counters stay transparent i
     }
   }
   await page.evaluate(() => (document.documentElement.dataset.theme = "dark"));
-  // 12.15: the saved and due counts sit in the mode switch's « Révision » line.
-  const revision = page.getByRole("tab", { name: "Révision", exact: true });
-  await expect(revision).toContainText("à revoir");
-  await expect(revision).toContainText("mots enregistrés");
   await expect
     .poll(() =>
       page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),

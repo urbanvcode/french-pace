@@ -218,7 +218,8 @@ test("a pick grades at once, shows the key only then, and the score stored is th
   expect(new URL(page.url()).searchParams.get("session")).toBe(session.id);
   // The history counts it.
   await page.getByRole("tab", { name: /Historique/ }).click();
-  await expect(page.getByRole("tab", { name: /Historique/ })).toContainText("1");
+  await page.getByRole("tab", { name: "Historique" }).click();
+  await expect(page.getByRole("table").locator("tbody tr")).toHaveCount(1);
 });
 
 test("a word's stored grade still follows the answer when the session ends", async ({ page }) => {
@@ -653,7 +654,7 @@ test.describe("old stored sessions still open", () => {
     await noSound(page);
     await page.goto("/flashcards?tab=revision&session=gone");
     await expect(page.getByText("Cette révision est introuvable.")).toBeVisible();
-    await expect(page.getByRole("heading", { name: "Composez votre séance." })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Que voulez-vous revoir ?" })).toBeVisible();
   });
 });
 
@@ -689,7 +690,7 @@ test.describe("Analyser and back", () => {
     await expect(page.locator("[data-quiz-result-question]")).toHaveCount(2);
     await expect(page.locator("[data-results-filter=all]")).toHaveAttribute("aria-pressed", "true");
     await expect(page.getByRole("button", { name: "Préparer une séance" })).toBeVisible();
-    await expect(page.getByRole("heading", { name: "Composez votre séance." })).toHaveCount(0);
+    await expect(page.getByRole("heading", { name: "Que voulez-vous revoir ?" })).toHaveCount(0);
   });
 
   test("the browser's own back does the same, and so does a reload", async ({ page }) => {
@@ -728,7 +729,7 @@ test.describe("Analyser and back", () => {
     await page.getByRole("button", { name: "Retour", exact: true }).click();
     await expect(page.locator("[data-results-score]")).toContainText("1 sur 3");
     await page.getByRole("button", { name: "Retour à l’historique" }).click();
-    await expect(page.getByRole("heading", { name: "Historique des révisions" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Vos séances passées" })).toBeVisible();
     expect(new URL(page.url()).searchParams.get("session")).toBeNull();
   });
 
@@ -880,14 +881,14 @@ test("screenshots", async ({ page }) => {
       await snap("setup-resume");
       await db.practiceSession.update({ where: { id: typedSession.id }, data: { status: "abandoned" } });
       await page.goto("/flashcards?tab=revision");
-      await expect(page.getByRole("heading", { name: "Composez votre séance." })).toBeVisible();
-      await page.getByRole("heading", { name: "Composez votre séance." }).scrollIntoViewIfNeeded();
+      await expect(page.getByRole("heading", { name: "Que voulez-vous revoir ?" })).toBeVisible();
+      await page.getByRole("heading", { name: "Que voulez-vous revoir ?" }).scrollIntoViewIfNeeded();
       await snap("setup");
-      await page.locator(".revision-start-row").scrollIntoViewIfNeeded();
+      await page.getByRole("button", { name: "Préparer ma révision" }).scrollIntoViewIfNeeded();
       await snap("setup-start");
       await seedSession("vocabulary", [choice("h1")], { status: "completed", answers: { h1: { answer: 0, correct: true } } });
       await page.goto("/flashcards?tab=history");
-      await expect(page.getByRole("heading", { name: "Historique des révisions" })).toBeVisible();
+      await expect(page.getByRole("heading", { name: "Vos séances passées" })).toBeVisible();
       await snap("history");
     }
 });

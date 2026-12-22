@@ -276,6 +276,8 @@ export async function finishAtelier(id: string) {
     });
     if (!claimed.count) return;
     await recordWeakPoints(tx, weak);
+    // Every wrong answer waits in « Mes erreurs », a weak point or not.
+    await (await import("./mistakes")).recordMistakes(tx, { ...row, feedbackJson: JSON.stringify(feedback) });
     if (atelier.skill === "vocabulary") await rememberWords(tx, results, levelOf(activity));
     const play = await tx.atelierPlay.findFirst({ where: { scheduleId: row.scheduleId, activityId: row.activityId, game: atelier.game }, orderBy: { createdAt: "desc" } });
     if (play)

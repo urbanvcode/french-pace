@@ -1,185 +1,159 @@
 /* SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0 */
-/* The flame mascot. Colours by tier from tokens; moods move it once, and a lit flame flickers gently. */
-.mascot {
-  isolation: isolate;
-  --mascot-tone: var(--ink-faint);
-  --mascot-deep: var(--line-strong);
-  --mascot-core: var(--surface-soft);
+/* The fire's colours, by the streak's length. Its movement is drawn in FlameMascot.tsx. */
+.flame {
+  --c-deep: var(--flag-3);
+  --c-hot: var(--flag-3-bright);
+  --c-warm: color-mix(in oklab, var(--flag-3-bright) 45%, var(--medal-gold));
+  --c-tip: color-mix(in oklab, var(--medal-gold) 78%, var(--flag-3-bright));
+  --c-edge: var(--medal-gold);
+  --c-heart: var(--medal-gold-light);
+  --features: var(--medal-ink);
   position: relative;
-  display: inline-grid;
-  flex-shrink: 0;
-  place-items: center;
-  width: calc(var(--mascot-size) * 0.84);
-  height: var(--mascot-size);
+  display: inline-block;
+  width: calc(var(--flame-size) * 0.857);
+  height: var(--flame-size);
 }
-.mascot[data-tier="ember"] {
-  --mascot-tone: var(--streak-ember);
-  --mascot-deep: var(--streak-ember-deep);
-  --mascot-core: var(--streak-core);
-}
-.mascot[data-tier="flame"] {
-  --mascot-tone: var(--flag-3);
-  --mascot-deep: var(--flag-3-deep);
-  --mascot-core: var(--streak-core);
-}
-/* Brasier and grand feu: the red flame with a soft glow behind it, one ring then two. */
-.mascot[data-tier="blue"],
-.mascot[data-tier="violet"] {
-  --mascot-tone: var(--flag-3);
-  --mascot-deep: var(--flag-3-deep);
-  --mascot-core: var(--streak-core);
-}
-.glow {
-  position: absolute;
-  inset: 8% -6% -2%;
-  z-index: -1;
-  border-radius: var(--r-circle);
-  background: color-mix(in srgb, var(--flag-3) calc(var(--tint-share) * 1.6), transparent);
-}
-.wide {
-  inset: -4% -20% -10%;
-  background: color-mix(in srgb, var(--flag-3-bright) var(--tint-share), transparent);
-}
-.body {
+.flame svg {
+  position: relative;
+  display: block;
+  overflow: visible;
   width: 100%;
   height: 100%;
-  overflow: visible;
-  transform-origin: 50% 100%;
 }
-.outer {
-  fill: var(--mascot-tone);
-  stroke: var(--mascot-deep);
-  stroke-width: 3;
-  stroke-linejoin: round;
+.flame[data-tier="blue"] {
+  --c-deep: var(--flag-1);
+  --c-hot: var(--flag-1-bright);
+  --c-warm: color-mix(in oklab, var(--flag-1-bright) 72%, var(--medal-silver-light));
+  --c-tip: color-mix(in oklab, var(--flag-1-bright) 40%, var(--medal-silver-light));
+  --c-edge: color-mix(in oklab, var(--flag-1-bright) 22%, var(--medal-silver-light));
+  --c-heart: var(--medal-silver-light);
 }
-.inner {
-  fill: var(--mascot-core);
-  opacity: 0.9;
+.flame[data-tier="violet"] {
+  --c-deep: color-mix(in oklab, var(--flag-3) 45%, var(--flag-1));
+  --c-hot: color-mix(in oklab, var(--flag-3-bright) 55%, var(--flag-1-bright));
+  --c-warm: color-mix(in oklab, var(--flag-3-bright) 70%, var(--medal-silver-light));
+  --c-tip: color-mix(in oklab, var(--flag-3-bright) 50%, var(--medal-silver-light));
+  --c-edge: color-mix(in oklab, var(--flag-3-bright) 24%, var(--medal-silver-light));
 }
-.mascot[data-tier="none"] .inner {
+.flame[data-tier="none"] {
+  --c-deep: color-mix(in srgb, var(--ink) 34%, var(--surface-card));
+  --c-hot: color-mix(in srgb, var(--ink) 24%, var(--surface-card));
+  --c-warm: color-mix(in srgb, var(--ink) 20%, var(--surface-card));
+  --c-tip: color-mix(in srgb, var(--ink) 14%, var(--surface-card));
+  --c-edge: color-mix(in srgb, var(--ink) 9%, var(--surface-card));
+  --c-heart: var(--surface-card);
+  --features: color-mix(in srgb, var(--ink) 62%, var(--surface-card));
+}
+/* It changes colour slowly when it reaches a new tier. */
+.flame stop {
+  transition: stop-color var(--motion-slow-reveal) var(--motion-ease);
+}
+.deep {
+  stop-color: var(--c-deep);
+}
+.hot {
+  stop-color: var(--c-hot);
+}
+.warm {
+  stop-color: var(--c-warm);
+}
+.tip {
+  stop-color: var(--c-tip);
+}
+.edge {
+  stop-color: var(--c-edge);
+}
+.heart {
+  stop-color: var(--c-heart);
+}
+.halo {
+  position: absolute;
+  inset: 4% -38% -14%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--c-tip) 46%, transparent), transparent);
   opacity: 0.6;
 }
-.face path {
+.spark {
+  fill: var(--c-tip);
+}
+.face {
   fill: none;
-  stroke: var(--streak-face);
-  stroke-width: 3.2;
+  stroke: var(--features);
+  stroke-width: 3.6;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
-.face .mouthOpen {
-  fill: var(--streak-face);
-}
-.eye {
-  fill: var(--streak-face);
+.eyes ellipse {
+  fill: var(--features);
+  stroke: none;
 }
 .glint {
-  fill: var(--flag-2-bright);
+  fill: var(--medal-silver-light);
+  stroke: none;
 }
-.cheek {
-  fill: var(--streak-cheek);
-  opacity: 0.55;
+.laugh {
+  fill: var(--features);
 }
-/* Asleep: two drawn « z » that rise once on arrival, then rest. */
-.zzz path {
-  fill: none;
-  stroke: var(--ink-muted);
-  stroke-width: 3;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  animation: mascot-zzz 2.4s var(--motion-ease) 1 both;
+.cheeks {
+  fill: var(--c-hot);
+  stroke: none;
+  opacity: 0.4;
 }
-.zzz path + path {
-  animation-delay: 0.6s;
+.body {
+  transform-box: view-box;
+  transform-origin: 50% 97%;
 }
-
-/* A lit flame flickers once on arrival, then rests (nothing moves while idle). */
-.mascot:not([data-mood="asleep"]) .body {
-  animation: mascot-flicker var(--motion-moment) ease-in-out 1;
+.eyes {
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+  animation: blink 5.2s linear infinite;
 }
-.mascot:not([data-mood="asleep"]) .inner {
+.flame[data-mood="cheer"] .body {
+  animation: hop 1.9s var(--motion-ease-out) infinite;
+}
+.flame[data-still] :is(.body, .eyes) {
+  animation: none;
+}
+.flame[data-played] svg {
   transform-origin: 50% 100%;
-  animation: mascot-core 1.6s ease-in-out 1;
+  animation: arrive var(--motion-emphasis) var(--motion-ease-out);
 }
-/* Entrances, once per play: lighting, a hop with a squash for cheer, a shake for worried. */
-.mascot[data-played][data-mood="happy"] {
-  animation: mascot-light var(--motion-slow-reveal) var(--motion-ease-out) both;
-}
-.mascot[data-played][data-mood="cheer"] {
-  animation: mascot-hop 0.9s var(--motion-ease-out) 2 both;
-}
-.mascot[data-played][data-mood="worried"] {
-  animation: mascot-shake 0.6s var(--motion-ease) 2 both;
-}
-@keyframes mascot-flicker {
-  0%,
-  100% {
-    transform: scale(1, 1) skewX(0deg);
-  }
-  35% {
-    transform: scale(0.98, 1.03) skewX(-1.5deg);
-  }
-  70% {
-    transform: scale(1.02, 0.98) skewX(1.5deg);
-  }
-}
-@keyframes mascot-core {
-  50% {
-    transform: scale(0.94, 1.06);
-  }
-}
-@keyframes mascot-light {
+@keyframes arrive {
   from {
-    opacity: 0.4;
-    transform: scale(0.55) translateY(10%);
-  }
-  60% {
-    opacity: 1;
-    transform: scale(1.1) translateY(0);
+    transform: scale(0.6);
   }
 }
-@keyframes mascot-hop {
+@keyframes blink {
   0%,
+  94%,
   100% {
-    transform: translateY(0) scale(1, 1);
+    transform: scaleY(1);
   }
-  15% {
-    transform: translateY(0) scale(1.1, 0.88);
-  }
-  45% {
-    transform: translateY(-22%) scale(0.94, 1.08);
-  }
-  75% {
-    transform: translateY(0) scale(1.06, 0.94);
+  97% {
+    transform: scaleY(0.1);
   }
 }
-@keyframes mascot-shake {
-  25% {
-    transform: rotate(-7deg);
+@keyframes hop {
+  0%,
+  60%,
+  100% {
+    transform: none;
   }
-  75% {
-    transform: rotate(7deg);
+  12% {
+    transform: scale(1.06, 0.92);
   }
-}
-@keyframes mascot-zzz {
-  0% {
-    opacity: 0;
-    transform: translate(-4px, 8px);
+  32% {
+    transform: translateY(-7%) scale(0.97, 1.05);
   }
-  50% {
-    opacity: 1;
+  47% {
+    transform: scale(1.03, 0.96);
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .mascot,
-  .mascot .body,
-  .mascot .inner,
-  .zzz path {
+  .flame * {
     animation: none !important;
   }
 }
-:global(html[data-reduced-motion="true"]) .mascot,
-:global(html[data-reduced-motion="true"]) .mascot .body,
-:global(html[data-reduced-motion="true"]) .mascot .inner,
-:global(html[data-reduced-motion="true"]) .zzz path {
+:global(html[data-reduced-motion="true"]) .flame * {
   animation: none !important;
 }

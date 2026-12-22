@@ -10,7 +10,7 @@ import { measureTextContrast } from "./text-contrast";
  */
 const dir = process.env.FRENCHPREP_SIDEBAR_SHOTS_DIR;
 const desk = { width: 1440, height: 900 };
-const screens = ["/", "/easy-news", "/tutor", "/daily-french", "/vocabulary", "/grammar", "/text-analysis", "/listening", "/reading", "/writing", "/speaking", "/lessons", "/flashcards", "/schedule", "/progress", "/aide", "/settings"];
+const screens = ["/", "/easy-news", "/tutor", "/daily-french", "/vocabulary", "/grammar", "/text-analysis", "/listening", "/reading", "/writing", "/speaking", "/lessons", "/flashcards", "/schedule", "/serie", "/progress", "/aide", "/settings"];
 
 const prepare = (page: Page, { compact = false, side = "left", theme = "light" } = {}) =>
   page.addInitScript(
@@ -67,7 +67,7 @@ test.describe("the compact menu", () => {
     const dropped = await page.locator("[data-menu-drop]").evaluateAll((items) => items.map((item) => item.getAttribute("href")));
     const listed = await page.locator("#app-sidebar nav [data-menu-row]").evaluateAll((items) => items.map((item) => item.getAttribute("href")));
     expect(dropped.sort()).toEqual(listed.sort());
-    expect(dropped.length).toBe(17);
+    expect(dropped.length).toBe(18);
   });
 
   test("by keyboard: the circle, then each icon with its name, with nothing reachable while shut", async ({ page }) => {
@@ -117,7 +117,7 @@ test.describe("« Mes progrès » in the menu (12.14)", () => {
       await page.goto("/");
       const menu = page.locator("#app-sidebar");
       const names = await menu.locator("[data-menu-row]").evaluateAll((rows) => rows.map((row) => row.getAttribute("data-menu-row")));
-      expect(names.indexOf("/progress")).toBe(names.indexOf("/schedule") + 1);
+      expect(names.slice(names.indexOf("/schedule"), names.indexOf("/progress") + 1)).toEqual(["/schedule", "/serie", "/progress"]);
       const entry = menu.getByRole("link", { name: "Mes progrès", exact: true });
       await expect(entry).toBeVisible();
       await entry.click();

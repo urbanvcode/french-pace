@@ -11,7 +11,7 @@ type Client = Prisma.TransactionClient | typeof db;
 export type WeakExample = { sentence: string; given: string; answer: string; why?: string };
 export type NewWeakPoint = { skill: "grammar" | "vocabulary"; label: string; rule: string; topic: string; examples: WeakExample[] };
 
-const weakKey = (skill: string, label: string) =>
+export const weakKey = (skill: string, label: string) =>
   skill === "vocabulary"
     ? normalizeWord(label)
     : label.normalize("NFD").replace(/\p{M}/gu, "").toLocaleLowerCase("fr").replace(/[^\p{L}\p{N}]+/gu, " ").trim();

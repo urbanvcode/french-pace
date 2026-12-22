@@ -1,628 +1,550 @@
 /* SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0 */
-/* The home page. Every value is a token, so changing the tokens changes this page. Motion is small
- * and only happens when something changes. */
-:global(body:has(.home-dashboard)) {
-  /* The home stays neutral whatever accent is chosen: the accent palettes override --green on
-   * <html>, and this body-level value wins over them for the shared dialogs opened from here. */
-  --green: var(--action-tone);
-  --green-strong: var(--action-deep);
-}
+/* The home: the day on one card, the word on its own coloured one, three small things below. */
 .dashboard {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: var(--space-4);
-  max-width: 1160px;
-  margin: 0 auto;
+  gap: var(--space-5);
+  max-width: 1080px;
+  margin-inline: auto;
   color: var(--ink);
 }
+.dashboard h1,
+.dashboard h2,
+.dashboard p {
+  margin: 0;
+}
 .top {
-  /* Above the panels below it, which are their own layers, so the « Créer » menu opens over them. */
   position: relative;
   z-index: 2;
   display: flex;
-  align-items: center;
+  align-items: flex-end;
   justify-content: space-between;
   gap: var(--space-4);
-  margin-bottom: var(--space-2);
 }
 .top h1 {
-  margin: 0;
-  color: inherit;
-  font-size: var(--type-2xl);
-  font-weight: 600;
-  letter-spacing: -0.02em;
+  margin-block: var(--space-1) var(--space-2);
+  font-size: var(--type-6xl);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.045em;
 }
-.top span {
-  display: block;
-  margin-top: var(--space-1);
-  font-size: var(--type-sm);
-  color: var(--ink-muted);
-}
-.top span::first-letter {
+.date::first-letter {
   text-transform: uppercase;
 }
-/* One panel. Doubled so it wins over the shared Surface's own radius. */
-.panel.panel {
+.date {
+  display: block;
+  font-size: var(--type-md);
+  font-weight: 550;
+  color: var(--ink);
+}
+.headline {
+  font-size: var(--type-xl);
+}
+.headline strong {
+  font-weight: 650;
+  color: var(--ink);
+}
+.pills {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+.goal {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  height: var(--control-row-h);
+  padding: 0 var(--space-4) 0 var(--control-capsule-pad);
+  border: var(--control-capsule-border) solid var(--line);
+  border-radius: var(--r-pill);
+  background: var(--surface-card);
+  box-shadow: var(--shadow-capsule);
+  font-size: var(--type-sm);
+  color: var(--ink-muted);
+  text-decoration: none;
+  transition: box-shadow var(--motion-base) var(--motion-ease);
+}
+.goal:hover {
+  box-shadow: var(--shadow-2);
+}
+.goal .goalRing > * {
+  display: block;
+  width: calc(var(--space-6) - var(--space-1));
+  height: calc(var(--space-6) - var(--space-1));
+}
+.goal strong {
+  font-size: var(--type-lg);
+  font-weight: 650;
+  color: var(--ink);
+}
+
+/* ---- the day ---- */
+/* A colour the browser can blend, so everything on the card changes together. */
+@property --home-tone {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: transparent;
+}
+.card {
+  --tone: var(--home-tone);
+  transition: --home-tone var(--motion-slow-reveal) var(--motion-ease);
+  display: grid;
+  gap: var(--space-6);
   min-width: 0;
   padding: var(--space-6);
   border-radius: var(--r-xl);
+  background: var(--surface-card);
+  box-shadow: var(--shadow-2);
 }
-.kicker {
+.road {
+  container-type: inline-size;
+  position: relative;
+}
+/* A long day keeps its path on one line: the dots give way before they touch. */
+.road > * {
+  --dot: min(calc(var(--space-7) - var(--space-1)), calc(100cqi / var(--steps) - var(--space-3)));
+}
+/* One ring, which travels along the road to the step you open. */
+.ring {
+  position: absolute;
+  z-index: 2;
+  top: calc(var(--space-1) - 7px);
+  left: calc(100% / var(--steps) * (var(--open) + 0.5) - var(--dot) / 2 - 7px);
+  width: calc(var(--dot) + 14px);
+  aspect-ratio: 1;
+  border: 2px solid var(--tone);
+  border-radius: var(--r-circle);
+  pointer-events: none;
+  transition:
+    left calc(var(--motion-slow-reveal) * 1.2) var(--motion-ease-glide),
+    rotate calc(var(--motion-slow-reveal) * 1.2) var(--motion-ease-glide),
+    border-color var(--motion-slow-reveal) var(--motion-ease);
+  animation: arrive var(--motion-emphasis) var(--motion-ease-out) var(--motion-base) backwards;
+}
+.ring[data-far] {
+  --open: 0;
+  border-width: 3px;
+  border-color: var(--tint-flag-b) var(--tint-flag-b) var(--tint-flag-a) var(--tint-flag-a);
+}
+.ring[data-far="end"] {
+  --open: calc(var(--steps) - 1);
+  rotate: 360deg;
+}
+.ring[data-far="start"] {
+  rotate: -360deg;
+}
+.path {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(var(--steps), minmax(0, 1fr));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+/* The road runs from the first dot's centre to the last one's; what is done is drawn over it. */
+.path::before,
+.path::after {
+  content: "";
+  position: absolute;
+  top: calc(var(--dot) / 2 + var(--space-1));
+  left: calc(50% / var(--steps));
+  width: calc(100% / var(--steps) * (var(--steps) - 1));
+  height: 3px;
+  border-radius: var(--r-pill);
+  background: var(--surface-strong);
+}
+.path::after {
+  width: calc(100% / var(--steps) * var(--done));
+  background: var(--action);
+  transform-origin: left;
+  transition: width var(--motion-slow-reveal) var(--motion-ease-glide);
+  animation: draw calc(var(--motion-slow-reveal) * 1.4) var(--motion-ease-glide) var(--motion-slow) backwards;
+}
+@keyframes draw {
+  from {
+    transform: scaleX(0);
+  }
+}
+.path li {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  justify-items: center;
+  animation: arrive var(--motion-emphasis) var(--motion-ease-out) calc(var(--motion-stagger) * 3 * var(--motion-order) + var(--motion-base)) backwards;
+}
+@keyframes arrive {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+}
+.step {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-2);
+  max-width: 100%;
+  padding: var(--space-1) 0;
+  border-radius: var(--r-md);
+  background: none;
   font-size: var(--type-sm);
+  color: var(--ink-muted);
+}
+.dot {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: var(--dot);
+  aspect-ratio: 1;
+  border-radius: var(--r-circle);
+  background: color-mix(in srgb, var(--tone) 12%, var(--surface-card));
+  box-shadow: 0 0 0 5px var(--surface-card);
+  color: var(--tone);
+  transition:
+    transform var(--motion-slow) var(--motion-ease-out),
+    box-shadow var(--motion-slow) var(--motion-ease-out);
+}
+.step:hover .dot {
+  transform: scale(1.06);
+}
+.step[data-done] .dot {
+  background: var(--surface-soft);
+  color: var(--ink-muted);
+}
+.step[data-open] {
   font-weight: 600;
+  color: var(--ink);
+}
+.stage {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-6);
+}
+.stageMain {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-4);
+}
+.over {
+  font-size: var(--type-md);
   color: var(--ink-muted);
 }
-.kicker small {
-  font-size: var(--type-sm);
-  font-weight: 400;
+.over b {
+  margin-right: var(--space-3);
+  font-weight: 650;
+  color: var(--tone, var(--ink));
 }
-.note {
-  margin: var(--space-2) 0 0;
-  font-size: var(--type-base);
+.stage h2 {
+  font-size: var(--type-5xl);
+  font-weight: 650;
+  line-height: 1.06;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+}
+.stageActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+.scene {
+  display: grid;
+  gap: var(--space-5);
+  align-content: center;
+  min-height: 17rem;
+  padding: var(--space-5);
+  border-radius: var(--r-lg);
+  background: color-mix(in srgb, var(--tone) 8%, var(--surface-card));
+}
+.scene > svg {
+  width: 72%;
+  margin-inline: auto;
+}
+/* What you will do, as a small trail: the day's path again, turned on its side. */
+.tasks {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.tasks li {
+  position: relative;
+  padding: 0 0 var(--space-3) var(--space-5);
+  font-size: var(--type-md);
+  line-height: 1.45;
   color: var(--ink-muted);
 }
+.tasks li:last-child {
+  padding-bottom: 0;
+}
+.tasks li::before,
+.tasks li:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  border-radius: var(--r-pill);
+}
+.tasks li::before {
+  top: calc(0.725em - 5px);
+  width: 10px;
+  aspect-ratio: 1;
+  background: var(--tone);
+}
+.tasks li:not(:last-child)::after {
+  top: calc(0.725em + 9px);
+  bottom: calc(9px - 0.725em);
+  left: 4px;
+  width: 2px;
+  background: color-mix(in srgb, var(--tone) 30%, var(--surface-card));
+}
+.tasks b {
+  font-weight: 650;
+  color: var(--ink);
+}
+.calm {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-5);
+  min-height: 8rem;
+}
+.calm h2 {
+  font-size: var(--type-3xl);
+  font-weight: 650;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+.calm p {
+  margin-top: var(--space-2);
+  color: var(--ink-muted);
+}
+.calmMark {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: calc(var(--space-7) + var(--space-5));
+  aspect-ratio: 1;
+  border-radius: var(--r-circle);
+  background: var(--surface-soft);
+  color: var(--action);
+}
+
 .problem {
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  margin: var(--space-3) 0 0;
   color: var(--state-incorrect-ink);
-  font-size: var(--type-sm);
-}
-.problem svg {
-  flex-shrink: 0;
-}
-.empty {
-  display: grid;
-  justify-items: start;
-  gap: var(--space-3);
-  margin-top: var(--space-4);
-}
-.empty p {
-  margin: 0;
-  font-size: var(--type-2xl);
-  font-weight: 500;
-  line-height: 1.3;
-  letter-spacing: -0.015em;
-}
-.empty small {
-  font-size: var(--type-sm);
-  line-height: 1.5;
-  color: var(--ink-muted);
 }
 
-/* The two that matter, side by side and the same height. */
-.lead {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  align-items: stretch;
-  gap: var(--space-4);
-}
-
-/* The word of the day. */
+/* ---- the word: a card in its own colour, between two white ones ---- */
 .word {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  container-type: inline-size;
-}
-.wordLine {
-  display: flex;
+  --tone: var(--skill-vocabulary);
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
   align-items: center;
-  gap: var(--space-3);
-  width: 100%;
-  margin-top: var(--space-4);
+  gap: var(--space-6);
+  padding: var(--space-5) var(--space-6);
+  border-radius: var(--r-xl);
+  background: color-mix(in srgb, var(--tone) 11%, var(--surface-card));
+  box-shadow: var(--shadow-1);
 }
-.wordLine h2 {
-  margin: 0;
-  color: inherit;
-  /* Fills the column up to the largest size, leaving room for the listen button. */
-  font-size: clamp(var(--type-xl), calc((100cqi - var(--space-7) - var(--space-3)) / (var(--word-length, 10) * 0.57)), var(--type-7xl));
-  font-weight: 600;
-  line-height: 1.05;
+.wordHead {
+  container-type: inline-size;
+  min-width: 0;
+}
+.word h2 {
+  margin-block: var(--space-1) var(--space-3);
+  /* Long words shrink to stay on their line. */
+  font-size: clamp(var(--type-4xl), calc(165cqi / var(--letters)), var(--type-7xl));
+  font-weight: 700;
+  line-height: 1.1;
   letter-spacing: -0.05em;
-  white-space: nowrap;
+  color: color-mix(in srgb, var(--tone) 78%, var(--ink));
 }
-.wordMeta {
-  display: block;
-  margin-top: var(--space-3);
-  font-size: var(--type-sm);
+.word .english {
+  margin-bottom: var(--space-4);
+  font-size: var(--type-xl);
   color: var(--ink-muted);
 }
-.definition {
-  margin: var(--space-5) 0 0;
-  font-size: var(--type-2xl);
-  font-weight: 500;
-  line-height: 1.3;
-  letter-spacing: -0.015em;
+.wordAdd {
+  justify-self: end;
 }
-.example {
-  display: grid;
-  gap: var(--space-1);
-  margin-top: var(--space-4);
-  font-size: var(--type-lg);
-  line-height: 1.5;
-}
-.example small,
-.extraExample small {
-  font-size: var(--type-sm);
-  color: var(--ink-muted);
-}
-.wordActions {
-  margin-top: var(--space-5);
-}
-.wordExtraSpace {
-  flex: 1 1 0px;
-  width: 100%;
-  min-height: 0;
-  container: word-space / size;
-  overflow: hidden;
-}
-.wordExtras {
-  display: none;
-  padding-top: var(--space-4);
-}
-.extraExample {
-  display: grid;
-  gap: var(--space-1);
-  padding-bottom: var(--space-4);
-  font-size: var(--type-base);
-  line-height: 1.5;
-}
-.wordRelations {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: var(--space-4);
-}
-.wordRelations > div > div {
+.words {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-2);
-  margin-top: var(--space-2);
-  font-size: var(--type-sm);
-}
-@container word-space (min-height: 130px) {
-  .wordExtras {
-    display: grid;
-    gap: var(--space-1);
-  }
-  .extraExample {
-    display: none;
-  }
-  .wordExtras[data-has-relations="false"] .extraExample {
-    display: grid;
-  }
-}
-@container word-space (min-height: 200px) {
-  .extraExample {
-    display: grid;
-  }
-}
-.others {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-1) var(--space-3);
-  margin-top: var(--space-4);
-  font-size: var(--type-sm);
-  color: var(--ink-muted);
+  gap: var(--space-1) var(--space-4);
 }
 .otherWord {
-  padding: 0;
-  border: 0;
+  /* Room for the focus ring, which sits inside: the names keep their place. */
+  margin: calc(-1 * var(--space-1)) calc(-1 * var(--space-2));
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--r-sm);
   background: none;
+  font-size: var(--type-md);
+  color: var(--ink-muted);
+  transition: color var(--motion-base) var(--motion-ease);
+}
+.otherWord:hover,
+.otherWord[aria-pressed="true"] {
   color: var(--ink);
 }
-.otherWord:hover {
-  text-decoration: underline;
+.otherWord[aria-pressed="true"] {
+  font-weight: 650;
 }
-
-/* The schedule. Its rows are DayRow, from ActivityBoard. */
-.schedule {
+.meaning {
+  font-size: var(--type-xl);
+  font-weight: 550;
+  line-height: 1.35;
+  text-wrap: pretty;
+}
+.word .example {
+  margin-top: var(--space-2);
+  font-size: var(--type-base);
+  line-height: 1.45;
+  color: var(--ink-muted);
+}
+.wordTools {
   display: flex;
-  flex-direction: column;
-}
-.scheduleHead {
-  position: relative;
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--space-3);
-}
-/* Home's small badge, in real liquid glass (12.21): it floats on the schedule's glass, never on text. */
-.count {
-  position: relative;
-  padding: var(--space-1) var(--space-3);
-  border-radius: var(--r-pill);
-  font-size: var(--type-sm);
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-}
-.progress {
+  align-items: center;
+  gap: var(--space-2);
   margin-top: var(--space-3);
 }
-.scheduleFoot {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-  margin-top: auto;
-  padding-top: var(--space-3);
-  border-top: 1px solid var(--line);
-  font-size: var(--type-sm);
-  color: var(--ink-muted);
-}
-.scheduleFoot > span {
-  white-space: nowrap;
-}
 
-/* Everything else: smaller, below the two that matter. */
-/* Each card is its own height: none is stretched into empty space by its neighbour. */
-.lower {
+/* ---- five minutes ---- */
+.minutes {
   display: grid;
-  grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
-  align-items: start;
-  gap: var(--space-4);
-}
-.side {
-  display: grid;
-  align-content: start;
-  gap: var(--space-4);
-  min-width: 0;
-}
-.nudge {
-  display: flex;
+  grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-}
-.panel.nudge,
-.panel.resume {
-  padding: var(--space-4) var(--space-5);
-}
-.resume {
-  display: grid;
-  gap: var(--space-4);
-}
-.resumeRow {
-  justify-content: flex-start;
-}
-.resumeRow p {
-  flex: 1;
-}
-/* The review panel: the count leads, large; a glance at the words waiting longest; then Réviser.
- * It sizes to its content, and the action sits at the foot when the grid gives it more height. */
-.panel.review {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--space-4);
-  padding: var(--space-5);
-}
-.reviewText {
-  display: grid;
-  gap: var(--space-1);
-  min-width: 0;
-}
-.reviewText p {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: var(--space-2);
-  margin: 0;
-  font-size: var(--type-base);
-  font-weight: 500;
-}
-.reviewText strong {
-  font-size: var(--type-4xl);
-  font-weight: 600;
-  line-height: 1.1;
-  letter-spacing: -0.03em;
-  font-variant-numeric: tabular-nums;
-}
-.reviewText strong + span {
-  color: var(--ink-muted);
-}
-.dueWords {
-  display: grid;
-  gap: var(--space-2);
-  width: 100%;
-}
-.dueNote {
-  font-size: var(--type-sm);
-  color: var(--ink-muted);
-}
-.dueChips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-}
-.dueChip {
-  max-width: 100%;
-  padding: 0;
-  border: 0;
-  border-radius: var(--r-pill);
-  background: none;
-}
-.dueChip > span {
-  max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.dueChip:hover > span {
+  gap: var(--space-5);
+  padding: var(--space-3) var(--space-3) var(--space-3) var(--space-6);
+  border-radius: var(--r-xl);
   background: var(--surface-card);
+  box-shadow: var(--shadow-1);
 }
-.lowerMain {
-  display: grid;
-  min-width: 0;
+.minutes h2 {
+  font-size: var(--type-lg);
+  font-weight: 650;
 }
-.nudge p {
+.minutes ul {
   display: grid;
-  gap: var(--space-1);
-  line-height: 1.4;
-  min-width: 0;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
   margin: 0;
-  font-size: var(--type-base);
-  font-weight: 500;
-}
-.nudge p:has(strong) {
-  display: block;
-}
-.nudge strong {
-  font-size: var(--type-2xl);
-  font-weight: 600;
-  letter-spacing: -0.02em;
-  font-variant-numeric: tabular-nums;
-}
-.nudge small {
-  display: -webkit-box;
-  overflow: hidden;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  font-size: var(--type-sm);
-  font-weight: 400;
-  line-height: 1.4;
-  color: var(--ink-muted);
-}
-.newsHead {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-}
-.headWithNote {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: var(--space-1) var(--space-3);
-}
-.headNote {
-  font-size: var(--type-sm);
-  color: var(--ink-muted);
-}
-.headlines,
-.recent {
-  display: grid;
-  gap: var(--space-1);
-  margin: var(--space-3) calc(-1 * var(--space-3)) 0;
   padding: 0;
   list-style: none;
 }
-/* One row: the name in body, its detail in meta beneath. The whole row is the link, and it rises a
- * little on hover (motion-lift). */
-.row {
-  position: relative;
+.small {
   display: grid;
-  gap: var(--space-1);
-  padding: var(--space-2) var(--space-3);
-  border-radius: var(--r-md);
-}
-.row:hover,
-.row:focus-within {
-  background: color-mix(in srgb, var(--surface-strong) 40%, transparent);
-}
-.rowLink {
-  display: -webkit-box;
-  overflow: hidden;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  min-width: 0;
-  color: var(--ink);
-  font-size: var(--type-base);
-  font-weight: 500;
-  line-height: 1.4;
-  text-decoration: none;
-}
-.rowLink::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-}
-.rowLink:focus-visible {
-  outline: none;
-}
-.row:has(.rowLink:focus-visible) {
-  box-shadow: inset 0 0 0 2px var(--action);
-}
-/* À la une: the first story leads with its picture above it; the others have a small one beside. */
-.leadStory,
-.story {
-  grid-template-columns: var(--news-thumb-size) minmax(0, 1fr);
-  grid-template-rows: auto auto;
-  column-gap: var(--space-3);
+  grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
-}
-.leadStory {
-  grid-template-columns: var(--news-lead-width) minmax(0, 1fr);
-}
-.leadStory .picture,
-.story .picture {
-  grid-row: 1 / span 2;
-}
-.picture {
-  display: grid;
-  overflow: hidden;
-  place-items: center;
-  aspect-ratio: 1;
-  border-radius: var(--r-sm);
-  background: var(--surface-soft);
-  color: var(--ink-faint);
-}
-.pictureLead {
-  aspect-ratio: 16 / 9;
-  border-radius: var(--r-md);
-}
-.picture img {
+  gap: var(--space-3);
   width: 100%;
   height: 100%;
+  padding: var(--space-3);
+  border-radius: var(--r-lg);
+  background: none;
+  text-align: left;
+  color: var(--ink);
+  transition: background var(--motion-base) var(--motion-ease);
+}
+.small:hover {
+  background: var(--surface-soft);
+}
+.small b {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: var(--type-md);
+  font-weight: 600;
+  line-height: 1.3;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.small small {
+  font-size: var(--type-sm);
+  color: var(--ink-muted);
+}
+.smallMark,
+.picture {
+  display: grid;
+  place-items: center;
+  width: var(--space-7);
+  height: var(--space-7);
+  border-radius: var(--r-md);
+}
+.smallMark {
+  --mark: var(--tint-flag-a);
+  background: color-mix(in srgb, var(--mark) 11%, var(--surface-card));
+  color: var(--mark);
+}
+.smallMark[data-tone="red"] {
+  --mark: var(--tint-flag-b);
+}
+.smallMark svg,
+.picture {
+  transition: transform var(--motion-slow) var(--motion-ease-out);
+}
+.small:hover .smallMark svg {
+  transform: scale(1.18) rotate(-6deg);
+}
+.small:hover .picture {
+  transform: scale(1.08);
+}
+.picture {
   object-fit: cover;
 }
-.leadStory .rowLink {
-  font-size: var(--type-lg);
-  font-weight: 600;
-}
-.row small {
-  font-size: var(--type-sm);
-  line-height: 1.4;
-  color: var(--ink-muted);
-}
-.noNews {
-  display: grid;
-  justify-items: start;
-  gap: var(--space-3);
-}
-.noNews .problem {
-  margin: var(--space-2) 0 0;
-}
-.noNewsActions {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-}
-
-/* Mes progrès: the totals as number tiles on the left, the last three sessions with their marks on
- * the right; « Tout voir » opens the full page. */
-.panel.progressPanel {
-  padding: var(--space-5) var(--space-6);
-}
-.progressBody {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: var(--space-5) var(--space-6);
-  margin-top: var(--space-4);
-}
-.totals {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  align-content: start;
-  gap: var(--space-2);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.totals > li {
-  display: grid;
-  min-width: 0;
-}
-.total {
-  display: grid;
-  align-content: start;
-  gap: var(--space-1);
-  min-width: 0;
-  padding: var(--space-3);
-  border-radius: var(--r-md);
-  background: color-mix(in srgb, var(--surface-strong) 30%, transparent);
-  color: var(--ink-muted);
-  font-size: var(--type-sm);
-  line-height: 1.3;
-  text-align: left;
-  text-decoration: none;
-}
-a.total:hover {
-  background: color-mix(in srgb, var(--surface-strong) 55%, transparent);
-  color: var(--ink);
-}
-.total strong {
-  color: var(--ink);
-  font-size: var(--type-xl);
-  font-weight: 600;
-  line-height: 1.1;
-  font-variant-numeric: tabular-nums;
-}
-/* The sessions sit beside the tiles, a hairline between the two. */
-/* Always there, with sessions or without, so the column keeps its name and place. */
-.recentColumn {
-  min-width: 0;
-  padding-left: var(--space-6);
-  border-left: 1px solid var(--line);
-}
-.recentColumn > .recent,
-.recentColumn > .note {
-  margin: 0;
-}
-.recentRow {
-  grid-template-columns: auto minmax(0, 1fr);
-  align-items: start;
-  column-gap: var(--space-3);
-}
-.recentText {
-  display: grid;
-  gap: var(--space-1);
-  min-width: 0;
-}
-.ways {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2) var(--space-5);
-  padding: var(--space-2) var(--space-5) 0;
-}
-.ways a {
-  color: var(--ink-muted);
-  font-size: var(--type-sm);
-  text-decoration: none;
-  transition: color var(--motion-base);
-}
-.ways a:hover {
-  color: var(--ink);
-}
-
-/* Stacked, the schedule comes first, so the next activity shows without a scroll. */
-@media (max-width: 960px) {
-  .lead,
-  .lower {
+@media (max-width: 860px) {
+  .stage,
+  .word {
     grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-5);
+  }
+  .stage h2 {
+    font-size: var(--type-4xl);
+  }
+  .minutes,
+  .calm {
+    grid-template-columns: minmax(0, 1fr);
+    padding: var(--space-5) var(--space-3) var(--space-3);
+  }
+  .minutes h2 {
+    padding-inline: var(--space-3);
+  }
+  .minutes ul {
+    grid-auto-flow: row;
+  }
+}
+@media (max-width: 640px) {
+  .card {
+    padding: var(--space-5) var(--space-4);
+    gap: var(--space-5);
+  }
+  .stage h2 {
+    font-size: var(--type-3xl);
+  }
+  .top {
+    display: grid;
+    gap: var(--space-4);
+  }
+  .top h1 {
+    font-size: var(--type-5xl);
+  }
+  .pills {
+    justify-content: flex-start;
   }
   .word {
-    order: 2;
+    padding: var(--space-5) var(--space-4);
   }
-  .progressBody {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .recentColumn {
-    padding-left: 0;
-    border-left: 0;
-  }
-}
-@media (max-width: 600px) {
-  .panel.panel {
-    padding: var(--space-5);
-  }
-  .leadStory {
-    grid-template-columns: var(--news-thumb-size) minmax(0, 1fr);
-  }
-  .pictureLead {
-    aspect-ratio: 1;
-  }
-  .panel.nudge,
-  .panel.resume,
-  .panel.progressPanel {
+  .scene {
+    min-height: 0;
     padding: var(--space-4);
   }
-  .definition {
-    margin-top: var(--space-4);
-    font-size: var(--type-xl);
-  }
-  .example {
-    font-size: var(--type-base);
+}
+/* The names go when there is no room for them: the open step is named just below. */
+@container (max-width: 620px) {
+  .stepName {
+    display: none;
   }
 }

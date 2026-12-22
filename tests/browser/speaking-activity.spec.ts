@@ -923,21 +923,12 @@ test.describe("speaking workshop in Épuré", () => {
     const dialog = page.getByRole("dialog", {
       name: "Une activité pour aujourd’hui",
     });
-    const speaking = dialog.getByRole("button", {
-      name: /^Expression orale/,
-    });
-    await speaking.click();
-    const writing = dialog.getByRole("button", { name: /^Écriture/ });
-    expect((await speaking.boundingBox())!.y).toBeCloseTo(
-      (await writing.boundingBox())!.y,
-      0,
-    );
+    await dialog.getByRole("button", { name: "Parole", exact: true }).click();
     await dialog.getByRole("button", { name: "TCF Canada", exact: true }).click();
     await dialog
       .getByRole("button", { name: /^Tâche 2 · Exercice en interaction/ })
       .click();
     await page.screenshot({ path: `${shots}/custom-dialog.png` });
-    await dialog.getByRole("button", { name: "Continuer", exact: true }).click();
     await dialog
       .getByRole("button", { name: "Créer et commencer", exact: true })
       .click();

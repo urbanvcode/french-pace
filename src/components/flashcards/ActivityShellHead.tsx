@@ -1,36 +1,34 @@
 // SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 "use client";
 
-import type { ReactNode } from "react";
-import ControlButton, { ControlGroup } from "@/components/ui/ControlButton";
-import SkillMark from "@/components/ui/SkillMark";
-import Surface from "@/components/ui/Surface";
+import type { CSSProperties, ReactNode } from "react";
+import ControlButton, { ControlGroup, ControlLink } from "@/components/ui/ControlButton";
+import SkillDrawing from "@/components/ui/SkillDrawing";
 import t from "@/components/ui/Type.module.css";
 import {
   AiIcon,
   BackIcon,
   CorrectIcon,
   DisclosureIcon,
-  PlayIcon,
+  PlannerIcon,
   RepeatExerciseIcon,
-  RestartIcon,
   SaveActivityIcon,
   SavedActivityIcon,
   iconSize,
 } from "@/components/ui/icons";
 import type { CardSave } from "./ActivityCard";
 import ActivityTags from "./ActivityTags";
-import { stageIcons } from "@/components/schedule/StageLabel";
+import { skillIcons } from "@/components/ui/skill-icons";
 import InteractiveText from "@/components/vocabulary/InteractiveText";
 import { stageLabels } from "@/lib/schedule/engine";
 import { formatMinutes, type Activity } from "@/lib/schedule/planner";
-import { skills, type SkillId } from "@/lib/skill-appearance";
+import { skillColors, skills, type SkillId } from "@/lib/skill-appearance";
 import s from "./ActivityShellHead.module.css";
 
 /**
- * The open activity's head (12.15, redesigned in 12.6: the user's pick, « C »). One compact tinted
- * glass row: the competence's mark leading the title, a quiet line with the competence, level, time
- * and stage, then « Consigne », the clock and the actions. The brief unfolds inside the same panel.
+ * The open activity's head (22 Dec 2026), a white card like the page's first one: the way back and the
+ * clock, its name large with what it is, then its controls, named. Its drawing sits in a panel of its
+ * colour, which fills once every answer is in. « Consigne » unfolds the brief under it, in the same card.
  */
 export default function ActivityShellHead({
   activity,
@@ -47,6 +45,7 @@ export default function ActivityShellHead({
   onPractise,
   onRepeat,
   checked,
+  answered = false,
   onValidate,
   busy,
   ready,
@@ -68,6 +67,8 @@ export default function ActivityShellHead({
   onPractise: () => void;
   onRepeat?: () => void;
   checked?: boolean;
+  /** Every answer is in: the head takes its colour, as the card does. */
+  answered?: boolean;
   onValidate?: () => void;
   busy: boolean;
   ready: boolean;
@@ -78,37 +79,50 @@ export default function ActivityShellHead({
   save?: CardSave;
 }) {
   const skill = (activity.skill in skills ? activity.skill : "reading") as SkillId;
-  const Stage = activity.learningStage ? stageIcons[activity.learningStage] : PlayIcon;
+  const Icon = skillIcons[skill];
   const stage = activity.learningStage ? stageLabels[activity.learningStage] : "Pratique";
   return (
-    <>
-      <div className={s.back}>
-        <ControlButton variant="icon" tooltip="Toutes les activités" aria-label="Toutes les activités" onClick={onBack}>
-          <BackIcon size={iconSize.md} />
-        </ControlButton>
-        <span className={`${t.label} ${s.onWash}`}>Votre atelier de pratique</span>
-      </div>
-      <Surface as="header" material="panel" padding="none" tint={skill} className={`${s.head} motion-fade-in`}>
-        <div className={s.main}>
-          <SkillMark skill={skill} size="lg" />
-          <span className={s.titles}>
-            <h2 className={`${t.panelTitle} ${s.title}`}>
-              <InteractiveText text={title} />
-            </h2>
-            <span className={`${t.meta} ${s.metaLine}`}>
-              {skills[skill].label}
-              {activity.cefrLevel ? ` · ${activity.cefrLevel}` : ""} · {formatMinutes(activity.minutes)}
-              <span className={s.stage}>
-                <Stage size={iconSize.sm} aria-hidden="true" /> {stage}
-              </span>
-              {(activity.demo || activity.premiumVoice) && <ActivityTags task={{ activity }} />}
-            </span>
+      <header className={`${s.head} motion-fade-in`} style={{ "--tone": skillColors[skill] } as CSSProperties}>
+        <div className={s.top}>
+          <ControlButton variant="icon" size="row" tooltip="Toutes les activités" aria-label="Toutes les activités" onClick={onBack}>
+            <BackIcon size={iconSize.md} />
+          </ControlButton>
+          <ControlLink href="/schedule" variant="icon" size="row" tooltip="Planifier" aria-label="Planifier">
+            <PlannerIcon size={iconSize.md} aria-hidden="true" />
+          </ControlLink>
+          <span className={s.sign}>
+            <Icon size={iconSize.md} aria-hidden="true" /> {skills[skill].label}
           </span>
         </div>
+        <div className={s.words}>
+          <h2 className={s.title}>
+            <InteractiveText text={title} />
+          </h2>
+          <p className={s.metaLine}>
+            {[activity.cefrLevel, formatMinutes(activity.minutes), stage].filter(Boolean).join(" · ")}
+            {(activity.demo || activity.premiumVoice) && <ActivityTags task={{ activity }} />}
+          </p>
+        </div>
+        <span className={s.scene} data-fill={checked || answered ? "full" : undefined} aria-hidden="true">
+          <SkillDrawing skill={skill} />
+        </span>
         <div className={s.actions} data-header-actions>
+          {onValidate && (
+            <ControlButton
+              variant="primary"
+              size="row"
+              aria-label={checked ? "Annuler la validation" : "Valider l’activité"}
+              aria-pressed={!!checked}
+              title={checked ? "Annuler la validation" : undefined}
+              disabled={busy}
+              icon={<CorrectIcon size={iconSize.md} aria-hidden="true" />}
+              onClick={onValidate}
+            >
+              {checked ? "Finie" : "Valider"}
+            </ControlButton>
+          )}
           {foldable && brief && (
             <ControlButton
-              variant="secondary"
               size="row"
               aria-label="Consigne et objectifs"
               icon={<DisclosureIcon size={iconSize.md} className={s.chevron} data-open={briefOpen || undefined} />}
@@ -135,31 +149,13 @@ export default function ActivityShellHead({
               </ControlButton>
             )}
             {onRepeat && (
-              <ControlButton
-                variant="icon"
-                tooltip="Refaire ce même exercice en gardant ma réponse"
-                aria-label="Refaire ce même exercice en gardant ma réponse"
-                disabled={busy || !ready}
-                onClick={onRepeat}
-              >
+              <ControlButton variant="icon" tooltip="Refaire ce même exercice en gardant ma réponse" aria-label="Refaire ce même exercice en gardant ma réponse" disabled={busy || !ready} onClick={onRepeat}>
                 <RepeatExerciseIcon size={iconSize.md} />
               </ControlButton>
             )}
             {canPractise && (
               <ControlButton variant="icon" tooltip={practiceLabel} aria-label={practiceLabel} disabled={busy || !ready} onClick={onPractise}>
                 <AiIcon size={iconSize.md} />
-              </ControlButton>
-            )}
-            {onValidate && (
-              <ControlButton
-                variant="icon"
-                tooltip={checked ? "Annuler la validation" : "Valider l’activité"}
-                aria-label={checked ? "Annuler la validation" : "Valider l’activité"}
-                aria-pressed={!!checked}
-                disabled={busy}
-                onClick={onValidate}
-              >
-                {checked ? <RestartIcon size={iconSize.md} /> : <CorrectIcon size={iconSize.md} />}
               </ControlButton>
             )}
           </ControlGroup>
@@ -174,7 +170,6 @@ export default function ActivityShellHead({
             {brief}
           </div>
         )}
-      </Surface>
-    </>
+      </header>
   );
 }

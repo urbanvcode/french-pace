@@ -23,7 +23,8 @@
 .brief,
 .fold {
   border-radius: var(--r-lg);
-  background: color-mix(in srgb, var(--screen-tint) 7%, var(--surface-card));
+  /* Neutral: on a card, only the sentence's stage wears the skill's colour. */
+  background: var(--surface-soft);
 }
 .brief {
   display: flex;

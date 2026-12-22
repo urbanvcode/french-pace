@@ -18,12 +18,36 @@ And on how far to take it:
 
 1. **Hierarchy from type and space.** One thing leads each screen. Don't stack equal cards with blank space inside them. On home, the word of the day and the schedule lead, and everything else is quieter below.
 2. **Glass over a colour wash.** Parts of a screen sit on their own surfaces, not bare on the grey base.
-3. **Motion only on change.** Purposeful and calm, reused from the shared set or added to it. Nothing loops while idle, and reduced motion still looks finished.
+3. **Motion only on change.** Purposeful and calm, reused from the shared set or added to it. Nothing loops while idle except the wash, whose colours drift very slowly, and reduced motion still looks finished.
 4. **No fancy graphics.** No illustrations or showy effects unless the user asks. Earlier tries with big illustrations and kinetic layouts read as "very busy".
 5. **Nothing hardcoded.** The look can be changed from one place later.
 6. **Readable first.** Text contrast is measured, at least 4.5, on the real page, with the wash at its strongest. Frost, not bending, behind reading text.
 
 **Two glasses, for different jobs.** Panels use frost (`material="panel"`). Real liquid glass (`LiquidGlass`: the background bends along the edges, with a bright rim) is for a few small pieces over colour: chunk 12.21 put it on the compact menu's circle, the bottom row and small marks, with a setting to turn it off. Since the icons pass (11 Nov) only the compact menu's circle (the logo's initial, which the user kept in glass) and the home's count badge still use it; the bottom row and the sound card's marks are tinted circles. Sample: `/design/glass`. Never behind reading text, and no large bending panels.
+
+## The current page style (22 Dec 2026)
+
+The home, « Mes progrès » and « Mes erreurs » set the style the other tabs will follow. The user, on the home: "i think we shoul do this for all the other tabs it is much more cleaner and readdbale ... we save this style and learnings and improve it as we go". Where it differs from the older notes on this page, this section wins. Model: `src/components/dashboard/`.
+
+**How a page is built**
+1. **It answers one question,** and says so in a plain sentence at the top (« Encore 2 h 31 et votre journée est faite »). Name the question before drawing anything. What doesn't help answer it goes to another page or away.
+2. **One thing is large, and it has one main button.** The rest is chosen from something small, a path, a list or a few words, and opens in the same place rather than in a new box.
+3. **About three blocks, on one desktop screen.** Not a board of equal boxes, and never a long list of cards.
+4. **Opaque white cards** (`--surface-card`, `--r-xl`, `--shadow-2`) over the wash, not frosted panels. One card may carry a competence's soft colour (about 11%) to set it apart. Don't leave content loose between two cards: it reads as something missing.
+5. **Large type leads:** titles at `--type-5xl`, a word at `--type-7xl`, small grey text around them. Few sizes.
+6. **No discouraging counts.** Say what to do now (« 10 questions »), not the backlog (« 860 mots »).
+7. **Colour means the competence.** The page's wash follows what is in front, fading from one colour to the next. The home page opens in the French colours first, then goes to the next activity.
+8. **Steps are a path:** ticks for what is done, a ring that travels to the one open. Tasks are a small trail of dots led by their verb, not a 1, 2, 3 list.
+9. **Motion on arrival and on change, once:** the path draws itself, letters rise, the drawing plays. Then stillness.
+10. **Graphics are small and mean something** (`SkillDrawing`), in one tinted panel. No decoration.
+
+11. **What you work from and what you answer share one screen.** Help opens beside the question and never pushes it away.
+12. **A picture of data shows the real data.** The sound line is the recording's own loudness, not a pattern. Lines are fine (2 px); thick blocks read as a planning chart.
+13. **A correction shows the proof first,** in the words of the text or the person, then why.
+14. **People who speak are a conversation:** sides, faces and colours, never one grey column. Click the thing itself to go there; the small button is only the second way.
+15. **A tool with no obvious icon has its name beside it.** What is rarely used goes in one named menu, as wide as `--popover-room` so it never scrolls sideways.
+
+**How a page gets there:** show the current page, name its one question, build a live sample on the learner's own data under `/design/<name>`, let the user choose, then build it for real and remove the sample. Check light, dark, 390 px, no data and very full data. Add what each page teaches to this list.
 
 ## Colour
 
@@ -51,9 +75,19 @@ Competences: listening blue, speaking purple, reading teal, writing orange, gram
 | A series or lesson over the page | `Dialog` with `size="full"` and `headRow`: icon, title and round tools on one line, content below | `src/components/ui/Dialog.tsx` |
 | What a job or notice is about | `SubjectMark`: the competence's icon with its state | `src/components/ui/SubjectMark.tsx` |
 | A workshop question card | `CardName`, `Brief`, `Fold`, and `Line`, `Reply`, `Thread` for people who speak | `src/components/atelier/CardParts.tsx` |
+| What a question card gives to read | `data-stage` on the card's sentence: a soft panel in the skill's colour, large and centred, its gap white; past 170 characters it reads from the left. The other boxes on the card stay neutral, and the words to choose are even tiles | `src/components/atelier/AtelierStepView.tsx` |
+| Many items of one kind | Decks by theme, never one long list of cards (the user, 22 Dec 2026: "not scalable"): the page fits one screen, and a deck opens on one card at a time | `src/components/mistakes/MistakesStudio.tsx` |
 | A learner's text with its correction marked inside it (struck out, then soft green) | `MarkedText` | `src/components/atelier/WritingHelp.tsx` |
+| What a competence looks like, beside its name or tasks | `SkillDrawing`: one small drawing per competence, in `--tone`; it draws itself once | `src/components/ui/SkillDrawing.tsx` |
+| Questions under something to hear or read, on one card | `QuizShell` with `inCard`: no frame, and a path of numbers with a ring that travels | `src/components/quiz-system/QuizShell.tsx` |
+| A recording with speakers | `ListeningSoundLine`: real loudness, fine lines, a colour per voice, a mark for a proof | `src/components/flashcards/ListeningSoundLine.tsx` |
 | Values | `Toggle`, `Slider`, `ProgressBar`, `Badge` | `src/components/ui/` |
 | An activity as a card | `ActivityCard` (12.15), with `planifier` for the Planifier's numbered day grid | `src/components/flashcards/ActivityCard.tsx` |
+| An activity before starting it | `ActivityDetail` (22 Dec 2026): two sides, its colour with the way in, and what you will do as a way with stops ending on its result | `src/components/schedule/ActivityDetail.tsx` |
+| Work done and to do | Done is filled with the competence's colour, to do is white, in every form: circle, tile, popup, dot | `src/components/schedule/Planner.module.css` |
+| Details beside a mark | `Popover align="side"`: right of its trigger, else left, else under. Decoration inside it (a tick's bloom) is clipped, never scrolled | `src/components/ui/Popover.tsx` |
+| Progress over weeks | Glasses that fill, never a chart: the user turned down an area graph, a hill and a bar on 22 Dec 2026 as "technical" | `src/components/schedule/PlannerTop.tsx` |
+| A finish | Plays in the middle of what was finished, never on the button that ended it | `src/components/schedule/PlannerDay.tsx` |
 | Icons | Names from `icons.ts`, never Lucide directly. `Sparkles` means AI, and only AI | `src/components/ui/icons.ts` |
 | Competence label, icon, colour | `SkillMark`, `skill-appearance` | `src/components/ui/`, `src/lib/` |
 | Scrollbars | Nothing: one app-wide scrollbar. Don't style your own | `src/styles/scrollbars.css` |
@@ -146,6 +180,25 @@ The user: "can make the icons like the side bar compact ones and animaate them, 
 
 The colourful set and the plain ring and bars are one setting, « Animations de la file, du son et du tuteur ». New marks need both.
 
+## Ma série: the flame, the badges, the stamps (22 Dec 2026)
+
+- **The flame** is `FlameMascot`: drawn at every frame, with a face. From 80 px up it burns, smaller it is still. Its colour is the streak's length, or in the défi, the combo.
+- **A badge is one thing that grows, in five drawings.** Stages 1 to 4 share exactly the same look and only gain in story; stage 5 is a jewelled finale. Never show a stage by changing the light or the colour of one drawing, and add no metal rims, rings of progress or shine over a drawing.
+- **Each collection has its own style:** stained glass (Régularité), silk embroidery (Mots et Révision), Art Deco posters (Travail et examens), comic (Défis et réussites), tarot (Oral et écriture). A badge keeps its style through all its stages. Stamps are for small things, won once.
+- Not won yet: the drawing in grey, coloured in from the bottom as far as the learner has come. Files are named in `src/lib/badges/catalogue.ts` and `stamps.ts`.
+- **The défi** plays in its own window (`DefiGame`): the path and the lives on top, the flame, one question. Blue, then red for the boss.
+
+## Activités, Révision and Créer (22 Dec 2026)
+
+- **Colour is what the learner has done.** An activity's card is white to do, half coloured once begun, fully coloured once answered, and the tick says finished (`ActivityCard`, `data-fill`). « Next » and « chosen » are an outline in the tone, never a fill, everywhere on these pages.
+- **Cards in a row are equal** and keep their place: a card flips where it is, it never widens over its neighbours. Five at most in a row, a row is a day, a week at a time.
+- **The controls belong to a card, not to the wash.** The page's first card (`PageHero`) holds the switch, the title and the controls, on the cards' own surface, corner and shadow. Pills, round icons and a search scattered on the wash were turned down as « not the same quality as the cards ». So were a spreadsheet of activities (a list is the cards laid flat, `ActivityRow`) and unnamed icons beside the switch.
+- **A head is a white card, never a slab of the tone.** An open activity's head (`ActivityShellHead`) is the page's first card for one activity: a large title, named controls, and the tone only in the drawing's panel. The same content on a full tint, with a small title, was turned down.
+- **A filter offers only what finds something,** never repeats the tabs, and shows no zero.
+- **A page keeps its tabs.** The learner knows them; what lies under them may change. The two big words as a switch, and overlapping cards, were both turned down.
+- **Nothing found is never the end:** say it in a sentence, then show the nearest that does exist.
+- **« Créer » asks one large question at a time, three at most** (`components/create/CreateFlow`): a path of dots, large answers that move on by themselves, « Retour ». Finer settings are lines that already hold their answer and open their own question. Open it with `openCreator()`. A window with a preview card at the left was turned down.
+
 ## Nothing hardcoded
 
 - Colours, sizes, radii, type and motion come from tokens. No hex, no px font sizes, no direct Lucide, no raw `<button>`, no inline colours.
@@ -168,5 +221,7 @@ The colourful set and the plain ring and bars are one setting, « Animations de 
 - Green on anything but right answers, green callouts, coloured side borders on learning cards.
 - Bending glass behind reading text.
 - Gradients everywhere: the wash is the one colour field.
+- A blur on something that moves. The wash drifts (`--motion-drift`), so its soft edge is a gradient; its colours stay still under reduced motion.
+- Showing the art of what is still to be won, even pale. A badge, a stamp or a picture keeps its place face down, with its name and what it takes; its art shows only once it is won.
 - A stack of equal cards with nothing leading, or a same-layout recolour of an old screen.
 - A sample presented as if it were the app.

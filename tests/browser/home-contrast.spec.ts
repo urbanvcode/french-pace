@@ -47,6 +47,7 @@ async function seed() {
               minutes: 10,
               cefrLevel: "B1",
               guidance: "Une consigne.",
+              steps: ["Repérez les idées.", "Répondez aux questions."],
               checked: index === 0,
             })),
           ),
@@ -125,60 +126,13 @@ for (const theme of ["light", "dark"]) {
     });
 }
 
-// The readability pass: every panel tinted with each competence in turn, over the wash's strongest
-// colour, so a tint on any screen keeps text readable.
+// The page takes the colour of the step in front, so each competence's card and drawing panel is read.
 for (const theme of ["light", "dark"])
-  for (const skill of ["listening", "speaking", "reading", "writing", "grammar", "vocabulary"])
-    test(`text on panels tinted ${skill}, with the wash at its strongest: ${theme}`, async ({ page }) => {
-      await open(page, theme, 1440, 900);
-      await page.evaluate((skill) => {
-        for (const panel of document.querySelectorAll(".home-dashboard .material-panel"))
-          panel.setAttribute("data-tint", skill);
-      }, skill);
-      await page.addStyleTag({
-        content: `.page-wash i { display: none !important; } .page-wash { background: color-mix(in srgb, var(--aura-rose) calc(var(--wash-share) * 100%), var(--surface-page)) !important; }`,
-      });
-      await page.waitForTimeout(150);
-      report(`${theme} tint ${skill}`, await measure(page));
-    });
-
-// A word chip against the panel it sits on, from real pixels, over the vocabulary tint, light and dark.
-// The user found a 3:1 outline too strong (8 Nov), so the chip is found by a soft fill a step from the
-// panel, with a hairline: its fill must differ from the panel, without becoming a dark pill. Its text
-// is held to 4.5 by the tests above.
-for (const theme of ["light", "dark"])
-  test(`a word chip's fill is a quiet step from the tinted panel: ${theme}`, async ({ page }) => {
+  test(`text beside each competence's colour: ${theme}`, async ({ page }) => {
     await open(page, theme, 1440, 900);
-    const chip = page.getByRole("region", { name: "Mots à revoir" }).locator('button[aria-label^="Ouvrir la fiche"] > span').first();
-    await expect(chip).toBeVisible();
-    const box = (await chip.boundingBox())!;
-    const shot = (await page.screenshot({ animations: "disabled" })).toString("base64");
-    const ratio = await page.evaluate(
-      async ({ shot, box }) => {
-        const image = new Image();
-        image.src = `data:image/png;base64,${shot}`;
-        await image.decode();
-        const canvas = document.createElement("canvas");
-        canvas.width = image.width;
-        canvas.height = image.height;
-        const context = canvas.getContext("2d")!;
-        context.drawImage(image, 0, 0);
-        const lum = (x: number, y: number) => {
-          const [r, g, b] = context.getImageData(Math.round(x), Math.round(y), 1, 1).data;
-          const c = [r, g, b].map((v) => {
-            const s = v / 255;
-            return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
-          });
-          return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
-        };
-        const y = box.y + box.height / 2;
-        const edge = lum(box.x + 6, box.y + 3);
-        const panel = lum(box.x - 4, y);
-        const [hi, lo] = edge > panel ? [edge, panel] : [panel, edge];
-        return (hi + 0.05) / (lo + 0.05);
-      },
-      { shot, box },
-    );
-    expect(ratio, `fill against panel, ${theme}`).toBeGreaterThanOrEqual(1.08);
-    expect(ratio, `fill against panel, ${theme}: not a dark pill`).toBeLessThan(1.6);
+    for (const index of [0, 1, 2, 3]) {
+      await page.getByRole("list", { name: /^Les étapes du jour/ }).getByRole("button").nth(index).click();
+      await page.waitForTimeout(1200);
+      report(`${theme} step ${index}`, await measure(page));
+    }
   });

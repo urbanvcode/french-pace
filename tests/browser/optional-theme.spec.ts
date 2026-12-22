@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { test, expect } from "./fixtures";
 
-test("themes are opt-in and choosing « Surprise » again removes the topic from generation", async ({
+test("themes are opt-in and emptying the field removes the topic from generation", async ({
   page,
 }) => {
   await page.goto("/writing");
@@ -22,11 +22,11 @@ test("themes are opt-in and choosing « Surprise » again removes the topic from
     }
     return recap;
   };
-  // 12.1: the theme is a question of its own, and its answer starts as « Surprise ».
+  // The last step asks for a theme, and an empty one is a surprise.
   for (const skill of ["reading", "writing", "speaking", "listening"]) {
     await open({ skill, exam: "tcf", step: 2, origin: skill === "listening" ? "planner" : undefined });
-    const recap = await toRecap();
-    await expect(recap.locator("li").filter({ hasText: "Thème" })).toContainText("Surprise");
+    await toRecap();
+    await expect(dialog.getByLabel("Votre thème")).toHaveValue("");
     await expect(dialog.getByRole("button", { name: "Créer la séance", exact: true })).toBeEnabled();
   }
   let body: any;
@@ -35,15 +35,16 @@ test("themes are opt-in and choosing « Surprise » again removes the topic from
     return route.fulfill({ json: { prompt: "Test prompt" } });
   });
   await open({ skill: "writing", exam: "tcf", step: 2 });
-  for (let i = 0; i < 6 && (await question.textContent()) !== "Un thème en tête ?"; i++) {
-    await dialog.getByRole("button", { name: "Continuer", exact: true }).click();
-    await page.waitForTimeout(450);
-  }
+  await toRecap();
+  await expect(question).toHaveText("Un sujet en tête ?");
+  // An idea ticks on and off; so does your own.
+  const idea = dialog.getByRole("group", { name: "Idées de thèmes" }).getByRole("button").first();
+  await idea.click();
+  await expect(dialog.getByLabel("Votre thème")).toHaveValue((await idea.textContent())!.trim());
+  await idea.click();
+  await expect(dialog.getByLabel("Votre thème")).toHaveValue("");
   await dialog.getByLabel("Votre thème").fill("La restauration des orgues");
-  await expect(dialog.getByRole("button", { name: /^Surprise/ })).toHaveAttribute("aria-pressed", "false");
-  await dialog.getByRole("button", { name: /^Surprise/ }).click();
-  const recap = await toRecap();
-  await expect(recap.locator("li").filter({ hasText: "Thème" })).toContainText("Surprise");
+  await dialog.getByLabel("Votre thème").fill("");
   await dialog.getByRole("button", { name: "Créer la séance", exact: true }).click();
   await expect.poll(() => body?.theme).toBe("");
 });

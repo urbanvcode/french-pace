@@ -44,7 +44,7 @@ test("on-demand creation offers six listening tasks and submits the chosen type"
     .click();
   const dialog = page.getByRole("dialog");
   await dialog
-    .getByRole("button", { name: /Écoute Écouter et comprendre/ })
+    .getByRole("button", { name: "Écoute", exact: true })
     .click();
   await expect(
     dialog.getByRole("button", { name: /Reconstruire la chronologie/ }),
@@ -99,27 +99,19 @@ test("listening generator shows six objectives and document formats without a re
     exact: true,
   });
   await dialog
-    .getByRole("button", { name: /Écoute Écouter et comprendre/ })
+    .getByRole("button", { name: "Écoute", exact: true })
     .click();
   const objectives = dialog.getByRole("group", {
     name: "Type d’activité",
     exact: true,
   });
   await expect(objectives.getByRole("button")).toHaveCount(6);
-  const buttons = await objectives.getByRole("button").evaluateAll((nodes) =>
-    nodes.map((node) => ({
-      width: node.getBoundingClientRect().width,
-      top: node.getBoundingClientRect().top,
-    })),
-  );
-  expect(buttons.every((button) => button.width > 200)).toBe(true);
-  // Two objectives per row.
-  expect(buttons[0].top).toBe(buttons[1].top);
-  expect(buttons[2].top).toBeGreaterThan(buttons[0].top);
   const body = dialog.getByRole("region", {
     name: "Contenu de la fenêtre",
     exact: true,
   });
+  // The question has finished sliding in.
+  await page.waitForTimeout(700);
   expect(
     await body.evaluate((node) => node.scrollWidth <= node.clientWidth),
   ).toBe(true);
@@ -181,7 +173,7 @@ test("listening objectives select independently, retain one choice and submit th
     .click();
   const dialog = page.getByRole("dialog");
   await dialog
-    .getByRole("button", { name: /Écoute Écouter et comprendre/ })
+    .getByRole("button", { name: "Écoute", exact: true })
     .click();
   const details = dialog.getByRole("button", {
     name: /Repérer les informations/,

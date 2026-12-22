@@ -7,6 +7,7 @@ import {
   useRef,
   useState,
   useSyncExternalStore,
+  type CSSProperties,
   type ReactNode,
 } from "react";
 import Badge from "@/components/ui/Badge";
@@ -118,6 +119,11 @@ export type QuizShellProps<Q, A, G, R> = QuizSessionConfig<Q, A, G, R> & {
   stage?: ReactNode;
   /** False when `renderQuestion` draws the card itself (an exam's sheet): the shell stays flat, never a card in a card. */
   frame?: boolean;
+  /**
+   * The quiz is part of a card its screen draws (a listening, under its player): no frame, and its
+   * progress is a path of numbers to go through, up to ten of them.
+   */
+  inCard?: boolean;
   /** "deck": each question a card on a deck, answers as plain rows (the activities redesign). */
   look?: QuizLook;
 };
@@ -295,7 +301,7 @@ export default function QuizShell<Q extends QuizQuestionBase, A, G extends QuizG
 
   const rootProps = {
     ref: root,
-    className: props.look === "deck" ? `${s.shell} ${s.framed} ${s.deck}` : onCard || props.frame === false ? s.shell : `${s.shell} ${s.framed} material-panel`,
+    className: props.inCard ? `${s.shell} ${s.inCard}` : props.look === "deck" ? `${s.shell} ${s.framed} ${s.deck}` : onCard || props.frame === false ? s.shell : `${s.shell} ${s.framed} material-panel`,
     "aria-label": props.label,
     "data-quiz-mode": mode,
     "data-quiz-phase": state.phase,
@@ -394,12 +400,14 @@ export default function QuizShell<Q extends QuizQuestionBase, A, G extends QuizG
         ? "Touches 1 à 4, puis Entrée"
         : "Flèches pour changer de question";
 
+  const path = !!props.inCard && total <= 10 && !oneWay;
   return (
     <section {...rootProps}>
       {!props.solo && (
-      <header className={s.head}>
-        {props.skill && <SkillMark skill={props.skill} />}
-        <div className={s.count}>
+      <header className={s.head} data-path={path || undefined}>
+        {path && <QuestionPath session={session} reviewing={reviewing} />}
+        {props.skill && !path && <SkillMark skill={props.skill} />}
+        <div className={path ? "sr-only" : s.count}>
           <div className={s.countRow}>
             <span className={s.countText}>
               {props.skill && <span className={s.skillName}>{skills[props.skill].label}</span>}
@@ -437,7 +445,7 @@ export default function QuizShell<Q extends QuizQuestionBase, A, G extends QuizG
               <FinishIcon size={16} />
             </ControlButton>
           )}
-          {!oneWay && (
+          {!oneWay && !path && (
           <Popover
             label="Toutes les questions"
             className={s.questionsPanel}
@@ -577,7 +585,7 @@ export default function QuizShell<Q extends QuizQuestionBase, A, G extends QuizG
                   ? "Appuyez encore sur Entrée pour corriger."
                   : ""}
           </span>
-          {!state.notice && !(waitingEnter && action === "finish") && <span className={s.keyHint}>{keyHint}</span>}
+          {!state.notice && !(waitingEnter && action === "finish") && (path ? !reviewing && <SaveStatus state={state.save} seen /> : <span className={s.keyHint}>{keyHint}</span>)}
         </span>
         {session.mayRetry(question) && view.grade && !reviewing && (
           <ControlButton size="row" icon={<RestartIcon size={16} />} onClick={() => session.tryAgain(question.id)}>
@@ -621,7 +629,7 @@ export default function QuizShell<Q extends QuizQuestionBase, A, G extends QuizG
   );
 }
 
-function SaveStatus({ state }: { state: string }) {
+function SaveStatus({ state, seen = false }: { state: string; /** The same words again, for the eye only. */ seen?: boolean }) {
   const content =
     state === "saving" ? (
       <>
@@ -637,7 +645,7 @@ function SaveStatus({ state }: { state: string }) {
       </>
     ) : null;
   return (
-    <span className={s.save} role="status" data-quiz-save-status>
+    <span className={s.save} {...(seen ? { "aria-hidden": true } : { role: "status", "data-quiz-save-status": true })}>
       {content}
     </span>
   );
@@ -659,6 +667,41 @@ function Message({
       {role === "alert" && <WarningIcon size={16} className={s.messageIcon} />}
       <span className={s.messageText}>{children}</span>
       {action}
+    </div>
+  );
+}
+
+/** The way through the questions: a number each, answered ones in the screen's colour, a ring that travels to the open one. */
+function QuestionPath<Q extends QuizQuestionBase, A, G extends QuizGradeBase, R>({ session, reviewing }: { session: QuizSession<Q, A, G, R>; reviewing: boolean }) {
+  const state = session.getState();
+  return (
+    <div className={s.path} style={{ "--steps": state.questions.length, "--open": state.index } as CSSProperties}>
+      <span className={s.pathRing} aria-hidden="true" />
+      <ol aria-label="Toutes les questions" data-quiz-path>
+        {state.questions.map((item, index) => {
+          const verdict = session.view(item.id).grade?.verdict;
+          const badge = verdict ? verdictBadge[verdict] : null;
+          const done = session.isDone(item);
+          const flagged = state.flags.includes(item.id);
+          const status = badge ? `réponse ${badge.word}` : reviewing || done ? "faite" : "à faire";
+          return (
+            <li key={item.id}>
+              <SurfaceButton
+                className={s.stop}
+                data-current={index === state.index || undefined}
+                data-done={done || undefined}
+                data-verdict={badge?.tone}
+                aria-current={index === state.index ? "true" : undefined}
+                aria-label={`Question ${index + 1}, ${status}${flagged ? ", marquée" : ""}`}
+                onClick={() => session.moveTo(index)}
+              >
+                {badge ? badge.icon : index + 1}
+                {flagged && <FlagIcon size={10} className={s.gridFlag} />}
+              </SurfaceButton>
+            </li>
+          );
+        })}
+      </ol>
     </div>
   );
 }

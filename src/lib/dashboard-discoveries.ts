@@ -4,24 +4,35 @@ import { localDate } from "@/lib/schedule/planner";
 import { wordDetailsSchema } from "@/lib/vocabulary";
 import type { CollectionWord } from "@/components/vocabulary/WordCard";
 
-// Stable throughout a day, including reloads; changes with the local calendar date.
-export function dailyWordIds(ids: string[], dateKey: string) {
-  if (!ids.length) return [];
-  const seed = [...dateKey].reduce(
-    (value, letter) => (value * 31 + letter.charCodeAt(0)) >>> 0,
-    0,
-  );
-  return Array.from(
-    { length: Math.min(4, ids.length) },
-    (_, index) => ids[(seed + index) % ids.length],
-  );
+/** A steady number for a word on a date (FNV-1a, then mixed so that near ids land far apart). */
+function draw(text: string) {
+  let hash = 0x811c9dc5;
+  for (const letter of text) hash = Math.imul(hash ^ letter.charCodeAt(0), 0x01000193);
+  hash = Math.imul(hash ^ (hash >>> 16), 0x85ebca6b);
+  hash = Math.imul(hash ^ (hash >>> 13), 0xc2b2ae35);
+  return (hash ^ (hash >>> 16)) >>> 0;
+}
+
+/**
+ * The day's words. Each word draws its own number for the date and the highest win, so saving or
+ * removing other words doesn't change the day's choice (22 Dec: the word of the day moved each time
+ * one was added). Words added today wait for tomorrow, unless there are no others.
+ */
+export function dailyWordIds(words: { id: string; createdAt: Date }[], dateKey: string) {
+  const dayStart = new Date(`${dateKey}T00:00:00`);
+  const older = words.filter((word) => word.createdAt < dayStart);
+  return (older.length ? older : words)
+    .map((word) => ({ id: word.id, drawn: draw(`${dateKey}:${word.id}`) }))
+    .sort((a, b) => b.drawn - a.drawn || a.id.localeCompare(b.id))
+    .slice(0, 4)
+    .map((word) => word.id);
 }
 
 export type DashboardDiscoveries = {
   dateKey: string;
   words: CollectionWord[];
-  /** Up to four saved words due for review, the longest waiting first, for the review panel. */
-  dueWords: CollectionWord[];
+  /** Up to three saved words due for review, the longest waiting first. */
+  dueWords: string[];
   news: {
     dateKey: string;
     stories: Array<{
@@ -41,13 +52,13 @@ export async function getDashboardDiscoveries(
   const [words, due, edition] = await Promise.all([
     db.vocabularyItem.findMany({
       where: { saved: true },
-      select: { id: true },
-      orderBy: { id: "asc" },
+      select: { id: true, createdAt: true },
     }),
     db.vocabularyItem.findMany({
       where: { saved: true, nextReviewDate: { lte: now } },
       orderBy: [{ nextReviewDate: "asc" }, { id: "asc" }],
-      take: 4,
+      take: 3,
+      select: { french: true },
     }),
     db.newsEdition.findFirst({
       where: { dateKey: { lte: dateKey }, stories: { some: {} } },
@@ -56,7 +67,7 @@ export async function getDashboardDiscoveries(
         dateKey: true,
         stories: {
           orderBy: { position: "asc" },
-          take: 3,
+          take: 1,
           select: {
             story: {
               select: {
@@ -72,10 +83,7 @@ export async function getDashboardDiscoveries(
       },
     }),
   ]);
-  const ids = dailyWordIds(
-    words.map((word) => word.id),
-    dateKey,
-  );
+  const ids = dailyWordIds(words, dateKey);
   const selected = ids.length
     ? await db.vocabularyItem.findMany({ where: { id: { in: ids } } })
     : [];
@@ -85,7 +93,7 @@ export async function getDashboardDiscoveries(
       const word = selected.find((item) => item.id === id);
       return word ? [toCollectionWord(word)] : [];
     }),
-    dueWords: due.map(toCollectionWord),
+    dueWords: due.map((word) => word.french),
     news: edition
       ? {
           dateKey: edition.dateKey,

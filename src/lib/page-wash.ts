@@ -12,7 +12,7 @@ export function swellWash() {
   void wash.offsetWidth;
   wash.classList.add("motion-wash-swell");
   const stop = (event: AnimationEvent) => {
-    if (event.target !== wash.lastElementChild) return;
+    if (event.target !== wash) return;
     wash.classList.remove("motion-wash-swell");
     wash.removeEventListener("animationend", stop);
   };

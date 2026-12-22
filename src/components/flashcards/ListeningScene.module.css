@@ -1,0 +1,480 @@
+/* SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0 */
+/* The recording on top of a listening activity: who speaks, the sound as one fine line, and a player.
+ * Beside the question, on request, the conversation. */
+.scene {
+  display: grid;
+  gap: var(--space-5);
+  padding: var(--space-5) var(--space-6);
+  border-radius: var(--r-xl) var(--r-xl) 0 0;
+  background: color-mix(in srgb, var(--screen) 8%, var(--surface-card));
+}
+.scene :is(h3, p),
+.talk :is(h3, p) {
+  margin: 0;
+}
+.head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-5);
+}
+.head h3 {
+  color: var(--ink);
+  font-size: var(--type-4xl);
+  font-weight: 650;
+  line-height: 1.12;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+}
+.place {
+  display: block;
+  margin-bottom: var(--space-1);
+  font-size: var(--type-md);
+  color: var(--ink-muted);
+}
+.cast {
+  display: flex;
+  flex-wrap: wrap;
+  align-self: end;
+  justify-content: center;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+/* The portrait takes its voice's colour, the same as its line below. */
+.face {
+  width: calc(var(--space-7) + var(--space-6));
+  color: var(--tone);
+}
+.face > svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+  border-radius: var(--r-circle);
+  box-shadow: 0 0 0 3px transparent;
+  transition:
+    box-shadow var(--motion-slow) var(--motion-ease-out),
+    transform var(--motion-slow) var(--motion-ease-out);
+}
+.face b {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  margin-top: var(--space-1);
+  font-size: var(--type-sm);
+  font-weight: 650;
+  text-align: center;
+}
+.face[data-speaking] > svg {
+  box-shadow: 0 0 0 3px var(--tone);
+  transform: scale(1.06);
+}
+/* The whole recording on one line; what has been heard is drawn over it in full colour. */
+.sound {
+  position: relative;
+  height: calc(var(--space-6) + var(--space-2));
+}
+.drawn {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  opacity: 0.35;
+}
+.heard {
+  opacity: 1;
+  clip-path: inset(0 calc(100% - 100% * var(--at)) 0 0);
+}
+.drawn i {
+  flex: none;
+  width: 2px;
+  height: calc(3px + (100% - 3px) * var(--level));
+  border-radius: var(--r-pill);
+  background: var(--tone);
+  transition: height var(--motion-slow-reveal) var(--motion-ease-out);
+}
+.knob {
+  position: absolute;
+  top: calc(var(--space-1) * -1);
+  bottom: calc(var(--space-1) * -1);
+  left: calc(100% * var(--at));
+  width: 2px;
+  border-radius: var(--r-pill);
+  background: var(--ink);
+  translate: -50% 0;
+}
+/* A small round grip on the line, larger under the pointer. */
+.knob::after {
+  content: "";
+  position: absolute;
+  top: calc(var(--space-1) * -1);
+  left: 50%;
+  width: var(--space-2);
+  aspect-ratio: 1;
+  border-radius: var(--r-circle);
+  background: var(--ink);
+  translate: -50% 0;
+  transition: scale var(--motion-base) var(--motion-ease-out);
+}
+.sound:hover .knob::after {
+  scale: 1.4;
+}
+/* The slider itself: the whole line answers, and the keyboard's arrows too. */
+.slide {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+}
+.slide * {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  cursor: pointer;
+}
+.sound:has(input:focus-visible) {
+  border-radius: var(--r-sm);
+  outline: 2px solid var(--screen);
+  outline-offset: 4px;
+}
+/* After the correction: where the answer was said. */
+/* Near the end its words turn back, so they never leave the card. */
+.proof[data-late] {
+  direction: rtl;
+}
+.proof {
+  position: absolute;
+  top: calc(100% + 2px);
+  left: calc(100% * var(--from));
+  overflow: visible;
+  width: calc(100% * var(--long));
+  border-top: 3px solid var(--state-correct);
+  font-size: var(--type-xs);
+  font-weight: 600;
+  white-space: nowrap;
+  color: var(--state-correct-ink);
+}
+/* Side, middle, side: the player stays in the middle whatever stands beside it. */
+.controls {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-3) var(--space-2);
+}
+.tools {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  justify-content: flex-end;
+}
+.transport {
+  display: grid;
+  grid-auto-flow: column;
+  align-items: center;
+  gap: var(--space-4);
+}
+/* Doubled to win over the shared button: a soft circle of the listening colour, no edge. */
+.play.play {
+  --control-tint: var(--screen);
+  border-color: transparent;
+  background: color-mix(in srgb, var(--screen) 18%, var(--surface-card));
+  box-shadow: none;
+  transition: transform var(--motion-base) var(--motion-ease-out);
+}
+.play.play:hover {
+  transform: scale(1.06);
+}
+.skip.skip {
+  border-color: transparent;
+  background: none;
+  box-shadow: none;
+}
+.skipMark {
+  position: relative;
+  display: grid;
+  place-items: center;
+  transition: rotate var(--motion-slow) var(--motion-ease-out);
+}
+.skipMark[data-forward] > svg {
+  transform: scaleX(-1);
+}
+.skipMark b {
+  position: absolute;
+  font-size: var(--type-xxs);
+  font-weight: 700;
+}
+.skip:active .skipMark > svg {
+  rotate: -40deg;
+}
+.time {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  white-space: nowrap;
+  font-size: var(--type-md);
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-muted);
+}
+.time b {
+  font-weight: 650;
+  color: var(--ink);
+}
+.menu {
+  display: grid;
+  gap: var(--space-1);
+  width: var(--popover-room);
+  /* As wide as the popover gives it, never wider: nothing scrolls sideways. */
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+}
+.menuLabel {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--type-sm);
+  color: var(--ink-muted);
+}
+.speeds {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-1);
+  margin-bottom: var(--space-2);
+}
+.menuRow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--r-md);
+  background: none;
+  font-size: var(--type-md);
+  text-align: left;
+  color: var(--ink);
+}
+.menuRow[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--screen, var(--skill-listening)) 10%, var(--surface-card));
+}
+.menuRow:disabled {
+  opacity: 0.45;
+}
+.speeds > * {
+  justify-content: center;
+  padding-inline: var(--space-1);
+  white-space: nowrap;
+}
+/* The slider shows the level; its figure would only crowd the line. */
+.menu output {
+  display: none;
+}
+.menuRow:hover:not(:disabled) {
+  background: var(--surface-soft);
+}
+
+/* ---- the conversation, beside the question ---- */
+/* It takes the question's height and scrolls inside, so opening it never pushes the question away. */
+.talk {
+  position: relative;
+  grid-column: 2;
+  grid-row: 2;
+  min-height: 34rem;
+  border-left: 1px solid var(--line);
+  background: var(--surface-card);
+  border-radius: 0 0 var(--r-xl) 0;
+}
+.talk > header {
+  position: absolute;
+  z-index: 1;
+  inset: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  height: calc(var(--space-7) + var(--space-4));
+  padding: 0 var(--space-4) 0 var(--space-5);
+}
+.talk h3 {
+  font-size: var(--type-lg);
+  font-weight: 650;
+}
+.talk > header h3 {
+  flex: 1;
+}
+.talk > header span {
+  font-size: var(--type-sm);
+  color: var(--ink-muted);
+}
+.talk ol {
+  position: absolute;
+  inset: calc(var(--space-7) + var(--space-4)) 0 0;
+  display: grid;
+  align-content: start;
+  gap: var(--space-5);
+  overflow-y: auto;
+  margin: 0;
+  padding: var(--space-2) var(--space-5) var(--space-6);
+  list-style: none;
+}
+.talk li {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-2);
+  max-width: 92%;
+  transition: opacity var(--motion-slow) var(--motion-ease);
+}
+.talk li[data-side="right"] {
+  flex-direction: row-reverse;
+  justify-self: end;
+}
+/* While it plays, the eye goes to the one speaking. */
+.talk ol[data-playing] li:not([aria-current]) {
+  opacity: 0.62;
+}
+.talk ol[data-playing]:hover li:not([aria-current]) {
+  opacity: 1;
+}
+.talkFace {
+  flex: none;
+  width: calc(var(--space-6) + var(--space-1));
+  color: var(--tone);
+}
+.talkFace > svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+}
+.talkBody {
+  min-width: 0;
+}
+.talkName {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-bottom: var(--space-1);
+  padding-inline: var(--space-1);
+  font-size: var(--type-sm);
+}
+[data-side="right"] .talkName {
+  flex-direction: row-reverse;
+}
+.talkName b {
+  font-weight: 650;
+  color: var(--tone);
+}
+.again {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: 2px var(--space-2);
+  border-radius: var(--r-pill);
+  background: none;
+  font-size: var(--type-xs);
+  color: var(--ink-muted);
+}
+.again:hover {
+  background: color-mix(in srgb, var(--tone) 14%, var(--surface-card));
+  color: var(--ink);
+}
+.talkBody p {
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--r-lg);
+  border-bottom-left-radius: var(--r-xs);
+  background: color-mix(in srgb, var(--tone) 9%, var(--surface-card));
+  font-size: var(--type-base);
+  line-height: 1.55;
+  text-wrap: pretty;
+  transition: background var(--motion-slow) var(--motion-ease);
+}
+[data-side="right"] .talkBody p {
+  border-bottom-left-radius: var(--r-lg);
+  border-bottom-right-radius: var(--r-xs);
+}
+.talkBody p,
+.talkBody p * {
+  cursor: pointer;
+}
+.talk li[data-near] {
+  margin-top: calc(var(--space-3) * -1);
+}
+.talk li[data-near] .talkFace {
+  visibility: hidden;
+}
+.talk li[data-looped] .talkBody p {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tone) 45%, var(--surface-card));
+}
+.talkBody p:hover {
+  background: color-mix(in srgb, var(--tone) 15%, var(--surface-card));
+}
+.talk li[aria-current] .talkBody p {
+  background: color-mix(in srgb, var(--tone) 18%, var(--surface-card));
+}
+.quiet {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--ink-muted);
+}
+.error {
+  color: var(--state-incorrect-ink);
+}
+.sources {
+  font-size: var(--type-sm);
+  color: var(--ink-muted);
+}
+.sources summary {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  cursor: pointer;
+}
+.sources p {
+  padding: var(--space-1) 0 0 var(--space-5);
+}
+.sources a {
+  color: var(--ink);
+}
+@media (max-width: 1180px) {
+  /* The player takes its own line before the tools would reach it. */
+  .controls {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  .transport {
+    grid-column: 1 / -1;
+    grid-row: 1;
+    justify-self: center;
+  }
+  .talk {
+    grid-column: 1;
+    grid-row: auto;
+    min-height: 0;
+    height: min(30rem, 62vh);
+    border-bottom: 1px solid var(--line);
+    border-left: 0;
+    border-radius: 0;
+  }
+}
+@media (max-width: 640px) {
+  .scene {
+    padding: var(--space-4);
+    gap: var(--space-4);
+  }
+  .head {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-4);
+  }
+  .head h3 {
+    font-size: var(--type-2xl);
+  }
+  .cast {
+    justify-self: center;
+  }
+  .face {
+    width: calc(var(--space-7) + var(--space-4));
+  }
+  /* Two bars in three go, so those left stay apart. */
+  .drawn i:not(:nth-child(3n + 1)) {
+    display: none;
+  }
+}

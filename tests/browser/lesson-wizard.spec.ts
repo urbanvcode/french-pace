@@ -44,7 +44,7 @@ test.afterAll(async () => {
   await db.studySchedule.deleteMany({ where: { title: planTitle } });
 });
 
-test("every competence opens in the same creator from its landing, one question at a time, with no dropdowns", async ({
+test("every competence opens in the same creator from its landing, one large question at a time, with no dropdowns", async ({
   page,
 }) => {
   await page.goto("/writing");
@@ -66,26 +66,23 @@ test("every competence opens in the same creator from its landing, one question 
     ["Parole", "speaking"],
     ["Écriture", "writing"],
   ]) {
-    await dialog.getByRole("button", { name: /^Modifier : Compétence/ }).click();
+    await dialog.getByRole("button", { name: "Que voulez-vous travailler ?" }).click();
     await dialog.getByRole("button", { name: new RegExp(`^${name}`) }).click();
-    await expect(dialog.locator("[data-creator-skill]")).toHaveAttribute("data-creator-skill", skill);
-    await expect(question).toHaveText("Pour quel parcours ?");
+    await expect(dialog.locator("[data-create-skill]")).toHaveAttribute("data-create-skill", skill);
+    await expect(question).toHaveText("Quel exercice ?");
     await expect(dialog.locator("select")).toHaveCount(0);
   }
   await page.setViewportSize({ width: 390, height: 844 });
   await page.evaluate(() => (document.documentElement.dataset.theme = "dark"));
   await expect(dialog).toBeVisible();
   expect(await dialog.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
-  // Writing, Français général: a task, a level and a theme, then the recap.
+  // Writing, Français général: one of its tasks, then the last step with every other answer on a line.
   await dialog.getByRole("button", { name: /^Français général/ }).click();
-  await expect(question).toHaveText("Quel type d’écrit ?");
-  for (let i = 0; i < 3; i++) await dialog.getByRole("button", { name: "Continuer", exact: true }).click();
+  await dialog.getByRole("button", { name: /^Courriel/ }).click();
+  await expect(question).toHaveText("Un sujet en tête ?");
   await expect(dialog.getByRole("list", { name: "Résumé de vos choix" })).toBeVisible();
   expect(await dialog.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
-  // The main action is the competence's soft fill, never white and never charcoal.
-  const main = dialog.getByRole("button", { name: "Créer la séance", exact: true });
-  const fill = await main.evaluate((el) => getComputedStyle(el).backgroundColor);
-  expect(fill).not.toBe("rgb(255, 255, 255)");
+  await expect(dialog.getByRole("button", { name: "Créer la séance", exact: true })).toBeEnabled();
   await page.keyboard.press("Escape");
   await expect(dialog).toHaveCount(0);
 });
@@ -151,16 +148,15 @@ test("planner oral and listening settings preserve their objective through gener
   // Everything is chosen by the planner: the creator opens on the recap.
   const recap = dialog.getByRole("list", { name: "Résumé de vos choix" });
   await expect(recap).toContainText("Section B · Convaincre");
-  await dialog.getByRole("button", { name: "Modifier : Parcours", exact: true }).click();
+  await dialog.getByRole("button", { name: /^Modifier : Parcours/ }).click();
   await dialog.getByRole("button", { name: /^TCF Canada/ }).click();
-  await expect(question).toHaveText("Une tâche ou l’examen entier ?");
-  await dialog.getByRole("button", { name: /^Entraînement ciblé/ }).click();
+  await expect(recap).toContainText("TCF Canada");
+  await dialog.getByRole("button", { name: /^Modifier : Épreuve choisie/ }).click();
   await expect(question).toHaveText("Quelle épreuve orale ?");
   await expect(
     dialog.getByRole("button", { name: /^Tâche 3/ }),
   ).toHaveAttribute("aria-pressed", "true");
-  await dialog.getByRole("button", { name: "Continuer", exact: true }).click();
-  await dialog.getByRole("button", { name: "Continuer", exact: true }).click();
+  await dialog.getByRole("button", { name: "C’est bon", exact: true }).click();
   await expect(dialog.getByLabel("Votre thème")).toHaveValue(
     "Un smartphone durable",
   );

@@ -1,16 +1,17 @@
 // SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { db } from "../db";
 import { ALL_BADGES, DEFI_THEMES, tierFor, type BadgeMetric } from "../badges/catalogue";
-import { addDays, dailyGoal, localDate, validatedMinutes, weekStart, weekday } from "../schedule/planner";
+import { ALL_STAMPS, stampsWon } from "../badges/stamps";
+import { activitiesFor, addDays, dailyGoal, localDate, validatedMinutes, weekStart, weekday } from "../schedule/planner";
 import type { StreakSummary } from "../streak/engine";
 import { defiStreak } from "../defi-rules";
 import { defiMinutesByDate, defiResults, type DefiResult } from "./defi";
 import { freeMinutesByDate } from "./free-french";
-import { loadGame, saveGame, streakWithShields, type GameState } from "./streak-shields";
+import { gameTurn, loadGame, saveGame, streakWithShields, type GameState } from "./streak-shields";
 
 /*
  * The game layer's numbers (8 Dec 2026, private/docs/plans/gamification.md): the weekly goal ring and the
- * count behind each of the 76 badges. Badges count from the day the game began (`launch`), with no
+ * count behind each badge and stamp. They count from the day the game began (`launch`), with no
  * history before it. Everything is read from what the app already keeps, plus the few counters the
  * game keeps itself (word cards opened, scenes played).
  */
@@ -108,7 +109,7 @@ function consecutiveDayBlocks(dates: string[], size: number) {
 const CEFR = ["A1", "A2", "B1", "B2", "C1", "C2"];
 const cefrRank = (level: string | undefined | null) => Math.max(0, CEFR.indexOf(String(level || "").toUpperCase().slice(0, 2)));
 
-/** Every count the catalogue needs, from launch to today. */
+/** Every count the catalogue needs, from launch to today, and the stamps those same facts have won. */
 async function badgeCounts(today: string, game: GameState, streak: StreakSummary, week: WeekProgress, defis: DefiResult[]) {
   const launch = game.launch || today;
   const from = since(launch);
@@ -159,16 +160,16 @@ async function badgeCounts(today: string, game: GameState, streak: StreakSummary
   const [attempts, sessions] = await Promise.all([
     db.scheduledActivityAttempt.findMany({
       where: { status: "completed", completedAt: { gte: from } },
-      select: { completedAt: true, format: true, practiceSessionId: true },
+      select: { completedAt: true, format: true, practiceSessionId: true, activityId: true, activityJson: true, helpUsed: true },
     }),
     db.practiceSession.findMany({
       where: { completedAt: { gte: from }, status: "completed" },
       select: { id: true, kind: true, reference: true, completedAt: true, score: true, questionCount: true, metaJson: true },
     }),
   ]);
-  const stamps = [...attempts.map((a) => a.completedAt!), ...sessions.map((s) => s.completedAt!)];
-  const earlyDays = new Set(stamps.filter((d) => d.getHours() < 8).map((d) => localDate(d))).size;
-  const lateDays = new Set(stamps.filter((d) => d.getHours() >= 22).map((d) => localDate(d))).size;
+  const moments = [...attempts.map((a) => a.completedAt!), ...sessions.map((s) => s.completedAt!)];
+  const earlyDays = new Set(moments.filter((d) => d.getHours() < 8).map((d) => localDate(d))).size;
+  const lateDays = new Set(moments.filter((d) => d.getHours() >= 22).map((d) => localDate(d))).size;
 
   const revision = sessions.filter((s) => s.reference === "revision");
   const answers = await db.practiceAnswer.findMany({ where: { createdAt: { gte: from } }, select: { correct: true }, orderBy: { createdAt: "asc" } });
@@ -189,8 +190,11 @@ async function badgeCounts(today: string, game: GameState, streak: StreakSummary
   const schedules = await db.studySchedule.findMany({ where: { track: { not: "on_demand" } }, include: { days: { where: { dateKey: { gte: launch, lte: today } } } } });
   const metDays = new Set<string>();
   const plannedDays = new Set<string>();
+  /** The plan's day for each of its activities. */
+  const dayOf = new Map<string, string>();
   for (const s of schedules)
     for (const day of s.days) {
+      for (const activity of activitiesFor(day)) dayOf.set(activity.id, day.dateKey);
       if (day.isRestDay) continue;
       plannedDays.add(day.dateKey);
       if (dailyGoal(day).met) metDays.add(day.dateKey);
@@ -254,14 +258,27 @@ async function badgeCounts(today: string, game: GameState, streak: StreakSummary
     seenPrompts.add(w.promptId);
   }
 
-  const [wordsAdded, elephant, articles, tutor, lab, speakingSubs] = await Promise.all([
+  const [wordsAdded, elephant, articles, tutor, lab, speakingSubs, mistakesBeaten, freeSessions, tutorMessages, notes, words] = await Promise.all([
     db.vocabularyItem.count({ where: { saved: true, createdAt: { gte: from } } }),
     db.vocabularyItem.count({ where: { saved: true, lastReviewedAt: { gte: from }, intervalDays: { gte: 60 } } }),
     db.newsProgress.count({ where: { completedAt: { gte: from } } }),
     db.tutorConversation.count({ where: { createdAt: { gte: from }, messages: { some: { role: "tutor" } } } }),
     db.grammarLabSession.count({ where: { createdAt: { gte: from }, status: "completed" } }),
     db.speakingSubmission.count({ where: { submittedAt: { gte: from } } }),
+    db.weakPoint.count({ where: { beatenAt: { gte: from } } }),
+    db.practiceSession.count({ where: { kind: "free_french_log", createdAt: { gte: from } } }),
+    db.tutorMessage.count({ where: { role: "learner", createdAt: { gte: from } } }),
+    db.scheduleDay.count({ where: { dateKey: { gte: launch }, notesJson: { notIn: ["", "{}", "[]"] } } }),
+    db.vocabularyItem.findMany({ where: { saved: true }, select: { french: true, partOfSpeech: true, favorite: true, createdAt: true } }),
   ]);
+  const skillOf = (json: string) => {
+    try {
+      return String(JSON.parse(json)?.skill || "");
+    } catch {
+      return "";
+    }
+  };
+  const activities = attempts.map((a) => ({ at: a.completedAt!, skill: skillOf(a.activityJson), helped: a.helpUsed, day: dayOf.get(a.activityId) }));
 
   const counts: Record<string, number> = {
     streak: longestSince(streak, launch),
@@ -302,16 +319,24 @@ async function badgeCounts(today: string, game: GameState, streak: StreakSummary
     lab,
     grammarPoints: sessions.filter((s) => s.kind === "grammar" && s.reference !== "revision" && s.questionCount > 0 && s.score / s.questionCount >= 0.8).length,
     skillLevels,
+    listening: activities.filter((a) => a.skill === "listening").length,
+    reading: activities.filter((a) => a.skill === "reading").length,
+    mistakesBeaten,
+    freeSessions,
   };
   for (let m = 1; m <= 12; m++)
     counts[`month:${m}`] = Math.max(0, ...[...byMonth].filter(([key]) => Number(key.slice(5, 7)) === m).map(([, n]) => n));
   for (const theme of DEFI_THEMES) counts[`theme:${theme.id}`] = fullDefiWeeks.filter((w) => themeOfWeek(w.start) === theme.id).length;
-  return counts as Record<BadgeMetric, number>;
+  const won = stampsWon({ launch, activities, study: moments, words, streak: streak.days, tutorMessages, articles, mistakesBeaten, freeSessions, notes, wordsOfDay: counts.wordOfDay });
+  return { counts: counts as Record<BadgeMetric, number>, won };
 }
 
 export type BadgeState = { id: string; value: number; tier: 0 | 1 | 2 | 3 | 4 | 5; dates: string[] };
 /** One day's scored défi, as the results view shows it. */
 export type DefiDay = { stars: number; points: number; right: number; total: number; bestCombo: number; seconds: number };
+
+/** A stage won (with its number), or a stamp. */
+export type News = { id: string; tier?: number };
 
 export type GameOverview = {
   today: string;
@@ -320,15 +345,18 @@ export type GameOverview = {
   week: WeekProgress;
   defi: { played: Record<string, number>; results: Record<string, DefiDay>; streak: number; todayDone: boolean; best: number; bestDate: string | null; todayPoints: number | null };
   badges: BadgeState[];
-  /** Tiers won on this visit, newest first, for the unlock moment. */
-  unlocked: { id: string; tier: number }[];
+  /** Each stamp, with the day it was won, or null. */
+  stamps: { id: string; date: string | null }[];
+  /** Won and not celebrated yet, whatever the page: badges with their stage, and stamps. */
+  news: News[];
 };
 
 /**
- * Everything Ma série shows, and the one place badge tiers are won: a tier reached for the first
- * time is dated today and saved, so it is announced once.
+ * Everything Ma série shows, and the one place things are won: a stage or a stamp reached for the first
+ * time is dated today and joins `news`, which waits until a screen has shown it (`newsSeen`).
  */
-export async function gameOverview(today = localDate()): Promise<GameOverview> {
+export const gameOverview = (today = localDate()): Promise<GameOverview> => gameTurn(() => overviewOf(today));
+async function overviewOf(today: string): Promise<GameOverview> {
   const game = await loadGame();
   const [streak, week, defis] = await Promise.all([streakWithShields(today, game), weekProgress(today, game), defiResults()]);
 
@@ -342,8 +370,7 @@ export async function gameOverview(today = localDate()): Promise<GameOverview> {
     if (reviewed && !due) game.clearDays.push(today);
   }
 
-  const counts = await badgeCounts(today, game, streak, week, defis);
-  const unlocked: { id: string; tier: number }[] = [];
+  const { counts, won } = await badgeCounts(today, game, streak, week, defis);
   const badges = ALL_BADGES.map((badge) => {
     const value = counts[badge.metric] || 0;
     const dates = [...(game.badges[badge.id] || [])].slice(0, 5);
@@ -351,11 +378,16 @@ export async function gameOverview(today = localDate()): Promise<GameOverview> {
     const tier = Math.max(tierFor(badge.steps, value), dates.length) as BadgeState["tier"];
     while (dates.length < tier) {
       dates.push(today);
-      unlocked.push({ id: badge.id, tier: dates.length });
+      game.news = [...game.news.filter((item) => item.id !== badge.id), { id: badge.id, tier: dates.length }];
     }
     game.badges[badge.id] = dates;
     return { id: badge.id, value, tier, dates };
   });
+  for (const { id } of ALL_STAMPS)
+    if (won.has(id) && !game.stamps[id]) {
+      game.stamps[id] = today;
+      game.news.push({ id });
+    }
   await saveGame(game);
   const played = Object.fromEntries(defis.map((d) => [d.date, d.stars]));
   return {
@@ -373,13 +405,24 @@ export async function gameOverview(today = localDate()): Promise<GameOverview> {
       todayPoints: defis.find((d) => d.date === today)?.points ?? null,
     },
     badges,
-    unlocked: unlocked.reverse(),
+    stamps: ALL_STAMPS.map((stamp) => ({ id: stamp.id, date: game.stamps[stamp.id] ?? null })),
+    news: game.news,
   };
 }
 
+/** These were shown: they are not celebrated again. One won again meanwhile (a higher stage) stays. */
+export const newsSeen = (seen: News[]) =>
+  gameTurn(async () => {
+    const game = await loadGame();
+    game.news = game.news.filter((item) => !seen.some((one) => one.id === item.id && (one.tier ?? 0) >= (item.tier ?? 0)));
+    await saveGame(game);
+  });
+
 /** Counts the game keeps itself, bumped by the screens where they happen. */
 export async function countGameEvent(event: "cards" | "scenes" | "pressure" | "rescues", by = 1) {
-  const game = await loadGame();
-  game.counters[event] = (game.counters[event] || 0) + Math.max(0, Math.min(50, Math.round(by)));
-  await saveGame(game);
+  await gameTurn(async () => {
+    const game = await loadGame();
+    game.counters[event] = (game.counters[event] || 0) + Math.max(0, Math.min(50, Math.round(by)));
+    await saveGame(game);
+  });
 }

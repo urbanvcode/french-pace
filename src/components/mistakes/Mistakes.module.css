@@ -1,0 +1,515 @@
+/* SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0 */
+/* « Mes erreurs » (the user, 22 Dec 2026: no long list, one screen): today on top, then a few decks,
+   one per theme; a deck opens on one card at a time. */
+.page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-6);
+  max-width: 1000px;
+  margin-inline: auto;
+}
+.top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+.top h1 {
+  margin: 0;
+}
+.search {
+  flex: 0 1 320px;
+  min-width: 0;
+}
+.found.found {
+  padding: var(--space-1) var(--space-3);
+  border: 0;
+  border-radius: var(--r-pill);
+  background: var(--surface-soft);
+  color: var(--ink);
+  font-size: var(--type-sm);
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.today {
+  display: grid;
+  gap: var(--space-4);
+  padding: var(--space-6);
+  border-radius: var(--r-xl);
+  background: var(--surface-card);
+  box-shadow: var(--shadow-md);
+}
+.today h2 {
+  margin: 0;
+  font-size: var(--type-3xl);
+  font-weight: 650;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+}
+.today p {
+  margin: var(--space-1) 0 0;
+  font-size: var(--type-base);
+  color: var(--ink-muted);
+}
+.todayRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-4) var(--space-5);
+}
+.todayMark {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--screen-tint) 12%, var(--surface-card));
+  color: var(--screen-tint);
+}
+.todayText {
+  flex: 1 1 16em;
+  min-width: 0;
+}
+.outcome {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.outcome li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  padding: var(--space-3) 0;
+  border-top: 1px solid var(--line);
+}
+.outcomeName {
+  flex: 1 1 14em;
+  min-width: 0;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+}
+.part {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-5);
+}
+.partHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+}
+.partHead h2 {
+  margin: 0;
+}
+
+/* ---- the decks ---- */
+.decks {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
+  gap: var(--space-6) var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+/* Two paler cards behind it, as on the question deck. */
+.decks > li {
+  position: relative;
+  display: grid;
+}
+.decks > li::before,
+.decks > li::after {
+  content: "";
+  position: absolute;
+  inset: calc(-1 * var(--space-2)) var(--space-4) var(--space-4);
+  border-radius: var(--r-xl);
+  background: var(--surface-card);
+  box-shadow: 0 0 0 1px var(--line);
+  opacity: 0.7;
+  transition: transform var(--motion-base) ease;
+}
+.decks > li::after {
+  inset: calc(-2 * var(--space-2)) var(--space-6) var(--space-5);
+  z-index: -1;
+  opacity: 0.4;
+}
+.decks > li:hover::before {
+  transform: translateY(-3px);
+}
+.decks > li:hover::after {
+  transform: translateY(-6px);
+}
+.deck.deck {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  gap: var(--space-3);
+  min-height: 176px;
+  padding: var(--space-5);
+  border: 0;
+  border-radius: var(--r-xl);
+  background: var(--surface-card);
+  box-shadow: var(--shadow-sm);
+  color: var(--ink);
+  text-align: left;
+}
+.deckHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.deckNumber {
+  font-size: var(--type-4xl);
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+.deckName {
+  align-self: end;
+  font-size: var(--type-lg);
+  font-weight: 600;
+  line-height: 1.35;
+  text-wrap: balance;
+}
+.deckFoot {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  font-size: var(--type-sm);
+  color: var(--ink-muted);
+  white-space: nowrap;
+}
+.bar {
+  flex: 1;
+  height: 6px;
+  overflow: hidden;
+  border-radius: var(--r-pill);
+  background: color-mix(in srgb, var(--screen-tint) 14%, var(--surface-card));
+}
+.bar > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--screen-tint);
+}
+
+/* ---- one deck, open ---- */
+.deckTop {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-3) var(--space-4);
+}
+.deckTitle h1 {
+  margin: 0;
+  font-size: var(--type-2xl);
+  font-weight: 650;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+}
+.deckTitle p {
+  display: -webkit-box;
+  max-width: 56em;
+  margin: var(--space-1) 0 0;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  font-size: var(--type-sm);
+  line-height: 1.5;
+  color: var(--ink-muted);
+}
+.source {
+  display: flex;
+  flex: 1 1 0;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.count {
+  min-width: 4.5ch;
+  font-size: var(--type-sm);
+  font-weight: 600;
+  text-align: center;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.sentence {
+  margin: 0;
+  font-size: var(--type-2xl);
+  line-height: 1.6;
+  color: var(--ink);
+  text-wrap: pretty;
+}
+.cardFoot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--line);
+}
+.tools {
+  display: flex;
+  gap: var(--space-2);
+  margin-left: auto;
+}
+.deckActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+}
+.empty {
+  margin: var(--space-6) auto;
+  color: var(--ink-muted);
+}
+.given,
+.right {
+  padding: 1px var(--space-2);
+  border-radius: var(--r-sm);
+  text-decoration: none;
+}
+.given {
+  background: var(--state-incorrect-soft);
+  color: var(--state-incorrect-ink);
+}
+del.given {
+  text-decoration: line-through;
+}
+.right {
+  background: var(--state-correct-soft);
+  color: var(--state-correct-ink);
+}
+.pair {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.pair li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--r-md);
+  line-height: 1.5;
+}
+.pair svg {
+  flex: none;
+}
+.why {
+  margin: 0;
+  max-width: 48em;
+  font-size: var(--type-base);
+  line-height: 1.6;
+  color: var(--ink-muted);
+}
+.wins {
+  display: inline-flex;
+  gap: var(--space-1);
+}
+.wins > span {
+  width: 10px;
+  height: 10px;
+  border-radius: var(--r-pill);
+  background: var(--line-strong);
+}
+.wins > [data-won="true"] {
+  background: var(--screen-tint);
+}
+
+
+/* ---- the round ---- */
+.round {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+  width: 100%;
+  max-width: 760px;
+  margin-inline: auto;
+}
+.from {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+}
+.fromText {
+  display: grid;
+  min-width: 0;
+}
+.fromTitle {
+  font-size: var(--type-base);
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--ink);
+}
+.heard {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-3);
+}
+.listen {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+.heard > details {
+  justify-self: stretch;
+}
+.lines,
+.texts {
+  display: grid;
+  gap: var(--space-3);
+}
+.texts {
+  max-height: 340px;
+  overflow: auto;
+}
+.lines p,
+.texts p {
+  margin: 0;
+  font-size: var(--type-base);
+  line-height: 1.65;
+  color: var(--ink);
+}
+.texts p {
+  margin-top: var(--space-2);
+}
+.line {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+.after {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--line);
+}
+/* The questions as round marks on a fine line, as over a workshop's card. */
+.roundTop {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-3);
+}
+.roundTop::after {
+  content: "";
+  width: var(--control-row-h);
+}
+.path {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.path li {
+  display: flex;
+  align-items: center;
+}
+.path li + li::before {
+  content: "";
+  width: clamp(12px, 5vw, 48px);
+  height: 2px;
+  margin: 0 var(--space-1);
+  border-radius: var(--r-pill);
+  background: color-mix(in srgb, var(--ink-muted) 45%, transparent);
+}
+.stop {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--surface-card) 80%, transparent);
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+  color: var(--ink-muted);
+}
+.path [data-state="current"] .stop {
+  width: 52px;
+  height: 52px;
+  background: var(--surface-card);
+  box-shadow: 0 0 0 3px var(--stop);
+  color: var(--stop);
+}
+.path [data-state="right"] .stop {
+  background: var(--state-correct-soft);
+  box-shadow: none;
+  color: var(--state-correct-ink);
+}
+.path [data-state="wrong"] .stop {
+  background: var(--state-incorrect-soft);
+  box-shadow: none;
+  color: var(--state-incorrect-ink);
+}
+@media (max-width: 640px) {
+  .page {
+    gap: var(--space-5);
+  }
+  .today {
+    padding: var(--space-5) var(--space-4);
+  }
+  .today h2 {
+    font-size: var(--type-2xl);
+  }
+  .search {
+    flex: 1 1 100%;
+  }
+  .decks {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-5) var(--space-3);
+  }
+  .deck.deck {
+    min-height: 150px;
+    padding: var(--space-4);
+  }
+  .deckName {
+    font-size: var(--type-base);
+    overflow-wrap: anywhere;
+  }
+  .deckTop {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  .deckTop > :last-child {
+    grid-column: 1 / -1;
+    justify-self: center;
+  }
+  .sentence {
+    font-size: var(--type-xl);
+  }
+  .stop {
+    width: 32px;
+    height: 32px;
+  }
+  .path [data-state="current"] .stop {
+    width: 44px;
+    height: 44px;
+  }
+  .roundTop::after {
+    content: none;
+  }
+}

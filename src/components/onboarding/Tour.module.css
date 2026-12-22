@@ -1,0 +1,232 @@
+/* SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0 */
+:is(.page, .stop, .welcome) :where(h1, h2, p, ul, ol, dl, dd) {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.card {
+  min-width: 0;
+  padding: var(--space-6);
+  border-radius: var(--r-xl);
+  background: var(--surface-card);
+  box-shadow: var(--shadow-2);
+}
+.card h1 {
+  font-size: var(--type-6xl);
+  font-weight: 700;
+  line-height: 1.06;
+  letter-spacing: -0.045em;
+  text-wrap: balance;
+}
+.card h2 {
+  margin-bottom: var(--space-3);
+  font-size: var(--type-3xl);
+  font-weight: 650;
+  letter-spacing: -0.03em;
+}
+.lead {
+  font-size: var(--type-xl);
+  text-align: center;
+  color: var(--ink-muted);
+}
+/* ---- the search ---- */
+.ask {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  align-content: center;
+  gap: var(--space-5);
+  position: relative;
+  padding-block: 4.4rem var(--space-6);
+}
+.ask > :first-child {
+  position: absolute;
+  top: var(--space-4);
+  right: var(--space-4);
+}
+.corner {
+  position: absolute !important;
+  top: var(--space-4);
+  left: var(--space-4);
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(var(--motion-shift));
+  }
+}
+/* ---- the guides: four doors, and their small films ---- */
+.families {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-4);
+  width: 100%;
+}
+.families button {
+  display: grid;
+  align-content: end;
+  gap: var(--space-1);
+  width: 100%;
+  height: 100%;
+  padding: var(--space-5);
+  border-radius: var(--r-xl);
+  background: color-mix(in srgb, var(--tone) 13%, var(--surface-card));
+  color: var(--ink);
+  text-align: left;
+  box-shadow: var(--shadow-2);
+  transition: transform var(--motion-slow) var(--motion-ease-out);
+}
+.ask .families button {
+  box-shadow: none;
+}
+.families button:hover {
+  transform: translateY(-4px);
+}
+:is(.families button, .door) b {
+  font-size: var(--type-2xl);
+  font-weight: 650;
+  letter-spacing: -0.025em;
+}
+:is(.families button, .door, .poster) small {
+  font-size: var(--type-md);
+  line-height: 1.4;
+  color: var(--ink-muted);
+}
+/* ---- the tour ---- */
+/* One light for the whole tour: its shadow is the dimming, and only its place animates. */
+.light {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 1px;
+  height: 1px;
+  border-radius: var(--r-pill);
+  box-shadow:
+    0 0 0 3px var(--surface-card),
+    0 0 0 8px color-mix(in srgb, var(--tint-flag-a) 30%, transparent),
+    0 0 0 200vmax var(--material-scrim-strong);
+  pointer-events: none;
+  will-change: transform;
+  transition: transform var(--motion-slow-reveal) var(--motion-ease);
+}
+.light[data-off] {
+  box-shadow: 0 0 0 200vmax var(--material-scrim-strong);
+  transform: translate(-20px, 40vh);
+}
+.stop {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+  width: min(33rem, 100vw - 2rem);
+  max-height: calc(100dvh - 2rem);
+  overflow-y: auto;
+  scrollbar-width: none;
+  padding: var(--space-3) var(--space-3) var(--space-4);
+  border-radius: var(--r-xl);
+  background: var(--surface-card);
+  box-shadow: var(--shadow-3);
+  color: var(--ink);
+  transform: translate(-50%, -50%);
+}
+.shut {
+  position: absolute !important;
+  top: var(--space-5);
+  right: var(--space-5);
+}
+.words {
+  display: grid;
+  gap: var(--space-1);
+  height: 9rem;
+  align-content: start;
+  padding-inline: var(--space-3);
+  animation: rise var(--motion-emphasis) var(--motion-ease-out);
+}
+.words > span {
+  font-weight: 650;
+  color: var(--tone);
+}
+.words h2 {
+  font-size: var(--type-4xl);
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+}
+.words p {
+  font-size: var(--type-lg);
+  color: var(--ink-muted);
+}
+.chapters {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-2);
+  padding-inline: var(--space-3) !important;
+}
+.chapters button {
+  display: grid;
+  gap: var(--space-2);
+  width: 100%;
+  padding-block: var(--space-2);
+  font-size: var(--type-xs);
+  color: var(--ink-muted);
+  text-align: left;
+}
+.chapters [data-on] button {
+  font-weight: 650;
+  color: var(--ink);
+}
+.chapters span {
+  display: flex;
+  gap: 3px;
+}
+.chapters i {
+  flex: 1;
+  height: 5px;
+  border-radius: var(--r-pill);
+  background: var(--surface-strong);
+  transition: background var(--motion-slow) var(--motion-ease);
+}
+.chapters [data-done] {
+  background: var(--tint-flag-a);
+}
+.steer {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding-inline: var(--space-3);
+}
+@media (max-width: 860px) {
+  .ask {
+    padding-top: var(--space-4);
+  }
+  .ask > :first-child {
+    position: static;
+  }
+  .card h1 {
+    font-size: var(--type-4xl);
+  }
+  .card {
+    padding: var(--space-4);
+  }
+  .families {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.layer {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  overflow: visible;
+  color: inherit;
+}

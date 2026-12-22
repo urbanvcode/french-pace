@@ -1,0 +1,15 @@
+/* SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0 */
+.icon {
+  flex: none;
+  fill: currentColor;
+  stroke: none;
+}
+.icon > * {
+  animation: pop var(--motion-slow) var(--motion-ease-out);
+  transform-origin: center;
+}
+@keyframes pop {
+  from {
+    transform: scale(0.7);
+  }
+}

@@ -41,7 +41,8 @@ export default function Popover({
   children: ReactNode | ((close: () => void) => ReactNode);
   label: string;
   kind?: "dialog" | "menu";
-  align?: "start" | "end";
+  /** Under the trigger from its start or end, or beside it: right, else left, else under. */
+  align?: "start" | "end" | "side";
   className?: string;
 }) {
   const [open, setOpen] = useState(false);
@@ -75,12 +76,22 @@ export default function Popover({
     const place = () => {
       const rect = anchor.getBoundingClientRect();
       const box = element.getBoundingClientRect();
+      if (align === "side") {
+        const right = rect.right + 12;
+        const beside = right + box.width <= innerWidth - 8 ? right : rect.left - box.width - 12;
+        if (beside >= 8) {
+          element.style.left = `${beside}px`;
+          element.style.top = `${Math.max(8, Math.min(rect.top + (rect.height - box.height) / 2, innerHeight - box.height - 8))}px`;
+          return;
+        }
+      }
       const left = align === "end" ? rect.right - box.width : rect.left;
       const below = rect.bottom + 8;
       const top =
         below + box.height > innerHeight - 8 && rect.top > box.height + 16
           ? rect.top - box.height - 8
-          : below;
+          : // No room on either side: it slides up until it is whole on screen.
+            Math.max(8, Math.min(below, innerHeight - box.height - 8));
       element.style.left = `${Math.max(8, Math.min(left, innerWidth - box.width - 8))}px`;
       element.style.top = `${Math.max(8, top)}px`;
     };
@@ -93,12 +104,18 @@ export default function Popover({
       const target = event.target as Node;
       if (!element.contains(target) && !anchor.contains(target)) close(false);
     };
+    // A button inside that turns disabled drops the focus to the page: Escape still closes the popup.
+    const escape = (event: globalThis.KeyboardEvent) => {
+      if (event.key === "Escape" && document.activeElement === document.body) close();
+    };
+    document.addEventListener("keydown", escape);
     window.addEventListener("scroll", place, true);
     window.addEventListener("resize", place);
     document.addEventListener("pointerdown", outside, true);
     return () => {
       window.removeEventListener("scroll", place, true);
       window.removeEventListener("resize", place);
+      document.removeEventListener("keydown", escape);
       document.removeEventListener("pointerdown", outside, true);
     };
   }, [open, align, close]);

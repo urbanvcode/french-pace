@@ -1,0 +1,57 @@
+/* SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0 */
+/* The page's first card, on the cards' own surface, corner and shadow. Tokens only. */
+.hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-5);
+  min-width: 0;
+  padding: var(--space-5) var(--space-6) var(--space-5);
+  border-radius: var(--r-xl);
+  background: var(--surface-card);
+  box-shadow: var(--shadow-2);
+  color: var(--ink);
+}
+.top,
+.controls {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+}
+.controls {
+  flex-wrap: wrap;
+}
+.top {
+  justify-content: space-between;
+}
+.words h1 {
+  margin: 0;
+  font-size: var(--type-6xl);
+  font-weight: 700;
+  line-height: 1.05;
+  letter-spacing: -0.045em;
+}
+.words p {
+  margin: var(--space-2) 0 0;
+  font-size: var(--type-xl);
+  color: var(--ink-muted);
+}
+.controls {
+  padding-top: var(--space-5);
+  border-top: 1px solid var(--line);
+}
+@media (max-width: 640px) {
+  .hero {
+    gap: var(--space-4);
+    padding: var(--space-4);
+  }
+  .words h1 {
+    font-size: var(--type-4xl);
+  }
+  .words p {
+    font-size: var(--type-lg);
+  }
+  .controls {
+    padding-top: var(--space-4);
+  }
+}

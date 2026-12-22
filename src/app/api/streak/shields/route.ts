@@ -2,7 +2,7 @@
 import { z } from "zod";
 import { failure } from "@/lib/http";
 import { localDate } from "@/lib/schedule/planner";
-import { ShieldError, loadGame, placeShield, saveGame, streakWithShields } from "@/lib/server/streak-shields";
+import { ShieldError, gameTurn, loadGame, placeShield, saveGame, streakWithShields } from "@/lib/server/streak-shields";
 
 export const dynamic = "force-dynamic";
 
@@ -18,11 +18,15 @@ export async function POST(request: Request) {
     const input = body.parse(await request.json());
     const today = input.today && /^\d{4}-\d{2}-\d{2}$/.test(input.today) ? input.today : localDate();
     if (input.action === "auto" || input.action === "target") {
-      const game = await loadGame();
-      if (input.action === "auto") game.autoApply = input.on;
-      else game.weeklyTarget = input.minutes;
-      await saveGame(game);
-      return Response.json(await streakWithShields(today, game));
+      return Response.json(
+        await gameTurn(async () => {
+          const game = await loadGame();
+          if (input.action === "auto") game.autoApply = input.on;
+          else game.weeklyTarget = input.minutes;
+          await saveGame(game);
+          return streakWithShields(today, game);
+        }),
+      );
     }
     return Response.json(await placeShield(input.action, input.date, today));
   } catch (error) {

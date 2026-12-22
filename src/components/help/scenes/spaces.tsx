@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
-/** Scenes for the spaces of the menu: home, activities, lessons, La Revanche, progress, streak… */
+/** Scenes for the spaces of the menu: home, activities, lessons, Mes erreurs, progress, streak… */
 import {
   ActivityIcon,
   AddIcon,
@@ -202,8 +202,8 @@ function Lessons({ lang }: SceneProps) {
   );
 }
 
-/** La Revanche: three mistakes of the day, each beaten once more towards three days. */
-function Revanche({ lang }: SceneProps) {
+/** Mes erreurs: the day's mistakes, each put right once more towards three days. */
+function Mistakes({ lang }: SceneProps) {
   const mistakes = [
     ["Il faut que tu viens", "viennes"],
     ["Je me souviens de ça", "de cela"],
@@ -232,10 +232,10 @@ function Revanche({ lang }: SceneProps) {
       </span>
       <span className={k.row}>
         <Btn icon={TrainTaskIcon} className={k.press} style={at(3.6)} spot="go">
-          {L(lang, "Commencer la manche", "Start the round")}
+          {L(lang, "Commencer", "Start")}
         </Btn>
         <Cap className={k.in} style={at(6.5)}>
-          {L(lang, "Battue trois jours différents, une erreur s'en va.", "Beaten on three different days, a mistake is gone.")}
+          {L(lang, "Réussie trois jours différents, une erreur s'en va.", "Right on three different days, a mistake is gone.")}
         </Cap>
       </span>
     </div>
@@ -451,7 +451,7 @@ export const spaceScenes: Record<string, SceneDef> = {
   "tableau-de-bord": { draw: Home, pointer: [{ spot: "start", at: 4.6 }], beats: 7 },
   activites: { draw: Activities, pointer: [{ spot: "late", at: 2.2 }, { spot: "create", at: 5.2 }], beats: 9 },
   "mes-lecons": { draw: Lessons, pointer: [{ spot: "level", at: 2.2 }, { spot: "new", at: 5 }], beats: 8 },
-  revanche: { draw: Revanche, pointer: [{ spot: "go", at: 3.2 }], beats: 8 },
+  erreurs: { draw: Mistakes, pointer: [{ spot: "go", at: 3.2 }], beats: 8 },
   progres: { draw: Progress },
   serie: { draw: Streak, pointer: [{ spot: "miss", at: 4.2 }], beats: 8 },
   actualites: { draw: News, pointer: [{ spot: "simple", at: 3 }], beats: 6 },

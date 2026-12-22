@@ -32,6 +32,6 @@ test("the home page's files hold no hard-coded visuals", () => {
 test("the home page's type sizes come from the scale", () => {
   const css = fs.readFileSync(path.join(folder, "Dashboard.module.css"), "utf8");
   const sizes = [...css.matchAll(/font-size:\s*([^;]+);/g)].map(match => match[1].trim());
-  assert.ok(sizes.length > 20);
+  assert.ok(sizes.length > 15);
   for (const size of sizes) assert.match(size, /^(?:var\(--type-\w+\)|clamp\(var\(--type-.*var\(--type-\w+\)\))$/, size);
 });

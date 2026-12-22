@@ -145,6 +145,14 @@
     width: 2rem;
     height: 2rem;
   }
+  /* With doors beside them the names come first: they were squeezed under each other. */
+  .withDoor .mark {
+    display: none;
+  }
+  .withDoor .segment {
+    justify-content: center;
+    min-height: var(--door-size);
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   .thumb,

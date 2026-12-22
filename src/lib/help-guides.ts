@@ -50,29 +50,29 @@ export const guides: Guide[] = [
     name: T("Tableau de bord", "Dashboard"),
     line: T("Votre journée en un coup d'œil", "Your day at a glance"),
     what: T(
-      "La page d'accueil. Elle réunit le mot du jour, le programme d'aujourd'hui, les actualités, les mots à revoir, la dernière conversation à reprendre et vos totaux.",
-      "The home page. It brings together the word of the day, today's plan, the news, the words to review, the last conversation to resume and your totals.",
+      "La page d'accueil. Elle montre votre journée étape par étape, le mot du jour et trois petites choses pour un court moment.",
+      "The home page. It shows your day step by step, the word of the day and three small things for a short moment.",
     ),
     steps: [
       T(
-        "Lisez le mot du jour : sens, exemple traduit, sens proches et opposés. « Ouvrir la fiche » ouvre sa fiche complète.",
-        "Read the word of the day: meaning, translated example, similar and opposite words. « Ouvrir la fiche » opens its full card.",
+        "En haut, le temps qu'il vous reste aujourd'hui, votre série et votre objectif. « Créer » lance une activité, une leçon ou une série à la demande.",
+        "At the top: the time left today, your streak and your goal. « Créer » starts an activity, lesson or series on demand.",
       ),
       T(
-        "Dans « Aujourd'hui », la prochaine activité est en tête : « Commencer » l'ouvre. Les suivantes sont listées avec leur durée.",
-        "In « Aujourd'hui », the next activity leads: « Commencer » opens it. The others follow with their length.",
+        "Votre journée est un chemin : les étapes finies sont cochées, l'activité du moment est entourée. « Commencer » l'ouvre, « Reprendre » la continue.",
+        "Your day is a path: finished steps are ticked, the current activity is ringed. « Commencer » opens it, « Reprendre » continues it.",
       ),
       T(
-        "« Voir le planning complet » mène au Planifier ; « Créer » en haut lance une activité, une leçon ou une série à la demande.",
-        "« Voir le planning complet » goes to Planifier; « Créer » at the top starts an activity, lesson or series on demand.",
+        "Touchez une autre étape pour la voir à la place. La coche la valide après votre pratique ; l'icône d'information montre la méthode.",
+        "Select another step to see it instead. The tick marks it done after your practice; the information icon shows the method.",
       ),
       T(
-        "« À la une » montre les dernières actualités ; « Vocabulaire » le nombre de mots à revoir avec « Réviser ».",
-        "« À la une » shows the latest news; « Vocabulaire » the number of words to review, with « Réviser ».",
+        "Le mot du jour reste le même toute la journée. Écoutez-le, ouvrez sa fiche, ou touchez l'un des autres mots pour le voir en grand.",
+        "The word of the day stays the same all day. Listen to it, open its card, or select one of the other words to see it large.",
       ),
       T(
-        "En bas, « Mes progrès » résume vos séances et vos derniers travaux.",
-        "Below, « Mes progrès » sums up your sessions and recent work.",
+        "« Cinq minutes ? » propose vos erreurs à revoir, une séance à reprendre ou quelques mots, et une actualité.",
+        "« Cinq minutes ? » offers your missed questions, a session to finish or a few words, and one news story.",
       ),
     ],
     tips: [
@@ -124,12 +124,16 @@ export const guides: Guide[] = [
         "First time: create your plan. The wizard asks your level, goal (TCF, TEF or general French), date and daily time, and shows « Votre parcours en direct ».",
       ),
       T(
-        "Choisissez une vue : Aujourd'hui, Semaine, Mois ou Liste. « À rattraper » regroupe ce qui a été manqué.",
-        "Pick a view: Aujourd'hui (today), Semaine (week), Mois (month) or Liste. « À rattraper » gathers what was missed.",
+        "En haut, vos semaines se remplissent jusqu'à votre objectif : touchez-en une pour l'ouvrir. La palette change la présentation, et « Programme » réunit tout ce qui touche au parcours.",
+        "At the top, your weeks fill up on the way to your goal: click one to open it. The palette changes how it looks, and « Programme » holds everything about the plan itself.",
       ),
       T(
-        "Chaque jour est une carte : le fil du jour, les mots du jour, le point de grammaire, puis les activités numérotées dans la couleur de leur compétence.",
-        "Each day is a card: the day's story, the words of the day, the grammar point, then the numbered activities in their skill's colour.",
+        "Choisissez une vue : Grille, Semaine, Mois ou Liste. Dans la grille, un cercle est une activité : plus il est grand, plus elle est longue ; en couleur, elle est faite. Touchez-le pour la commencer, la valider ou lire sa méthode.",
+        "Pick a view: Grille (grid), Semaine (week), Mois (month) or Liste. In the grid, a circle is an activity: the larger it is, the longer it takes; in colour, it's done. Click it to start it, tick it or read its method.",
+      ),
+      T(
+        "Sous la semaine, le jour choisi : son histoire, ses mots, son point de grammaire, puis ses activités. Touchez une activité n'importe où pour l'ouvrir. « À rattraper » regroupe ce qui a été manqué.",
+        "Under the week is the day you picked: its story, words and grammar point, then its activities. Click anywhere on an activity to open it. « À rattraper » gathers what was missed.",
       ),
       T(
         "Faites les activités dans l'ordre, puis « Valider la journée ». Les minutes des activités cochées comptent pour votre parcours et votre série.",
@@ -146,8 +150,8 @@ export const guides: Guide[] = [
         "Today's activities are prepared ahead in the background when your AI is connected, so they open without waiting.",
       ),
       T(
-        "« Notes personnelles » garde vos notes du jour. Les pauses ne comptent pas comme temps d'étude.",
-        "« Notes personnelles » keeps your notes for the day. Breaks don't count as study time.",
+        "« Notes » garde vos notes du jour. Les pauses ne comptent pas comme temps d'étude.",
+        "« Notes » keeps your notes for the day. Breaks don't count as study time.",
       ),
       T(
         "Le badge de série avec la flamme ouvre « Ma série ».",
@@ -197,31 +201,31 @@ export const guides: Guide[] = [
     name: T("Activités & révision", "Activities & review"),
     line: T("Créer, reprendre, revoir", "Create, resume, review"),
     what: T(
-      "Toutes vos activités, celles du programme et celles créées à la demande, et la révision de vos mots. Un interrupteur passe d'« Activités du jour » à « Révision ».",
-      "All your activities, from the plan and made on demand, and the review of your words. A switch moves between « Activités du jour » and « Révision ».",
+      "Toutes vos activités, celles du programme et celles créées à la demande, et la révision de vos mots. Un interrupteur passe d'« Activités » à « Révision ».",
+      "All your activities, from the plan and made on demand, and the review of your words. A switch moves between « Activités » and « Révision ».",
     ),
     steps: [
       T(
-        "Filtrez par moment (Aujourd'hui, À rattraper, À venir, Validées, Tout parcourir) et par compétence (Grammaire, Vocabulaire, Lecture, Écriture, Parole, Écoute).",
-        "Filter by time (Aujourd'hui, À rattraper, À venir, Validées, Tout parcourir) and by skill (Grammar, Vocabulary, Reading, Writing, Speaking, Listening).",
+        "Une carte prend des couleurs à mesure que vous avancez : blanche à faire, à moitié colorée une fois commencée, toute colorée avec une coche une fois finie. « À valider » : vous avez tout répondu, il reste à la valider.",
+        "A card fills with colour as you go: white to do, half coloured once begun, fully coloured with a tick once finished. « À valider » means every answer is in and it only needs validating.",
       ),
       T(
-        "Affichez en « Cartes » ou en « Liste » triable. Le bouton rond d'une carte lance l'activité.",
-        "Show as « Cartes » or a sortable « Liste ». A card's round button starts the activity.",
+        "Choisissez un moment (Aujourd'hui, À rattraper, À venir, Validées, Enregistrées, Toutes). « Filtrer » choisit une compétence, une étape ou un niveau, trie, et passe des cartes à la liste. Le bouton rond d'une carte lance l'activité ; touchez la carte pour la retourner.",
+        "Choose a time (Aujourd'hui, À rattraper, À venir, Validées, Enregistrées, Toutes). « Filtrer » picks a skill, a stage or a level, sorts, and switches between cards and list. A card's round button starts the activity; touch the card to flip it.",
       ),
       T(
-        "« Créer une activité » pose une question à la fois (compétence, sujet, niveau, durée) avec un résumé de la séance.",
-        "« Créer une activité » asks one question at a time (skill, topic, level, length) with a running summary.",
+        "« Créer » pose une question à la fois, trois en tout : la compétence, l'exercice, puis un sujet. En haut, choisissez une activité ou une leçon.",
+        "« Créer » asks one question at a time, three in all: the skill, the exercise, then a subject. At the top, choose an activity or a lesson.",
       ),
       T(
-        "Passez sur « Révision » pour réviser vos mots : choisissez les sources (mots à revoir, séries enregistrées, mélange) et lancez la séance.",
-        "Switch to « Révision » to review your words: choose the sources (due words, saved series, a mix) and start the session.",
+        "Passez sur « Révision » pour réviser vos mots : choisissez une carte, répondez aux quelques questions, puis « Préparer ma révision ».",
+        "Switch to « Révision » to review your words: choose a card, answer the few questions, then « Préparer ma révision ».",
       ),
     ],
     tips: [
       T(
-        "Le signet d'une activité l'enregistre dans « Activités enregistrées », pour la refaire plus tard.",
-        "An activity's bookmark saves it in « Activités enregistrées », to do it again later.",
+        "Le signet d'une activité, au dos de sa carte, la garde sous « Enregistrées », pour la refaire plus tard.",
+        "An activity's bookmark, on the back of its card, keeps it under « Enregistrées », to do it again later.",
       ),
       T(
         "Une activité terminée peut être refaite dans une nouvelle version, qui change les questions.",
@@ -249,12 +253,12 @@ export const guides: Guide[] = [
           "I can't find an old activity.",
         ),
         a: T(
-          "Choisissez « Tout parcourir », ou cherchez-la dans Mes leçons, qui réunit tout ce que vous avez fait.",
-          "Choose « Tout parcourir », or look for it in Mes leçons, which gathers everything you did.",
+          "Choisissez « Toutes », ou cherchez-la dans Mes leçons, qui réunit tout ce que vous avez fait.",
+          "Choose « Toutes », or look for it in Mes leçons, which gathers everything you did.",
         ),
       },
     ],
-    related: ["ateliers", "quiz", "planifier", "revanche"],
+    related: ["ateliers", "quiz", "planifier", "erreurs"],
   },
   {
     slug: "mes-lecons",
@@ -305,46 +309,46 @@ export const guides: Guide[] = [
     related: ["activites", "ecoute", "lecture"],
   },
   {
-    slug: "revanche",
+    slug: "erreurs",
     kind: "space",
-    mark: "/revanche",
+    mark: "/mes-erreurs",
     tone: "flag-1",
-    href: "/revanche",
-    name: T("La Revanche", "La Revanche"),
+    href: "/mes-erreurs",
+    name: T("Mes erreurs", "My mistakes"),
     line: T(
-      "Vos erreurs, battues pour de bon",
-      "Your mistakes, beaten for good",
+      "Chaque question manquée, jusqu'à la réussir",
+      "Every question you missed, until you get it right",
     ),
     what: T(
-      "Un espace hors calendrier pour corriger vos erreurs. Ce que vous manquez dans les activités revient ici dans de nouvelles phrases. Un point est battu après des réussites sur trois jours différents.",
-      "A space outside the calendar to fix your mistakes. What you miss in activities comes back here in new sentences. A point is beaten after wins on three different days.",
+      "Vos erreurs de grammaire, de vocabulaire, de lecture et d'écoute arrivent ici à la fin de chaque activité. Elles reviennent jusqu'à être réussies trois jours différents.",
+      "Your grammar, vocabulary, reading and listening mistakes arrive here at the end of each activity. They come back until you get them right on three different days.",
     ),
     steps: [
       T(
-        "La page montre les trois erreurs du jour : votre réponse et ce qu'il fallait. Un bouton lance la manche.",
-        "The page shows the day's three mistakes: your answer and what was right. One button starts the round.",
+        "« Commencer » repose tout de suite jusqu'à cinq de vos vraies questions, avec le texte ou le passage à réécouter.",
+        "« Commencer » asks up to five of your real questions again at once, with their text or the passage to hear again.",
       ),
       T(
-        "Chaque réponse est corrigée tout de suite. Vos réponses sont gardées : « Continuer » reprend une manche commencée.",
-        "Each answer is marked at once. Your answers are kept: « Continuer » resumes a started round.",
+        "« Par thème » range vos erreurs en paquets. Ouvrez-en un pour les parcourir une à une, ou « M'entraîner » avec trois phrases nouvelles.",
+        "« Par thème » sorts your mistakes into decks. Open one to go through them one by one, or « M'entraîner » with three new sentences.",
       ),
       T(
-        "« Toutes mes erreurs » déplie la liste complète.",
-        "« Toutes mes erreurs » unfolds the full list.",
+        "Chaque carte montre la phrase, votre réponse, la bonne et la raison. La recherche trouve une erreur par un mot.",
+        "Each card shows the sentence, your answer, the right one and why. The search finds a mistake by a word.",
       ),
     ],
     tips: [
       T(
-        "« Chercher dans mes anciens quiz » la remplit avec vos erreurs passées, sans les questions dont la correction était douteuse.",
-        "« Chercher dans mes anciens quiz » fills it from past quizzes, leaving out questions whose key was doubtful.",
+        "« Je l'ai compris » retire une erreur sans la refaire. « Question injuste » écarte une question mal posée.",
+        "« Je l'ai compris » clears a mistake without redoing it. « Question injuste » puts a badly made question aside.",
       ),
     ],
     problems: [
       {
-        q: T("La Revanche est vide.", "La Revanche is empty."),
+        q: T("La page est vide.", "The page is empty."),
         a: T(
-          "C'est bon signe, ou vous n'avez pas encore fait d'activités corrigées. Essayez « Chercher dans mes anciens quiz ».",
-          "That's a good sign, or you haven't done marked activities yet. Try « Chercher dans mes anciens quiz ».",
+          "Elle se remplit quand vous terminez une activité corrigée avec au moins une erreur.",
+          "It fills up when you finish a marked activity with at least one mistake.",
         ),
       },
     ],
@@ -357,29 +361,29 @@ export const guides: Guide[] = [
     tone: "flag-1",
     href: "/progress",
     name: T("Mes progrès", "My progress"),
-    line: T("Séances, compétences et totaux", "Sessions, skills and totals"),
+    line: T("Où vous en êtes, et quoi travailler", "Where you stand, and what to work on"),
     what: T(
-      "Vos progrès sur huit semaines : les séances terminées par compétence, le temps validé dans votre programme, vos totaux et vos dernières séances avec leurs notes.",
-      "Your progress over eight weeks: sessions finished per skill, time validated in your plan, your totals and recent sessions with their scores.",
+      "Votre route vers l'objectif, vos résultats par compétence sur 30 jours, et ce qui vous freine le plus en ce moment.",
+      "Your road to the goal, your results per skill over 30 days, and what holds you back most right now.",
     ),
     steps: [
       T(
-        "« Vos compétences » met les six compétences côte à côte, avec le temps validé sur le temps prévu.",
-        "« Vos compétences » puts the six skills side by side, with time validated against time planned.",
+        "En haut, la route compare le temps fait au temps prévu. Elle dit si vous êtes dans les temps et combien étudier par jour.",
+        "At the top, the road compares time done with time planned. It says whether you're on time and how much to study a day.",
       ),
       T(
-        "« Au total » montre votre série, vos mots, activités, conversations et écrits.",
-        "« Au total » shows your streak, words, activities, conversations and writing.",
+        "« Vos compétences » donne la part de bonnes réponses et la compare aux deux mois d'avant. Touchez une compétence pour voir sa courbe et ce qui revient dans vos erreurs.",
+        "« Vos compétences » gives your share of right answers against the two months before. Touch a skill for its curve and what keeps coming back in your mistakes.",
       ),
       T(
-        "« Dernières séances » ouvre chaque séance récente.",
-        "« Dernières séances » opens each recent session.",
+        "« À travailler maintenant » choisit une seule priorité, puis la compétence laissée de côté.",
+        "« À travailler maintenant » picks one priority, then the skill left aside.",
       ),
     ],
     tips: [
       T(
-        "Pour l'analyse d'une activité précise, ouvrez son résultat puis « Mes tendances ».",
-        "For one activity's analysis, open its result then « Mes tendances ».",
+        "Sous 20 réponses, aucun jugement n'est donné. L'oral n'est jamais noté.",
+        "Under 20 answers, no verdict is given. Speaking is never scored.",
       ),
     ],
     problems: [],
@@ -394,8 +398,8 @@ export const guides: Guide[] = [
     name: T("Ma série, défis et badges", "Streak, challenges and badges"),
     line: T("Votre régularité, en jeu", "Your regularity, as a game"),
     what: T(
-      "Votre série de jours d'étude, vos Boucliers, l'objectif de la semaine, le Défi du jour et vos badges. On l'ouvre depuis la flamme dans Planifier.",
-      "Your run of study days, your Shields, the weekly goal, the daily challenge and your badges. Open it from the flame in Planifier.",
+      "Votre série de jours d'étude, vos Boucliers, l'objectif de la semaine, le Défi du jour et vos badges. On l'ouvre depuis le menu, ou depuis la flamme dans Planifier.",
+      "Your run of study days, your Shields, the weekly goal, the daily challenge and your badges. Open it from the menu, or from the flame in Planifier.",
     ),
     steps: [
       T(
@@ -407,18 +411,30 @@ export const guides: Guide[] = [
         "Shields protect a missed day or book one ahead: 5 free each month, plus one earned every 7 days of streak (2 at most).",
       ),
       T(
-        "Dans le calendrier, touchez un jour manqué pour le protéger, ou un jour à venir pour le réserver. « Protéger automatiquement » le fait pour vous.",
-        "In the calendar, touch a missed day to protect it, or a future day to book it. « Protéger automatiquement » does it for you.",
+        "Vos jours forment une traînée de feu : touchez un jour manqué pour le protéger, ou un jour à venir pour le réserver. Le bouton « Boucliers » peut le faire automatiquement.",
+        "Your days form a trail of fire: touch a missed day to protect it, or a future day to book it. The « Boucliers » button can do it automatically.",
       ),
       T(
-        "« Faire le défi du jour » lance un petit jeu ; les badges sont rangés par familles.",
-        "« Faire le défi du jour » starts a small game; badges are grouped by family.",
+        "« Relever le défi » lance un petit jeu. À côté, chaque semaine est une flamme, aussi haute que le temps étudié ; « Objectif » change le but.",
+        "« Relever le défi » starts a small game. Beside it, each week is a flame, as tall as the time studied; « Objectif » changes the goal.",
+      ),
+      T(
+        "Un badge grandit en cinq étapes, avec un dessin pour chacune. Tant qu'une étape n'est pas gagnée, sa carte reste retournée, et le vrai dessin apparaît à mesure que vous avancez. Le mur les montre tous ; un clic ouvre un badge en grand.",
+        "A badge grows in five stages, with a drawing for each. Until a stage is won its card stays face down, and the real picture appears as you come closer. The wall shows them all; a click opens a badge full size.",
+      ),
+      T(
+        "« Les petites victoires » sont des timbres pour de petites choses, gagnés une seule fois. Ils restent retournés jusque-là ; touchez-en un pour savoir ce qui le gagne. Quelques-uns restent secrets.",
+        "« Les petites victoires » are stamps for small things, each won once. They stay face down until then; touch one to see what wins it. A few stay secret.",
       ),
     ],
     tips: [
       T(
         "« Série assurée ! » s'affiche au moment où aujourd'hui commence à compter, où que vous soyez dans l'application.",
         "« Série assurée ! » shows the moment today starts to count, wherever you are in the app.",
+      ),
+      T(
+        "Un badge ou un timbre gagné s'affiche tout de suite, sur n'importe quelle page. Pendant un exercice, il attend que vous ayez fini.",
+        "A badge or stamp you win shows right away, on any page. During an exercise, it waits until you have finished.",
       ),
     ],
     problems: [
@@ -1403,12 +1419,12 @@ export const guides: Guide[] = [
         "Number keys pick an option; Enter confirms when a check is asked.",
       ),
       T(
-        "Ce que vous manquez revient dans La Revanche.",
-        "What you miss comes back in La Revanche.",
+        "Ce que vous manquez revient dans « Mes erreurs ».",
+        "What you miss comes back in « Mes erreurs ».",
       ),
     ],
     problems: [],
-    related: ["quiz", "revanche", "activites"],
+    related: ["quiz", "erreurs", "activites"],
   },
   {
     slug: "quiz",
@@ -1463,7 +1479,7 @@ export const guides: Guide[] = [
         ),
       },
     ],
-    related: ["ateliers", "revanche", "examens"],
+    related: ["ateliers", "erreurs", "examens"],
   },
   {
     slug: "aide-a-l-ecriture",
@@ -1518,8 +1534,8 @@ export const guides: Guide[] = [
     ),
     steps: [
       T(
-        "Dans Planifier, ouvrez « Français libre » : Écouter, Regarder, Lire ou Parler.",
-        "In Planifier, open « Français libre »: Écouter, Regarder, Lire or Parler.",
+        "En bas de Planifier, « Français libre » : Écouter, Regarder, Lire ou Parler.",
+        "At the bottom of Planifier, « Français libre »: Écouter, Regarder, Lire or Parler.",
       ),
       T(
         "Ouvrez une suggestion, ou faites votre propre activité, puis « J'ai terminé » pour compter les minutes.",
@@ -1552,16 +1568,16 @@ export const guides: Guide[] = [
     ),
     steps: [
       T(
-        "Ouvrez « Ma série » puis « Faire le défi du jour ».",
-        "Open « Ma série » then « Faire le défi du jour ».",
+        "Ouvrez « Ma série » puis « Relever le défi ». La flamme joue avec vous : elle baisse avec le temps et change de couleur avec le combo.",
+        "Open « Ma série » then « Relever le défi ». The flame plays with you: it burns down with the time and changes colour with the combo.",
       ),
       T(
         "Enchaînez les bonnes réponses pour monter le combo ; trois erreurs et la partie s'arrête.",
         "Chain right answers to raise the combo; three mistakes and the game ends.",
       ),
       T(
-        "Les jours passés peuvent être rejoués pour s'entraîner, et leurs résultats revus.",
-        "Past days can be replayed for practice, and their results reviewed.",
+        "Le bouton « Record » (ou « Vos défis ») ouvre le mois : revoyez un résultat, ou rejouez un jour passé pour vous entraîner.",
+        "The « Record » (or « Vos défis ») button opens the month: see a result again, or replay a past day for practice.",
       ),
     ],
     tips: [],

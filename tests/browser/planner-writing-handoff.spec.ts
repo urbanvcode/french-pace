@@ -42,7 +42,7 @@ test("planned writing task, theme and expected output reach the generator", asyn
   // 12.1: from the planner the creator opens on its recap, every choice listed.
   const recap = page.getByRole("list", { name: "Résumé de vos choix" });
   await expect(recap.locator("li").filter({ hasText: "Épreuve choisie" })).toContainText("Tâche 2 · Récit ou compte rendu");
-  await expect(recap.locator("li").filter({ hasText: "Thème" })).toContainText("Récit d’une sortie culturelle");
+  await expect(page.getByLabel("Votre thème")).toHaveValue("Récit d’une sortie culturelle");
   await expect(page.getByLabel("Consigne de votre programme")).toHaveValue(
     /130 mots/,
   );
@@ -70,15 +70,12 @@ test("writing options show the requirements for each parcours and fit mobile", a
       }),
     ),
   );
-  // 12.1: the course is given, so the next question comes first: one task or the whole exam.
-  await page.getByRole("button", { name: /^Entraînement ciblé/ }).click();
-  const group = page.getByRole("group", { name: "Type d’exercice d’écriture" });
+  // The course is a row of chips over its tasks.
+  const group = page.getByRole("group", { name: "Exercice", exact: true });
   await expect(group).toContainText("60–120");
   await expect(group).toContainText("120–150");
   await expect(group).toContainText("120–180");
-  await page.getByRole("button", { name: /^Modifier : Parcours/ }).click();
   await page.getByRole("button", { name: /^TEF Canada/ }).click();
-  await page.getByRole("button", { name: /^Entraînement ciblé/ }).click();
   await expect(group.getByRole("button", { name: /^Section A/ })).toContainText(
     "80 mots minimum",
   );
@@ -91,14 +88,13 @@ test("writing options show the requirements for each parcours and fit mobile", a
   await expect(group.getByRole("button", { name: /^Section B/ })).toContainText(
     "35 min",
   );
-  await page.getByRole("button", { name: /^Modifier : Parcours/ }).click();
   await page.getByRole("button", { name: /^Français général/ }).click();
   await expect(group).toContainText("120–220");
   await expect(group).toContainText("fourchette de pratique");
   await page.setViewportSize({ width: 390, height: 844 });
   await group.getByRole("button", { name: /^Courriel/ }).click();
-  // Chosen, and on to the level; the recap names it.
-  await expect(page.locator("[data-question] h3").last()).toHaveText("Quel niveau visez-vous ?");
+  // Chosen, and on to the last step, which names it.
+  await expect(page.locator("[data-question] h3").last()).toHaveText("Un sujet en tête ?");
   await expect(page.getByRole("button", { name: /^Modifier : Épreuve choisie, Courriel/ })).toBeVisible();
   expect(
     await page

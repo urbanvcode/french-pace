@@ -39,9 +39,7 @@ test("planner creation resumes its edited settings and remembers the generated l
   // changed from there, and the recap comes back.
   const create = page.getByRole("button", { name: "Créer la séance", exact: true });
   await expect(create).toBeVisible();
-  await page.getByRole("button", { name: "Modifier : Thème", exact: true }).click();
   await page.getByLabel("Votre thème").fill("Des pistes cyclables dans ma ville");
-  await page.getByRole("button", { name: "Continuer", exact: true }).click();
   await expect(create).toBeVisible();
   await page.reload();
   await page
@@ -56,9 +54,7 @@ test("planner creation resumes its edited settings and remembers the generated l
     detail,
   );
   await expect(create).toBeVisible();
-  await expect(page.locator(".lesson-creator")).toContainText(
-    "Des pistes cyclables dans ma ville",
-  );
+  await expect(page.getByLabel("Votre thème")).toHaveValue("Des pistes cyclables dans ma ville");
   await create.click();
   await expect(page).toHaveURL(/writing\?prompt=saved-planner-writing/);
   const saved = await page.evaluate(() =>

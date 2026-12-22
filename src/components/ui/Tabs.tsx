@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 "use client";
 
-import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import ControlButton from "./ControlButton";
 import CapsuleDoor, { type Door } from "./CapsuleDoor";
 import { NextIcon, PreviousIcon, iconSize } from "./icons";
@@ -73,10 +73,11 @@ export default function Tabs<T extends string>({
   const bar = useRef<HTMLDivElement | null>(null);
   // The bar moves into a scroller when it overflows, so the effects follow the element itself.
   const [element, setElement] = useState<HTMLDivElement | null>(null);
-  const setBar = (node: HTMLDivElement | null) => {
+  // Stable, or React would let go of the bar and take it back on every render.
+  const setBar = useCallback((node: HTMLDivElement | null) => {
     bar.current = node;
     setElement(node);
-  };
+  }, []);
   const enabled = items.filter((item) => !item.disabled);
   // When the options don't fit (12.10): the row scrolls, fades at a cut edge, shows two small
   // scroll buttons, and keeps the selected tab in view, so every option stays reachable.
@@ -89,7 +90,9 @@ export default function Tabs<T extends string>({
     // that opens with a slide (12.4), the bar goes back to plain.
     const scroller = el.parentElement?.hasAttribute("data-tabs-scroller") ? el.parentElement : null;
     const measure = () => {
-      const fits = el.scrollWidth <= (scroller ? scroller.clientWidth : el.clientWidth) + 1;
+      // It goes back to plain only with some room to spare: beside a neighbour whose width moves with
+      // it, an exact fit would flip between the two forever.
+      const fits = scroller ? el.scrollWidth <= scroller.clientWidth - 24 : el.scrollWidth <= el.clientWidth + 1;
       const start = !fits && el.scrollLeft > 1;
       const end = !fits && el.scrollLeft + el.clientWidth < el.scrollWidth - 1;
       setCut((was) => (was.start === start && was.end === end ? was : { start, end }));

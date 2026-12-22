@@ -7,8 +7,8 @@ import { expectConformance } from "./design-conformance";
 import { clearProgress, restoreSeededVocabulary, seedProgress } from "./progress-fixture";
 
 /**
- * « Mes progrès » (12.14, direction A): the competences lead, the totals and the latest sessions
- * beside them, over the flag wash. Text contrast is measured from real pixels, as it is and with the
+ * « Mes progrès » (rebuilt 22 Dec 2026): the road to the goal, the competences, and what to
+ * work on. Text contrast is measured from real pixels, as it is and with the
  * wash's strongest colours forced behind everything, and the design language is checked as a whole.
  */
 const SCOPE = ["[data-page=progress]"];
@@ -36,6 +36,8 @@ async function seedProgramme() {
 
 async function open(page: Page, theme: string, width: number, height = 1000) {
   await page.setViewportSize({ width, height });
+  // The day's goal is met here: its confetti would fall across what is measured.
+  await page.route("**/api/streak**", (route) => route.abort());
   await page.addInitScript((theme) => {
     localStorage.setItem("frenchprep:appearance", JSON.stringify({ theme, accent: "green" }));
   }, theme);
@@ -72,47 +74,46 @@ test("the server renders /progress itself, not a redirect home", async ({ page }
   expect(html).toContain("Vos compétences");
 });
 
-test("the competences lead, each row opens its competence, and the totals and sessions follow", async ({ page }) => {
+test("on time, getting better, what to work on: the page answers, and a competence opens beside", async ({ page }) => {
+  // Grammar fell; two months ago it was better.
+  const at = (days: number) => new Date(Date.now() - days * 86_400_000);
+  for (const [days, score] of [[3, 7], [50, 17]] as const)
+    await db.practiceSession.create({ data: { kind: "grammar", reference: "revision", status: "completed", questionsJson: "[]", questionCount: 20, score, completedAt: at(days), createdAt: at(days) } });
+  await db.practiceSession.create({
+    data: {
+      kind: "mistake", reference: "progress-key", status: "active", questionsJson: "null",
+      metaJson: JSON.stringify({ skill: "grammar", title: "Récit", link: null, dateKey: localDate(new Date()), ask: "Quelle forme ?", sentence: "Elle a signé un contrat.", given: "signait", answer: "a signé", why: "Un événement achevé.", point: "Passé composé ou imparfait", context: [], misses: 1, wins: 0, lastWinKey: "", lastMissKey: "", dueKey: localDate(new Date()) }),
+    },
+  });
   await open(page, "light", 1440);
-  const order = await page.evaluate(() =>
-    [...document.querySelectorAll("[data-page=progress] section[aria-label]")].map((el) => el.getAttribute("aria-label")),
-  );
-  expect(order).toEqual(["Vos compétences", "Au total", "Dernières séances"]);
-  const skills = page.locator("[data-part=skills] a");
-  await expect(skills).toHaveCount(6);
-  await expect(skills.filter({ hasText: "Vocabulaire" })).toContainText("6 séances");
-  await expect(skills.filter({ hasText: "Grammaire" })).toContainText("3 séances");
-  await expect(skills.filter({ hasText: "Compréhension orale" })).toContainText("pas encore");
-  // The programme's minutes, only for the competences it plans.
-  await expect(skills.filter({ hasText: "Compréhension écrite" })).toContainText("Programme : 30 min validées sur 30 min");
-  await expect(skills.filter({ hasText: "Expression orale" })).not.toContainText("Programme");
-  await expect(page.locator("[data-part=streak]")).toHaveText(/Série : 3 jours · record 9 jours/);
-  await expect(page.locator("[data-part=recent] a")).toHaveCount(5);
-  await expect(page.getByRole("region", { name: "Vos compétences" }).getByRole("link", { name: "Planifier" })).toHaveAttribute("href", "/schedule");
-  // Whole row: a click on the far right of the row, away from its text, opens the competence.
-  const row = skills.filter({ hasText: "Vocabulaire" });
-  const box = (await row.boundingBox())!;
-  await page.mouse.click(box.x + box.width - 6, box.y + box.height - 4);
-  await expect(page).toHaveURL(/\/vocabulary$/);
-});
-
-test("by keyboard, every row is reachable", async ({ page }) => {
-  await open(page, "light", 1440);
-  const rows = page.locator("[data-whole-row]");
-  const count = await rows.count();
-  expect(count).toBe(6 + 2 + 5);
-  await rows.first().focus();
-  await page.keyboard.press("Tab");
-  await expect(rows.nth(1)).toBeFocused();
+  const road = page.getByRole("region", { name: "Votre route" });
+  await expect(road).toContainText("A2 vers B1");
+  await expect(road).toContainText("Dans les temps");
+  await expect(road).toContainText("30 min sur 50 min");
+  const rows = page.locator("[data-skill-row]");
+  await expect(rows).toHaveCount(6);
+  await expect(page.locator("[data-skill-row=grammar]")).toContainText("points de moins");
+  await expect(page.locator("[data-skill-row=listening]")).toContainText("Pas encore commencé");
+  const now = page.getByRole("region", { name: "À travailler maintenant" });
+  await expect(now).toContainText("La grammaire vous freine, et recule ce mois-ci.");
+  await expect(now.getByRole("link", { name: "Revoir ces erreurs" })).toHaveAttribute("href", /\/mes-erreurs\?theme=grammar/u);
+  // One screen on a computer.
+  expect(await page.evaluate(() => document.querySelector("[data-page=progress]")!.getBoundingClientRect().bottom)).toBeLessThanOrEqual(1000);
+  await page.locator("[data-skill-row=grammar]").click();
+  const detail = page.getByRole("region", { name: "Grammaire" });
+  await expect(detail.locator("figure")).toBeVisible();
+  await detail.getByRole("link", { name: /Passé composé ou imparfait/u }).click();
+  // The theme's deck is open at once.
+  await expect(page.getByRole("heading", { level: 1, name: "Passé composé ou imparfait" })).toBeVisible();
 });
 
 test("with nothing done yet, it says what will appear", async ({ page }) => {
   await clearProgress();
   await db.studySchedule.deleteMany({ where: { title: PROGRAMME } });
+  await db.studySchedule.updateMany({ data: { active: false } });
   await open(page, "light", 1440);
-  await expect(page.getByText("Terminez une séance : vos compétences se rempliront ici.")).toBeVisible();
-  await expect(page.getByText("Vos séances enregistrées apparaîtront ici.")).toBeVisible();
-  await expect(page.locator("[data-part=streak]")).toHaveCount(0);
+  await expect(page.getByText("Pas encore de programme")).toBeVisible();
+  await expect(page.getByText("Terminez quelques activités", { exact: false })).toBeVisible();
 });
 
 for (const theme of ["light", "dark"]) {
@@ -122,24 +123,10 @@ for (const theme of ["light", "dark"]) {
       { name: "with sessions and a programme" },
       {
         name: "a row hovered",
-        open: async (p) => p.locator("[data-part=skills] a").first().hover(),
+        open: async (p) => p.locator("[data-skill-row]").first().hover(),
       },
+      { name: "a competence open", open: async (p) => p.locator("[data-skill-row=grammar]").click() },
     ]);
-  });
-  test(`a hovered row stays readable and its fill sits inside the dividers: ${theme}`, async ({ page }) => {
-    await open(page, theme, 1440);
-    const row = page.locator("[data-part=skills] a").nth(1);
-    await row.hover();
-    await page.waitForTimeout(300);
-    const look = await row.evaluate((el) => {
-      const li = el.parentElement!.getBoundingClientRect();
-      const box = el.getBoundingClientRect();
-      return { fill: getComputedStyle(el).backgroundColor, inset: box.top - li.top, radius: getComputedStyle(el).borderRadius };
-    });
-    expect(look.fill).not.toBe("rgba(0, 0, 0, 0)");
-    expect(look.inset).toBeGreaterThan(0);
-    expect(look.radius).not.toBe("0px");
-    report(await measure(page, SCOPE));
   });
   for (const width of [1440, 390])
     test(`contrast as it is: ${theme} ${width}`, async ({ page }) => {
@@ -162,103 +149,6 @@ for (const theme of ["light", "dark"]) {
     expect(title.x).toBeGreaterThan(menu.x + menu.width);
   });
 }
-
-// The readability pass (10 Nov): heading icons in colour, the name over a quieter meta line, a
-// session's kind as a small mark, helper text behind an info tip, rows that lift, nothing idle.
-test.describe("readability", () => {
-  for (const theme of ["light", "dark"])
-    test(`the design language holds, info tip open: ${theme}`, async ({ page }) => {
-      await open(page, theme, 1440);
-      await expectConformance(page, SCOPE, [
-        { name: "at rest" },
-        { name: "info tip open", open: async (p) => p.locator("[data-page=progress] [data-info-tip]").first().focus() },
-      ]);
-    });
-
-  for (const theme of ["light", "dark"])
-    test(`each panel's heading has an icon in colour: ${theme}`, async ({ page }) => {
-      await open(page, theme, 1440);
-      for (const name of ["Vos compétences", "Au total", "Dernières séances"]) {
-        const heading = page.getByRole("region", { name }).locator("[data-tone]").first();
-        await expect(heading.locator("svg"), name).toBeVisible();
-        const [icon, words] = await heading.evaluate((el) => [
-          getComputedStyle(el.querySelector("svg")!).color,
-          getComputedStyle(el).color,
-        ]);
-        expect(icon, `${name}: the icon has its own colour`).not.toBe(words);
-      }
-    });
-
-  test("a row's name leads, its meta sits beneath, smaller or quieter", async ({ page }) => {
-    await open(page, "light", 1440);
-    for (const row of [
-      page.locator("[data-part=recent] a").first(),
-      page.locator("[data-part=skills] a").first(),
-    ]) {
-      const [name, meta] = [row.locator("[data-part=row-name]"), row.locator("[data-part=row-meta]")];
-      const look = await Promise.all(
-        [name, meta].map((el) =>
-          el.evaluate((node) => {
-            const s = getComputedStyle(node);
-            const r = node.getBoundingClientRect();
-            return { size: parseFloat(s.fontSize), weight: Number(s.fontWeight), colour: s.color, top: r.top, bottom: r.bottom };
-          }),
-        ),
-      );
-      expect(look[0].weight).toBe(500);
-      expect(look[1].size).toBeLessThan(look[0].size);
-      expect(look[1].colour).not.toBe(look[0].colour);
-    }
-    // In « Dernières séances » the meta is below the name; each row leads with its kind's mark.
-    const recent = page.locator("[data-part=recent] a").first();
-    const [n, m] = [
-      (await recent.locator("[data-part=row-name]").boundingBox())!,
-      (await recent.locator("[data-part=row-meta]").boundingBox())!,
-    ];
-    expect(m.y).toBeGreaterThanOrEqual(n.y + n.height - 1);
-    await expect(page.locator("[data-part=recent] a [data-tone]")).toHaveCount(5);
-    // The vocabulary revision carries the vocabulary colour, the writing one the writing colour.
-    await expect(page.locator("[data-part=recent] a").filter({ hasText: "Vocabulaire" }).first().locator("[data-tone]")).toHaveAttribute("data-tone", "vocabulary");
-    await expect(page.locator("[data-part=recent] a").filter({ hasText: "Le télétravail" }).locator("[data-tone]")).toHaveAttribute("data-tone", "writing");
-  });
-
-  test("the helper text sits behind an info tip, reachable by keyboard", async ({ page }) => {
-    await open(page, "light", 1440);
-    const panel = page.getByRole("region", { name: "Vos compétences" });
-    await expect(panel.getByText("Chaque barre compte", { exact: false })).toHaveCount(0);
-    await panel.locator("[data-info-tip]").focus();
-    await expect(page.getByRole("tooltip")).toContainText("Chaque barre compte vos séances terminées");
-  });
-
-  test("a row rises a little on hover; with reduced motion it stays put", async ({ page }) => {
-    await open(page, "dark", 1440);
-    const row = page.locator("[data-part=recent] a").first();
-    expect(await row.evaluate((el) => getComputedStyle(el).transform)).toBe("none");
-    await row.hover();
-    await expect.poll(() => row.evaluate((el) => new DOMMatrix(getComputedStyle(el).transform).m42)).toBeLessThan(0);
-    await page.mouse.move(0, 0);
-    await page.emulateMedia({ reducedMotion: "reduce" });
-    await row.hover();
-    await page.waitForTimeout(300);
-    expect(await row.evaluate((el) => getComputedStyle(el).transform)).toBe("none");
-  });
-
-  test("the panels arrive in order, and nothing runs while idle", async ({ page }) => {
-    await open(page, "light", 1440);
-    const order = await page
-      .locator("[data-page=progress] section.motion-enter")
-      .evaluateAll((all) => all.map((el) => Number(getComputedStyle(el).getPropertyValue("--motion-order") || 0)));
-    expect(order).toEqual([1, 2, 3]);
-    await page.waitForTimeout(2000);
-    const running = await page.evaluate(() =>
-      document.getAnimations().filter((a) => {
-        const target = (a.effect as KeyframeEffect | null)?.target as Element | null;
-        return a.playState === "running" && !!target?.closest("[data-page=progress]");
-      }).length,
-    );
-    expect(running).toBe(0);
-  });
-});
 
 for (const width of [1440, 1024, 768, 390])
   test(`${width}: no sideways scroll, the title clears the circle, nothing under the row`, async ({ page }) => {

@@ -1,0 +1,1207 @@
+/* SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0 */
+/* The Planifier: the climb to the goal on its card, then the week, with the open day under its column. */
+.card :is(h1, h2, h3, p, ul, ol, dl, dd) {
+  margin: 0;
+}
+.card :is(ul, ol) {
+  padding: 0;
+  list-style: none;
+}
+.programme {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-size: var(--type-md);
+  font-weight: 550;
+  color: var(--ink-muted);
+}
+.arrow {
+  font-size: var(--type-2xl);
+  font-weight: 500;
+  letter-spacing: 0;
+  color: var(--ink-muted);
+}
+.pills,
+.move {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+.pills {
+  justify-content: flex-end;
+}
+.move span {
+  margin-right: var(--space-2);
+  font-size: var(--type-md);
+  font-weight: 600;
+}
+.bar {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-5);
+}
+.card {
+  min-width: 0;
+  padding: var(--space-5);
+  border-radius: var(--r-xl);
+  background: var(--surface-card);
+  box-shadow: var(--shadow-2);
+}
+.quiet {
+  font-size: var(--type-md);
+  color: var(--ink-muted);
+}
+@keyframes arrive {
+  from {
+    opacity: 0;
+    transform: translateY(var(--motion-shift));
+  }
+}
+@keyframes draw {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+
+/* ================ the climb ================ */
+.climb {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-5);
+  padding: var(--space-5) var(--space-6);
+}
+.climbHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-4) var(--space-6);
+}
+.climbHead .pills {
+  margin-left: auto;
+}
+.climbHead h1 {
+  font-size: var(--type-5xl);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.04em;
+}
+.state {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+.state > svg {
+  box-sizing: content-box;
+  padding: var(--space-3);
+  border-radius: var(--r-circle);
+  background: color-mix(in srgb, var(--tint-flag-a) 10%, var(--surface-card));
+  color: var(--tint-flag-a);
+}
+.state[data-late] > svg {
+  background: var(--state-warn-soft);
+  color: var(--state-warn-ink);
+}
+.state > span {
+  display: grid;
+}
+.state b {
+  font-size: var(--type-xl);
+  font-weight: 650;
+}
+.state small {
+  font-size: var(--type-md);
+  color: var(--ink-muted);
+}
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-4) var(--space-6);
+}
+.facts b {
+  font-size: var(--type-3xl);
+  font-weight: 650;
+  line-height: 1.15;
+  letter-spacing: -0.03em;
+}
+.facts span {
+  font-size: var(--type-lg);
+  font-weight: 550;
+}
+.facts small {
+  display: block;
+  font-size: var(--type-md);
+  color: var(--ink-muted);
+}
+
+/* ---- A: said in words ---- */
+.saidBody {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: var(--space-5) var(--space-7);
+}
+.said {
+  display: grid;
+  gap: var(--space-3);
+}
+.said h1 {
+  font-size: var(--type-7xl);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.05em;
+}
+.said p {
+  font-size: var(--type-xl);
+  color: var(--ink-muted);
+}
+.said p b {
+  font-weight: 650;
+  color: var(--ink);
+}
+
+/* ---- B: a petal for each competence ---- */
+.flowerBody {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-7);
+}
+.flower {
+  position: relative;
+  width: 19rem;
+  aspect-ratio: 1;
+}
+.flower svg:first-child {
+  width: 100%;
+  height: 100%;
+}
+.flower circle {
+  fill: var(--surface-card);
+}
+.petal {
+  animation: bloom var(--motion-mark-gesture) var(--motion-ease-out) calc(var(--motion-stagger) * var(--motion-order) * 2) backwards;
+}
+@keyframes bloom {
+  from {
+    opacity: 0;
+    transform: scale(0.2) rotate(-30deg);
+  }
+}
+.petal path {
+  fill: color-mix(in srgb, var(--tone) 17%, var(--surface-card));
+}
+.petal path + path {
+  fill: color-mix(in srgb, var(--tone) 72%, var(--surface-card));
+}
+.flower > b {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: var(--type-xl);
+  font-weight: 700;
+  letter-spacing: -0.03em;
+}
+.petalMark {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: grid;
+  color: var(--tone);
+  translate: -50% -50%;
+  transform: rotate(var(--turn)) translateY(-7.1rem) rotate(calc(-1 * var(--turn)));
+}
+.flowerSide {
+  display: grid;
+  gap: var(--space-6);
+}
+.flowerSide h1 {
+  font-size: var(--type-7xl);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.05em;
+}
+
+/* ---- C: a glass for each week ---- */
+.glasses {
+  display: flex;
+  gap: var(--space-2);
+}
+.glasses li {
+  --step: color-mix(in oklab, var(--tint-flag-b) var(--near), var(--tint-flag-a));
+  flex: 1 1 0;
+  min-width: 0;
+  animation: arrive var(--motion-emphasis) var(--motion-ease-out) calc(var(--motion-stagger) * var(--motion-order)) backwards;
+}
+.glasses li[data-now] {
+  flex: 1 0 19rem;
+}
+.quiet {
+  font-size: var(--type-md);
+  color: var(--ink-muted);
+}
+.glass,
+.glasses .arrival {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: space-between;
+  width: 100%;
+  height: 13rem;
+  padding: var(--space-4) var(--space-3);
+  border-radius: var(--r-xl);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--step) 7%, var(--surface-card)), color-mix(in srgb, var(--step) 24%, var(--surface-card)));
+  text-align: left;
+  color: var(--ink);
+  transition:
+    transform var(--motion-base) var(--motion-ease-out),
+    box-shadow var(--motion-base) var(--motion-ease);
+}
+.glass:hover {
+  box-shadow: var(--shadow-2);
+  transform: translateY(calc(var(--motion-lift) * -2));
+}
+/* The ring lies over the liquid, so nothing cuts it. */
+.glass[aria-pressed="true"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 2px solid var(--step);
+  border-radius: inherit;
+  pointer-events: none;
+}
+.glassDate {
+  display: grid;
+  font-size: var(--type-md);
+  font-weight: 550;
+  color: color-mix(in srgb, var(--step) 45%, var(--ink));
+}
+.glasses li[data-begun] .glassDate {
+  color: var(--ink);
+}
+.glassDate b {
+  font-size: var(--type-4xl);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.04em;
+}
+.glass small,
+.arrival small {
+  font-size: var(--type-sm);
+  white-space: nowrap;
+  color: var(--ink);
+}
+/* The liquid rises once, its surface settling as it comes. */
+.liquid {
+  position: absolute;
+  z-index: -1;
+  inset: auto 0 0;
+  height: calc(100% * var(--share));
+  background: linear-gradient(180deg, color-mix(in srgb, var(--step) 42%, var(--surface-card)), color-mix(in srgb, var(--step) 58%, var(--surface-card)));
+  animation: fill var(--motion-slow-reveal) var(--motion-ease-glide) backwards;
+}
+@keyframes fill {
+  from {
+    height: 0;
+  }
+}
+.liquid svg {
+  position: absolute;
+  bottom: calc(100% - 1px);
+  left: 0;
+  width: 200%;
+  height: 14px;
+  fill: color-mix(in srgb, var(--step) 42%, var(--surface-card));
+  animation: settle var(--motion-moment) var(--motion-ease-out) backwards;
+}
+@keyframes settle {
+  from {
+    transform: translateX(-50%);
+  }
+}
+.glasses [data-now] .glass {
+  padding: var(--space-5);
+}
+.glassName {
+  font-size: var(--type-lg);
+  font-weight: 600;
+}
+.glassBig {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--space-3);
+}
+.glassBig b {
+  font-size: var(--type-6xl, 4rem);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.05em;
+}
+.glassDays {
+  display: flex;
+  gap: var(--space-2);
+}
+.glassDays i {
+  display: grid;
+  place-items: center;
+  width: 1.75rem;
+  aspect-ratio: 1;
+  border-radius: var(--r-circle);
+  background: var(--surface-card);
+  font-size: var(--type-sm);
+  font-style: normal;
+  font-weight: 600;
+}
+.glassDays i[data-full] {
+  background: var(--step);
+  color: var(--surface-card);
+}
+.glassDays i[data-today] {
+  box-shadow: 0 0 0 2px var(--step);
+}
+.glasses .arrival {
+  flex-grow: 1.3;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--step) 16%, var(--surface-card)), color-mix(in srgb, var(--step) 42%, var(--surface-card)));
+}
+.arrival > svg {
+  color: var(--step);
+}
+.arrival b {
+  margin-top: auto;
+  font-size: var(--type-4xl);
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.04em;
+}
+
+.more .glassDate {
+  margin-block: auto;
+}
+.glasses + .facts {
+  margin-top: var(--space-5);
+}
+/* What the card has room for, not the window: the side menu may be open. */
+.top {
+  container-type: inline-size;
+}
+@container (max-width: 66rem) {
+  .glasses li:not([data-now]) > .glass,
+  .glasses .arrival {
+    padding-inline: var(--space-2);
+  }
+}
+@container (max-width: 57rem) {
+  .glasses {
+    flex-wrap: wrap;
+  }
+  .glasses li[data-now] {
+    flex-basis: 100%;
+  }
+  .glasses li:not([data-now]) > .glass,
+  .glasses .arrival {
+    height: 8.5rem;
+  }
+}
+
+/* ================ the open column, shared by the grid and the week ================ */
+.grid,
+.week {
+  --open-ground: color-mix(in srgb, var(--tint-flag-a) 7%, var(--surface-card));
+  position: relative;
+  display: grid;
+}
+.here {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-radius: var(--r-lg) var(--r-lg) 0 0;
+  background: var(--open-ground);
+  transition: left var(--motion-emphasis) var(--motion-ease-glide);
+}
+.week {
+  grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
+}
+.week .here {
+  left: calc(100% / var(--columns) * var(--open));
+  width: calc(100% / var(--columns));
+}
+
+/* ================ the grid ================ */
+.grid {
+  --names: 13rem;
+  grid-template-columns: var(--names) repeat(var(--columns), minmax(0, 1fr));
+}
+.grid .here {
+  left: calc(var(--names) + (100% - var(--names)) / var(--columns) * var(--open));
+  width: calc((100% - var(--names)) / var(--columns));
+}
+.corner {
+  position: relative;
+  align-self: end;
+  padding-bottom: var(--space-3);
+  font-size: var(--type-sm);
+  color: var(--ink-muted);
+}
+.gridDay {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  padding: var(--space-3) 0;
+  border-radius: var(--r-lg) var(--r-lg) 0 0;
+  background: none;
+  color: var(--ink);
+}
+.gridDay span {
+  font-size: var(--type-sm);
+  color: var(--ink-muted);
+}
+.gridDay b {
+  font-size: var(--type-2xl);
+  font-weight: 650;
+  line-height: 1.15;
+}
+.gridDay:is([data-today], [aria-pressed="true"]) span {
+  font-weight: 650;
+  color: var(--ink);
+}
+.gridRow {
+  position: relative;
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  animation: arrive var(--motion-emphasis) var(--motion-ease-out) calc(var(--motion-stagger) * var(--motion-order) + var(--motion-base)) backwards;
+}
+/* A fine line for each competence, which the circles sit on: beads on a thread, not a table. */
+.gridRow::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  right: 0;
+  left: var(--names);
+  height: 2px;
+  background: color-mix(in srgb, var(--tone) 13%, transparent);
+}
+.gridSkill {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-5) var(--space-2) 0;
+}
+.gridSkill > span:last-child {
+  display: grid;
+  gap: 2px;
+}
+.gridSkill b {
+  font-size: var(--type-base);
+  font-weight: 650;
+}
+.gridSkill small {
+  font-size: var(--type-xs);
+  color: var(--ink-muted);
+}
+.gridSkill i {
+  position: relative;
+  overflow: hidden;
+  height: 4px;
+  margin-top: var(--space-1);
+  border-radius: var(--r-pill);
+  background: color-mix(in srgb, var(--tone) 18%, var(--surface-card));
+}
+.gridSkill i::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: calc(100% * var(--share));
+  border-radius: var(--r-pill);
+  background: var(--tone);
+  transform-origin: left;
+  animation: draw var(--motion-slow-reveal) var(--motion-ease-glide) calc(var(--motion-stagger) * var(--motion-order) + var(--motion-base)) backwards;
+}
+.cell {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  min-height: 4.1rem;
+  color: var(--ink-muted);
+  transition: background var(--motion-base) var(--motion-ease);
+}
+.cell[data-hover] {
+  background: color-mix(in srgb, var(--ink) 3%, transparent);
+}
+.spot {
+  display: grid;
+  place-items: center;
+  width: calc(18px + 32px * var(--size));
+  aspect-ratio: 1;
+  border-radius: var(--r-circle);
+  background: var(--surface-card);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--tone) 38%, var(--surface-card));
+  color: var(--tone);
+  transition:
+    scale var(--motion-base) var(--motion-ease-out),
+    background var(--motion-base) var(--motion-ease);
+}
+.spot:hover {
+  scale: 1.12;
+  background: color-mix(in srgb, var(--tone) 14%, var(--surface-card));
+}
+.spot[data-done] {
+  background: color-mix(in srgb, var(--tone) 78%, var(--surface-card));
+  box-shadow: none;
+  color: var(--surface-card);
+}
+.spot[data-next] {
+  background: var(--surface-card);
+  box-shadow:
+    0 0 0 3px var(--tone),
+    var(--shadow-2);
+}
+.spot[aria-expanded="true"] {
+  box-shadow:
+    0 0 0 3px var(--surface-card),
+    0 0 0 6px var(--tone);
+}
+.sumName,
+.sum {
+  position: relative;
+  padding-block: var(--space-3) var(--space-4);
+  font-size: var(--type-xs);
+  color: var(--ink-muted);
+}
+.sum {
+  text-align: center;
+}
+
+/* ================ the seven days ================ */
+.day {
+  position: relative;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  gap: var(--space-3);
+  min-width: 0;
+  padding: var(--space-3) var(--space-3) var(--space-4);
+  animation: arrive var(--motion-emphasis) var(--motion-ease-out) calc(var(--motion-stagger) * var(--motion-order)) backwards;
+}
+.dayWhole {
+  width: 100%;
+  border-radius: var(--r-md);
+  background: none;
+  text-align: left;
+  color: var(--ink);
+}
+/* The day's own button covers its whole column; the steps stand above it. */
+.dayWhole::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: var(--r-lg);
+  transition: background var(--motion-base) var(--motion-ease);
+}
+.dayWhole:not([aria-pressed="true"]):hover::after {
+  background: color-mix(in srgb, var(--ink) 3%, transparent);
+}
+.dayHead {
+  display: grid;
+  padding-inline: var(--space-1);
+}
+.dayHead span {
+  font-size: var(--type-sm);
+  color: var(--ink-muted);
+}
+.dayHead b {
+  font-size: var(--type-3xl);
+  font-weight: 650;
+  line-height: 1.15;
+  letter-spacing: -0.03em;
+}
+.day[data-today] .dayHead span {
+  font-weight: 650;
+  color: var(--ink);
+}
+.pieces {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  align-content: start;
+  justify-items: start;
+  gap: 2px;
+}
+.pieces li {
+  max-width: 100%;
+}
+.piece {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-2);
+  max-width: 100%;
+  padding: 3px var(--space-3) 3px 3px;
+  border-radius: var(--r-pill);
+  background: none;
+  text-align: left;
+  color: var(--ink);
+  transition: background var(--motion-base) var(--motion-ease);
+}
+.piece:hover {
+  background: color-mix(in srgb, var(--tone) 14%, var(--surface-card));
+}
+.pieceDot {
+  display: grid;
+  place-items: center;
+  width: calc(var(--space-6) - var(--space-1));
+  aspect-ratio: 1;
+  border-radius: var(--r-circle);
+  background: var(--surface-card);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--tone) 38%, var(--surface-card));
+  color: var(--tone);
+}
+.pieceName {
+  overflow: hidden;
+  font-size: var(--type-sm);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.piece[aria-expanded="true"] {
+  background: color-mix(in srgb, var(--tone) 14%, var(--surface-card));
+}
+.piece[data-done] .pieceDot {
+  box-shadow: none;
+  background: color-mix(in srgb, var(--tone) 78%, var(--surface-card));
+  color: var(--surface-card);
+}
+.day small {
+  padding-inline: var(--space-1);
+  font-size: var(--type-xs);
+  color: var(--ink-muted);
+}
+.restDay {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: var(--space-2);
+  font-size: var(--type-sm);
+  color: var(--ink-muted);
+}
+.grid:not([data-open]) .here,
+.week:not([data-open]) .here {
+  display: none;
+}
+
+/* ================ the open day ================ */
+.panel {
+  padding: var(--space-6);
+  border-radius: var(--r-lg);
+  background: color-mix(in srgb, var(--tint-flag-a) 7%, var(--surface-card));
+}
+.panel[data-edge="end"] {
+  border-top-right-radius: 0;
+}
+.panelIn {
+  display: grid;
+  gap: var(--space-5);
+}
+.story {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+  align-items: end;
+  gap: var(--space-6);
+}
+.story > svg {
+  justify-self: end;
+  color: var(--ink-muted);
+}
+.when {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--type-md);
+  font-weight: 550;
+  color: var(--ink-muted);
+}
+.when svg {
+  margin-left: var(--space-2);
+}
+.story h2 {
+  margin-top: var(--space-1);
+  font-size: var(--type-3xl);
+  font-weight: 650;
+  line-height: 1.2;
+  letter-spacing: -0.025em;
+}
+.story p {
+  margin-top: var(--space-1);
+  font-size: var(--type-base);
+  line-height: 1.5;
+  color: var(--ink-muted);
+}
+.words {
+  display: grid;
+  gap: var(--space-2);
+}
+.words > div {
+  display: grid;
+  grid-template-columns: 6rem minmax(0, 1fr);
+  align-items: baseline;
+}
+.words dt {
+  font-size: var(--type-sm);
+  color: var(--ink-muted);
+}
+.words dd {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+.words dd > span {
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--r-pill);
+  background: var(--surface-card);
+  font-size: var(--type-md);
+  font-weight: 550;
+  color: color-mix(in srgb, var(--tone) 80%, var(--ink));
+}
+/* The day end to end: a tile is as wide as its activity is long. */
+.strip {
+  position: relative;
+  display: flex;
+  gap: var(--space-2);
+}
+.tile {
+  position: relative;
+  flex: var(--long) 1 0;
+  min-width: 9.6rem;
+}
+.strip[data-cheer] .tile {
+  animation: hop var(--motion-mark-gesture) var(--motion-ease-out) calc(var(--motion-stagger) * 2 * var(--motion-order)) both;
+}
+@keyframes hop {
+  40% {
+    transform: translateY(calc(var(--motion-lift) * -5));
+  }
+}
+.tileOpen {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  gap: var(--space-3);
+  width: 100%;
+  height: 100%;
+  min-height: 11.5rem;
+  padding: var(--space-4);
+  border-radius: var(--r-lg);
+  background: var(--surface-card);
+  text-align: left;
+  color: var(--ink);
+  transition:
+    transform var(--motion-base) var(--motion-ease-out),
+    background var(--motion-base) var(--motion-ease),
+    box-shadow var(--motion-base) var(--motion-ease);
+}
+.tileOpen:hover {
+  box-shadow: var(--shadow-2);
+  transform: translateY(calc(var(--motion-lift) * -1.5));
+}
+.tileMark {
+  color: var(--tone);
+}
+.tileOpen b {
+  font-size: var(--type-lg);
+  font-weight: 600;
+  line-height: 1.3;
+  text-wrap: pretty;
+}
+/* One line under the title: what it is at rest, what a click does under the pointer. */
+.tileFoot {
+  position: relative;
+  display: grid;
+  min-height: 1.4em;
+  font-size: var(--type-sm);
+}
+.tileFoot > * {
+  grid-area: 1 / 1;
+  transition: opacity var(--motion-base) var(--motion-ease);
+}
+.tileFoot small {
+  font-size: inherit;
+  white-space: nowrap;
+  color: var(--ink-muted);
+}
+.tileGo {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-weight: 650;
+  color: var(--tone);
+  opacity: 0;
+}
+.tile:is(:hover, :focus-within) .tileFoot small {
+  opacity: 0;
+}
+.tile:is(:hover, :focus-within) .tileGo {
+  opacity: 1;
+}
+.tile[data-next] .tileOpen {
+  box-shadow:
+    inset 0 0 0 2px var(--tone),
+    var(--shadow-1);
+}
+.tile[data-next] .tileFoot {
+  grid-template-rows: auto auto;
+  gap: var(--space-2);
+}
+.tile[data-next] .tileFoot small {
+  grid-area: 1 / 1;
+  opacity: 1;
+}
+.tile[data-next] .tileGo {
+  grid-area: 2 / 1;
+  opacity: 1;
+  justify-self: start;
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--r-pill);
+  background: color-mix(in srgb, var(--tone) 14%, var(--surface-card));
+  font-size: var(--type-md);
+}
+.tile[data-done] .tileOpen {
+  background: color-mix(in srgb, var(--tone) 22%, var(--surface-card));
+}
+.tile[data-done] .tileOpen:hover {
+  background: color-mix(in srgb, var(--tone) 30%, var(--surface-card));
+}
+.tile[data-done] :is(.tileFoot small, .tileGo) {
+  color: var(--ink);
+}
+.tileTools {
+  position: absolute;
+  top: var(--space-3);
+  right: var(--space-3);
+  display: flex;
+  gap: var(--space-1);
+}
+.tileTools button {
+  --control-tint: var(--tone);
+}
+.tileInfo {
+  opacity: 0;
+  transition: opacity var(--motion-base) var(--motion-ease);
+}
+.tile:is(:hover, :focus-within) .tileInfo {
+  opacity: 1;
+}
+.tick {
+  position: relative;
+  display: inline-grid;
+}
+.panelFoot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+.aim {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-right: auto;
+  font-size: var(--type-md);
+}
+.aim i {
+  width: var(--space-5);
+  height: 6px;
+  border-radius: var(--r-pill);
+  background: color-mix(in srgb, var(--tint-flag-a) 20%, var(--surface-card));
+}
+.aim i[data-done] {
+  background: var(--tint-flag-a);
+}
+.aim span {
+  margin-left: var(--space-2);
+}
+.notes {
+  width: 100%;
+}
+
+/* ---- an activity beside its mark ---- */
+.peek {
+  /* A tick's bloom may spill over the popup's padding, never make it scroll. */
+  overflow: clip;
+  overflow-clip-margin: var(--space-3);
+  display: grid;
+  gap: var(--space-3);
+  width: var(--popover-room);
+}
+/* Finished: the popup carries the colour too, like its circle and its tile. */
+.peekDone.peekDone {
+  background: color-mix(in srgb, var(--tone) 22%, var(--surface-card));
+}
+.peekDone p,
+.peekDone small {
+  color: var(--ink);
+}
+.peekHead {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+.peekHead > span:last-child {
+  display: grid;
+}
+.peekHead b {
+  font-size: var(--type-md);
+  font-weight: 600;
+}
+.peekHead small {
+  font-size: var(--type-sm);
+  color: var(--ink-muted);
+}
+.peek h3 {
+  font-size: var(--type-xl);
+  font-weight: 650;
+  line-height: 1.3;
+}
+.peek p {
+  color: var(--ink-muted);
+}
+.peekActions {
+  --control-tint: var(--tone);
+  display: flex;
+  gap: var(--space-2);
+}
+
+/* ---- the month ---- */
+.month {
+  margin-bottom: var(--space-4);
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: var(--space-1);
+}
+.monthName {
+  padding: 0 var(--space-3) var(--space-1);
+  font-size: var(--type-sm);
+  color: var(--ink-muted);
+}
+.date {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  align-content: start;
+  gap: var(--space-2);
+  min-height: 4.6rem;
+  padding: var(--space-2) var(--space-3) var(--space-3);
+  border-radius: var(--r-md);
+  background: none;
+  text-align: left;
+  color: var(--ink);
+  transition: background var(--motion-base) var(--motion-ease);
+}
+.date b {
+  font-size: var(--type-lg);
+  font-weight: 600;
+}
+.date > svg {
+  align-self: end;
+  color: var(--ink-muted);
+}
+.date[data-empty] {
+  color: var(--ink-muted);
+}
+.date[data-empty] b {
+  font-weight: 400;
+}
+.date:hover:not([data-empty]) {
+  background: var(--surface-soft);
+}
+.date[data-today] b {
+  color: var(--tint-flag-a);
+}
+.date[aria-pressed="true"] {
+  background: var(--surface-soft);
+  box-shadow: inset 0 0 0 2px var(--tint-flag-a);
+}
+.dots {
+  display: flex;
+  flex-wrap: wrap;
+  align-self: end;
+  gap: 5px;
+}
+.dots i {
+  width: 9px;
+  aspect-ratio: 1;
+  border-radius: var(--r-circle);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--tone) 60%, var(--surface-card));
+}
+.dots i[data-done] {
+  box-shadow: none;
+  background: var(--tone);
+}
+
+@media (max-width: 1180px) {
+  .flowerSide h1,
+  .said h1 {
+    font-size: var(--type-6xl);
+  }
+  .strip {
+    flex-wrap: wrap;
+  }
+  .grid {
+    --names: 9.5rem;
+  }
+  .pieceName {
+    display: none;
+  }
+  .piece {
+    padding: 3px;
+  }
+  .pieces,
+  .dayHead {
+    justify-items: center;
+  }
+}
+@media (max-width: 860px) {
+  .story {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-4);
+  }
+  .grid {
+    --names: 3rem;
+  }
+  .gridSkill {
+    padding-right: 0;
+  }
+  .gridSkill > span:last-child,
+  .corner,
+  .sumName {
+    visibility: hidden;
+    overflow: hidden;
+    width: 0;
+    height: 0;
+    padding: 0;
+  }
+}
+@media (max-width: 640px) {
+  .climb,
+  .card {
+    padding: var(--space-4) var(--space-3);
+  }
+  .climbHead .pills {
+    margin-left: 0;
+  }
+  .flowerBody {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-5);
+  }
+  .flower {
+    justify-self: center;
+  }
+  .glasses {
+    flex-wrap: wrap;
+  }
+  .glasses li {
+    flex-basis: 22%;
+  }
+  .glasses li[data-now] {
+    flex-basis: 100%;
+  }
+  .glasses li:not([data-now]) > .glass,
+  .glasses .arrival {
+    height: 7.5rem;
+    padding: var(--space-3);
+  }
+  .day {
+    padding-inline: 2px;
+  }
+  .day small {
+    display: none;
+  }
+  .dayHead b {
+    font-size: var(--type-2xl);
+  }
+  .restDay {
+    font-size: 0;
+  }
+  .cell {
+    flex-direction: column;
+    min-height: 3.2rem;
+    padding-block: var(--space-1);
+  }
+  .spot {
+    width: calc(14px + 20px * var(--size));
+  }
+  .sum {
+    font-size: var(--type-xxs);
+  }
+  .panel {
+    padding: var(--space-4) var(--space-3);
+  }
+  /* On a phone the day reads down: each tile a full line. */
+  .tile {
+    flex: 1 0 100%;
+  }
+  .tileOpen {
+    min-height: 0;
+  }
+  .tileInfo {
+    opacity: 1;
+  }
+  .monthName {
+    padding-inline: 0;
+    text-align: center;
+  }
+  .date {
+    justify-items: center;
+    min-height: 3.6rem;
+    padding: var(--space-1);
+  }
+  .date .dots {
+    justify-content: center;
+    gap: 3px;
+  }
+  .dots i {
+    width: 6px;
+  }
+}
+/* ---- notes ---- */
+.noteStatus {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+.noteStatus[data-state="error"] {
+  color: var(--state-incorrect-ink);
+}
+/* The catch-up day's missed activities stand on the day as a card of their own. */
+.panelIn > [data-part="catch-up-slot"] {
+  padding: var(--space-5);
+  border-radius: var(--r-lg);
+  background: var(--surface-card);
+}
+@media (prefers-reduced-motion: reduce) {
+  .here {
+    transition: none;
+  }
+}
+:global(html[data-reduced-motion="true"]) .here {
+  transition: none;
+}
+/* On the dark card the words on the liquid are light, so it stays deeper. */
+:global(html[data-theme="dark"]) .liquid {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--step) 32%, var(--surface-card)), color-mix(in srgb, var(--step) 44%, var(--surface-card)));
+}
+:global(html[data-theme="dark"]) .liquid svg {
+  fill: color-mix(in srgb, var(--step) 32%, var(--surface-card));
+}

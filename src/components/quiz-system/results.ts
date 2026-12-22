@@ -19,6 +19,8 @@ export type ReviewItem = Pick<
   leftBlank?: boolean;
   /** Replaces "Question 3", for a quiz whose items aren't questions. */
   itemLabel?: string;
+  /** Where the document says it, once corrected: a listening shows who said it. */
+  evidence?: AnalysisQuestion["evidence"];
   /** Replaces the verdict's own word on the row; the verdict still decides its colour and icon. */
   verdictWord?: string;
 };
@@ -27,8 +29,8 @@ export type ResultsFilter = "review" | "all";
 
 /** Only what the screen draws, so a mount doesn't send the rest of the analysis along. */
 export function toReviewItem(question: AnalysisQuestion): ReviewItem {
-  const { id, number, prompt, instruction, sourceText, errorRange, section, verdict, body, explanation, comment } = question;
-  return { id, number, prompt, instruction, sourceText, errorRange, section, verdict, body, explanation, comment };
+  const { id, number, prompt, instruction, sourceText, errorRange, section, verdict, body, explanation, comment, evidence } = question;
+  return { id, number, prompt, instruction, sourceText, errorRange, section, verdict, body, explanation, comment, ...(evidence?.length ? { evidence } : {}) };
 }
 
 /**

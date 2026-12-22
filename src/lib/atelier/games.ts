@@ -106,8 +106,8 @@ Exemple : « Marc cherche un logement. » → « Marc cherche un logement ___. �
   },
   {
     id: "ensemble", skill: "vocabulary", label: "Les mots qui vont ensemble", board: "cards", moves: ["multi", "type"], steps: { full: 6, short: 4 },
-    how: "Un mot ne vit jamais seul. Gardez tous ceux qui vont avec lui, puis servez-vous d’une de ces paires.",
-    contract: `LES MOTS QUI VONT ENSEMBLE. Chaque step : label = le mot visé ; text = une phrase avec un trou ___ où manque le verbe, l’adjectif ou la préposition qui accompagne le mot visé. move 1 = multi « Lesquels vont avec … ? » : cinq mots ou groupes dont deux ou trois forment une combinaison vraiment courante ; les autres sont des calques de l’anglais ou des associations impossibles (jamais seulement rares). move 2 = type : answer = le mot qui complète text, pris parmi les bonnes combinaisons et à la forme voulue ; choices = trois mots dont un seul convient ; la phrase n’en admet qu’un. result = la phrase complète.`,
+    how: "Un mot ne vit jamais seul. Trouvez celui qui manque, puis gardez tout ce qui va avec lui.",
+    contract: `LES MOTS QUI VONT ENSEMBLE. Chaque step : label = le mot visé ; text = une phrase naturelle avec un trou ___ à la place du MOT VISÉ lui-même ; elle contient un mot qui l’accompagne souvent. move 1 = multi « Lesquels vont avec … ? » : cinq combinaisons qui contiennent TOUTES le mot visé (« négocier un tarif », « fixer un tarif », « construire un tarif »), dont deux ou trois vraiment courantes ; les autres sont des calques de l’anglais ou des associations impossibles (jamais seulement rares). move 2 = type : answer = le mot visé, à la forme voulue par text, jamais le mot qui l’accompagne ; choices = trois mots du même domaine dont un seul convient ; la phrase n’en admet qu’un. result = la phrase complète.`,
     check: needGap,
   },
   {

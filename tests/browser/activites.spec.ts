@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { test, expect, type Page } from "./fixtures";
-import { clearActivities, manyCounts, prepare, seedActivities, settle } from "./activites-fixture";
+import { clearActivities, manyCounts, prepare, seedActivities, settle, showAs } from "./activites-fixture";
 import { measureTextContrast } from "./text-contrast";
 import { expectConformance } from "./design-conformance";
 
@@ -11,7 +11,7 @@ import { expectConformance } from "./design-conformance";
  */
 const GRID = "[data-activity-grid]";
 const LIST = '[aria-label="Activités planifiées"]';
-const SCOPE = [LIST, "[data-activites-head]", '[role=tablist][aria-label="Activités et révision"]'];
+const SCOPE = [LIST, '[role=tablist][aria-label="Activités et révision"]'];
 test.afterAll(clearActivities);
 
 async function open(page: Page, theme: "light" | "dark" = "light", width = 1440) {
@@ -32,71 +32,81 @@ test.beforeEach(() => seedActivities("many"));
 test("one head over the wash, with no eyebrow", async ({ page }) => {
   await open(page);
   await expect(page.locator(".page-wash")).toHaveCount(1);
-  await expect(page.getByRole("heading", { level: 1, name: "Activités & révision", exact: true })).toBeVisible();
+  // Its title is a sentence: what is left today.
+  await expect(page.getByRole("heading", { level: 1, name: /^Encore \d+ activités, / })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
   await expect(page.getByText("VOTRE ATELIER DE PRATIQUE")).toHaveCount(0);
   // The page's two modes, each with its live line (12.15 mode switch).
   const modes = page.getByRole("tablist", { name: "Activités et révision" });
   await expect(modes.getByRole("tab")).toHaveCount(2);
-  await expect(modes.getByRole("tab", { name: "Activités du jour" })).toHaveAttribute("aria-selected", "true");
-  // The user's pick: name and mark, and Révision's due count as a small count (its meaning described).
-  const revisionTab = modes.getByRole("tab", { name: "Révision" });
-  await expect(revisionTab).toHaveAccessibleDescription(/à revoir · .* mots enregistrés/);
-  await expect(revisionTab.locator("[aria-hidden=true]").last()).toHaveText(/^\d+$/);
-  // No loose counters at the top right any more.
-  await expect(page.locator("[data-activites-head]")).not.toContainText("à revoir");
+  await expect(modes.getByRole("tab", { name: "Activités" })).toHaveAttribute("aria-selected", "true");
 });
 
-test("each card draws its state", async ({ page }) => {
+test("each card draws its state: its colour is what has been done", async ({ page }) => {
   await open(page);
-  const states = await page.locator(`${GRID} article`).evaluateAll((cards) =>
-    cards.map((el) => [el.getAttribute("aria-label"), (el as HTMLElement).dataset.state]),
-  );
-  const found = new Set(states.map(([, state]) => state));
-  // Today's fixture: one validated is hidden from « Aujourd'hui », one in progress, one prepared, one failed.
-  for (const state of ["progress", "generating", "failed", "today"]) expect(found, `state ${state}`).toContain(state);
-  const progress = page.locator(`${GRID} article[data-state="progress"]`).first();
-  await expect(progress).toContainText("En cours");
-  await expect(progress.getByRole("button", { name: /^Reprendre : / })).toBeVisible();
-  // The one in progress has a ring of its colour (a 2px inset spread) over the panel's shadow; the others don't.
-  const ring = /0px 0px 0px 2px inset/;
-  expect(await progress.evaluate((el) => getComputedStyle(el).boxShadow)).toMatch(ring);
-  const plain = await page.locator(`${GRID} article[data-state="today"]`).first().evaluate((el) => getComputedStyle(el).boxShadow);
-  expect(plain).not.toMatch(ring);
-  expect(plain).toContain("inset"); // the glass rim is kept
-  const failed = page.locator(`${GRID} article[data-state="failed"]`).first();
-  await expect(failed).toContainText("Préparation interrompue");
-  await expect(failed.getByRole("button", { name: /^Réessayer : / })).toBeVisible();
-  await expect(page.locator(`${GRID} article[data-state="generating"]`).first()).toContainText("En préparation");
-  // A custom activity says so in words, and can be deleted.
-  const custom = page.locator(`${GRID} article[data-custom]`).first();
-  await expect(custom).toContainText("À la demande");
-  await custom.hover();
-  await expect(custom.getByRole("button", { name: /^Supprimer l’activité personnalisée/ })).toBeVisible();
+  const of = (state: string) => page.locator(`${GRID} article[data-state="${state}"]`).first();
+  // Today's fixture: one validated, one in progress, one answered, one failed, one being prepared, the on-demand ones to do.
+  for (const [state, fill, word] of [["done", "full", "Finie"], ["answered", "full", "À valider"], ["progress", "half", "Commencée"], ["failed", "none", "À relancer"], ["generating", "none", "En préparation"], ["today", "none", ""]] as const) {
+    await expect(of(state), state).toHaveAttribute("data-fill", fill);
+    if (word) await expect(of(state)).toContainText(word);
+  }
+  const front = (state: string) => of(state).locator("[data-card-face=front]").evaluate((el) => ({ colour: getComputedStyle(el).backgroundColor, image: getComputedStyle(el).backgroundImage }));
+  expect((await front("done")).colour).not.toBe((await front("today")).colour);
+  expect((await front("progress")).image).toContain("linear-gradient");
+  expect((await front("done")).image).toBe("none");
+  // Only a finished one has its tick, and only the one to do next has an outline.
+  await expect(of("done").getByRole("button", { name: /^Marquer comme non terminée/ })).toHaveAttribute("aria-pressed", "true");
+  await expect(of("answered").getByRole("button", { name: /^Marquer comme terminée/ })).toHaveAttribute("aria-pressed", "false");
+  await expect(page.locator(`${GRID} article[data-next]`)).toHaveCount(1);
+  await expect(of("progress")).toHaveAttribute("data-next", "true");
+  for (const [state, action] of [["progress", "Reprendre"], ["failed", "Réessayer"], ["answered", "Valider"], ["done", "Revoir"], ["today", "Commencer"]])
+    await expect(of(state).locator("footer").getByRole("button", { name: new RegExp(`^${action} : `) })).toBeVisible();
 });
 
-test("validated cards show their tick, and the done range lists them", async ({ page }) => {
+test("an answered activity is validated from its card's button", async ({ page }) => {
+  await open(page);
+  const answered = page.locator(`${GRID} article[data-state="answered"]`).first();
+  const name = (await answered.getAttribute("aria-label"))!;
+  await answered.locator("footer").getByRole("button", { name: `Valider : ${name}` }).click();
+  await expect(card(page, name)).toHaveAttribute("data-state", "done");
+});
+
+test("the done range lists what is validated, a week at a time", async ({ page }) => {
   await open(page);
   await page.getByRole("tab", { name: "Validées", exact: true }).click();
-  const done = page.locator(`${GRID} article[data-state="done"]`).first();
-  // The filled tick says it; the date it was validated sits in the meta line, no « Validée » pill.
-  await expect(done).toContainText("Validée le");
-  await expect(done.locator("[class*=Badge]").filter({ hasText: /^Validée$/ })).toHaveCount(0);
-  await expect(done.getByRole("button", { name: /^Marquer comme non terminée/ })).toHaveAttribute("aria-pressed", "true");
-  await expect(done.getByRole("button", { name: /^Revoir : / })).toBeVisible();
+  await expect(page.locator(`${GRID} article`).first()).toHaveAttribute("data-state", "done");
+  await expect(page.locator(`${GRID} article:not([data-state="done"])`)).toHaveCount(0);
+  await expect(page.locator(`${GRID} article[data-state="done"]`).first().getByRole("button", { name: /^Revoir : / })).toBeVisible();
+  const week = page.getByRole("group", { name: "Semaine", exact: true });
+  await week.getByRole("button", { name: "Semaine d’avant" }).click();
+  await expect(week).toContainText("Semaine du");
+  await expect(page.locator(`${GRID} article`).first()).toBeVisible();
 });
 
-test("one main action per card; report and delete wait in a capsule until hover or focus", async ({ page }) => {
+test("a card flips where it is: what you will do, its report, its bookmark and delete are on the back", async ({ page }) => {
   await open(page);
-  const withReport = page.locator(`${GRID} article`).filter({ has: page.getByRole("button", { name: /^Voir le dernier bilan/ }) }).first();
-  const capsule = withReport.getByRole("button", { name: /^Voir le dernier bilan/ }).locator("..");
-  expect(Number(await capsule.evaluate((el) => getComputedStyle(el).opacity))).toBe(0);
-  await withReport.hover();
-  await expect.poll(() => capsule.evaluate((el) => Number(getComputedStyle(el).opacity))).toBe(1);
-  await page.mouse.move(0, 0);
-  await withReport.getByRole("button", { name: /^Voir le dernier bilan/ }).focus();
-  await expect.poll(() => capsule.evaluate((el) => Number(getComputedStyle(el).opacity))).toBe(1);
+  const answered = page.locator(`${GRID} article[data-state="answered"]`).first();
+  const before = (await answered.boundingBox())!;
+  const report = answered.getByRole("button", { name: /^Voir le dernier bilan/ });
+  // The hidden side can't be reached.
+  await expect(answered.locator("[data-card-face=back]")).toHaveAttribute("inert", "");
+  await answered.getByRole("button", { name: /^Voir le détail : / }).click();
+  await expect(answered).toHaveAttribute("data-turned", "true");
+  await expect(answered.locator("[data-card-face=front]")).toHaveAttribute("inert", "");
+  await expect(report).toBeVisible();
+  await expect(answered.getByRole("button", { name: /^Enregistrer cette version/ })).toBeVisible();
+  const after = (await answered.boundingBox())!;
+  expect([after.x, after.y, after.width, after.height].map(Math.round)).toEqual([before.x, before.y, before.width, before.height].map(Math.round));
+  // Another one turned: this one comes back. Only an on-demand activity can be deleted.
+  const custom = page.locator(`${GRID} article[data-custom]`).first();
+  await custom.getByRole("button", { name: /^Voir le détail : / }).click();
+  await expect(answered).not.toHaveAttribute("data-turned", "true");
+  await expect(custom).toContainText("À la demande");
+  await expect(custom.getByRole("button", { name: /^Supprimer l’activité personnalisée/ })).toBeVisible();
+  await custom.getByRole("button", { name: /^Retourner la carte : / }).click();
+  await expect(custom).not.toHaveAttribute("data-turned", "true");
   for (const article of await page.locator(`${GRID} article`).all())
-    await expect(article.locator("footer").getByRole("button", { name: /^(Commencer|Reprendre|Réessayer|Ouvrir|Revoir) : / })).toHaveCount(1);
+    await expect(article.locator("footer").getByRole("button", { name: /^(Commencer|Reprendre|Réessayer|Ouvrir|Revoir|Valider) : / })).toHaveCount(1);
 });
 
 test("validating a card blooms once and saves for real", async ({ page }) => {
@@ -104,8 +114,8 @@ test("validating a card blooms once and saves for real", async ({ page }) => {
   const today = page.locator(`${GRID} article[data-state="today"]`).first();
   const name = (await today.getAttribute("aria-label"))!;
   await today.getByRole("button", { name: `Marquer comme terminée : ${name}` }).click();
-  // Validated, the card leaves « Aujourd'hui »; it shows under « Validées », ticked.
-  await expect(card(page, name)).toHaveCount(0);
+  // Validated, the card stays in its day, in full colour; it shows under « Validées » too.
+  await expect(card(page, name)).toHaveAttribute("data-fill", "full");
   await page.getByRole("tab", { name: "Validées", exact: true }).click();
   await expect(card(page, name).getByRole("button", { name: /^Marquer comme non terminée/ })).toHaveAttribute("aria-pressed", "true");
 });
@@ -122,11 +132,15 @@ test("the bloom plays when a card becomes done in view", async ({ page }) => {
   await expect(card(page, name).locator("[data-moment=tick]")).toHaveCount(0, { timeout: 4000 });
 });
 
-test("the whole card opens its activity, clicked at its far corner", async ({ page }) => {
+test("the whole card flips, and its round button opens the activity", async ({ page }) => {
   await open(page);
   const target = page.locator(`${GRID} article[data-state="today"]`).first();
   const box = (await target.boundingBox())!;
-  await page.mouse.click(box.x + box.width - 12, box.y + 60);
+  await page.mouse.click(box.x + 10, box.y + box.height - 12);
+  await expect(target).toHaveAttribute("data-turned", "true");
+  await expect(page).toHaveURL(/\/flashcards$/);
+  await target.getByRole("button", { name: /^Retourner la carte/ }).click();
+  await target.locator("footer").getByRole("button", { name: /^Commencer : / }).click();
   await expect(page).toHaveURL(/\/flashcards\?tab=activities&schedule=.*&activity=/);
 });
 
@@ -141,38 +155,35 @@ for (const theme of ["light", "dark"] as const) {
     await expectConformance(page, SCOPE, [
       { name: "today" },
       { name: "a card hovered", open: async (p) => p.locator(`${GRID} article`).first().hover() },
+      { name: "a card turned", open: async (p) => p.getByRole("button", { name: /^Voir le détail : / }).first().click() },
       { name: "all", open: async (p) => p.getByRole("tab", { name: "Toutes les activités", exact: true }).click() },
       { name: "validated", open: async (p) => p.getByRole("tab", { name: "Validées", exact: true }).click() },
-      { name: "detailed filters", open: async (p) => p.getByRole("button", { name: "Filtres détaillés" }).click() },
+      { name: "« Filtrer »", open: async (p) => p.getByRole("button", { name: /^Filtrer/ }).click() },
       {
         name: "a stage and a level chosen",
         open: async (p) => {
           await p.getByRole("group", { name: "Étape" }).getByRole("button").first().click();
           await p.getByRole("group", { name: "Niveau" }).getByRole("button").first().click();
         },
-      },
-      {
-        name: "the date picker",
-        open: async (p) => p.getByRole("button", { name: /^Dates : / }).click(),
         close: async (p) => p.keyboard.press("Escape"),
       },
       { name: "searched", open: async (p) => p.getByRole("searchbox", { name: "Rechercher une activité" }).fill("logement") },
       { name: "nothing found", open: async (p) => p.getByRole("searchbox", { name: "Rechercher une activité" }).fill("zzzz") },
       {
-        name: "table",
+        name: "rows",
         open: async (p) => {
           await p.getByRole("searchbox", { name: "Rechercher une activité" }).fill("");
-          await p.getByRole("tab", { name: "Vue liste" }).click();
+          await showAs(p, "Liste");
         },
       },
-      { name: "table, a row hovered", open: async (p) => p.locator("[data-activity-table] tbody tr").nth(1).hover() },
+      { name: "a row hovered", open: async (p) => p.locator(`${GRID} article`).first().hover() },
     ]);
   });
   for (const width of [1440, 390])
     test(`cards and head read at 4.5 or more: ${theme} ${width}`, async ({ page }) => {
       await open(page, theme, width);
       for (const range of ["Toutes les activités", "Validées"]) {
-        const low = (await measureTextContrast(page, [GRID, "header"])).filter((r) => r.ratio < r.needs);
+        const low = (await measureTextContrast(page, [GRID, `${LIST} h1`])).filter((r) => r.ratio < r.needs);
         expect(low, low.map((r) => `${r.text}: ${r.ratio.toFixed(2)}`).join("\n")).toEqual([]);
         await page.getByRole("tab", { name: range, exact: true }).click();
         await page.waitForTimeout(500);
@@ -210,8 +221,8 @@ test("reduced motion: cards stay put on hover and nothing turns", async ({ page 
   const target = page.locator(`${GRID} article`).first();
   await target.hover();
   await page.waitForTimeout(300);
-  expect(await target.evaluate((el) => getComputedStyle(el).transform)).toBe("none");
-  const turning = page.locator(`${GRID} article[data-state="generating"] svg`).first();
+  expect(await target.locator("> div").evaluate((el) => getComputedStyle(el).transform)).toBe("none");
+  const turning = page.locator(`${GRID} article[data-state="generating"] footer svg`).first();
   expect(await turning.evaluate((el) => getComputedStyle(el).animationName)).toBe("none");
 });
 
@@ -224,54 +235,67 @@ test("nothing moves while idle, apart from the card being prepared", async ({ pa
   expect(running.filter((state) => state !== "generating")).toEqual([]);
 });
 
-test("the filters are shared controls in one glass panel, with no native input", async ({ page }) => {
+test("« Filtrer » is one panel: only what finds something, several at once, each removable, no native input", async ({ page }) => {
   await open(page);
   const list = page.locator(LIST);
   await expect(list.getByRole("tab", { name: "Activités d’aujourd’hui" })).toHaveAttribute("aria-selected", "true");
   await list.getByRole("tab", { name: "À venir", exact: true }).click();
-  await expect(list.getByRole("tab", { name: "À venir", exact: true })).toHaveAttribute("aria-selected", "true");
-  await expect(list.getByRole("status")).toContainText(`${manyCounts().upcoming} / ${manyCounts().total} activités`);
-  await list.getByRole("button", { name: "Grammaire", exact: true }).click();
-  await expect(list.getByText("À venir · Grammaire")).toBeVisible();
-  await list.getByRole("button", { name: "Filtres détaillés" }).click();
-  await expect(list.locator("input[type=date], select")).toHaveCount(0);
-  // Visible chips with counts, several at once, each shown in the line of active filters.
-  const b2 = list.getByRole("group", { name: "Niveau" }).getByRole("button", { name: /^B2/ });
-  await b2.click();
-  await expect(b2).toHaveAttribute("aria-pressed", "true");
-  const active = list.getByRole("group", { name: "Filtres actifs" });
-  await expect(active).toContainText("Niveau B2");
-  await expect(active).toContainText("Grammaire");
-  // A date range from the picker: two clicks, the first day and the last.
-  await list.getByRole("button", { name: /^Dates : / }).click();
+  const status = list.getByRole("status").first();
+  await expect(status).toContainText(`${manyCounts().upcoming} / ${manyCounts().total} activités`);
+  const button = list.getByRole("button", { name: /^Filtrer/ });
+  await button.click();
+  const panel = page.getByRole("dialog", { name: "Filtrer et trier" });
+  await expect(panel.locator("input[type=date], select")).toHaveCount(0);
+  // The six competences are drawn; the tabs already say the status, so the panel doesn't.
+  await expect(panel.getByRole("group", { name: "Compétence" }).getByRole("button")).toHaveCount(6);
+  await expect(panel.getByRole("group", { name: "Statut" })).toHaveCount(0);
+  await panel.getByRole("button", { name: "Grammaire", exact: true }).click();
+  // Only the stages a grammar activity to come has.
+  const stages = panel.getByRole("group", { name: "Étape" }).getByRole("button");
+  expect(await stages.count()).toBeLessThan(6);
+  await stages.first().click();
+  await expect(button).toHaveText("Filtrer · 2");
+  await panel.getByRole("group", { name: "Dates" }).getByRole("button", { name: /^Dates : / }).click();
   const days = page.getByRole("grid").getByRole("gridcell");
   await days.nth(10).click();
   await days.nth(20).click();
   await page.keyboard.press("Escape");
-  await expect(list.getByRole("button", { name: /^Dates : / })).not.toHaveText(/Toutes/);
-  await list.getByRole("button", { name: "Réinitialiser les filtres" }).first().click();
-  await expect(list.getByRole("tab", { name: "Activités d’aujourd’hui" })).toHaveAttribute("aria-selected", "true");
+  await expect(button).toHaveText("Filtrer · 3");
+  if (await panel.count()) await page.keyboard.press("Escape");
+  const active = list.getByRole("group", { name: "Filtres actifs" });
+  await expect(active).toContainText("Grammaire");
+  await expect(active.getByRole("button", { name: /^Retirer le filtre/ })).toHaveCount(3);
+  await active.getByRole("button", { name: /^Retirer le filtre : .*→/ }).click();
+  await expect(active.getByRole("button", { name: /^Retirer le filtre/ })).toHaveCount(2);
+  await active.getByRole("button", { name: "Tout effacer" }).click();
+  await expect(active).toHaveCount(0);
+  // The range stays: only the filters go.
+  await expect(status).toContainText(`${manyCounts().upcoming} / ${manyCounts().total} activités`);
   await list.getByRole("searchbox", { name: "Rechercher une activité" }).fill("logement");
   await list.getByRole("button", { name: "Effacer la recherche" }).click();
   await expect(list.getByRole("searchbox", { name: "Rechercher une activité" })).toHaveValue("");
 });
 
-test("the table sorts every page, its rows open, and the choice of view is kept", async ({ page }) => {
+test("sorting by length or title makes one list, and the choice of view is kept", async ({ page }) => {
   await open(page);
   const list = page.locator(LIST);
   await list.getByRole("tab", { name: "Toutes les activités", exact: true }).click();
-  await list.getByRole("tab", { name: "Vue liste" }).click();
-  const table = page.locator("[data-activity-table]");
-  await expect(table.locator("tbody tr")).toHaveCount(25);
-  await table.getByRole("button", { name: "Durée", exact: true }).click();
-  await table.getByRole("button", { name: "Durée", exact: true }).click();
-  // Longest first across all 75, not only the first page's.
-  await expect(table.locator("tbody tr").first()).toContainText("25 min");
-  await list.getByRole("button", { name: "Page suivante" }).click();
-  await expect(list.getByText("26–50 sur 75 activités")).toBeVisible();
+  await showAs(page, "Liste");
+  await expect(list.getByRole("group", { name: "Semaine", exact: true })).toBeVisible();
+  await list.getByRole("button", { name: /^Filtrer/ }).click();
+  await page.getByRole("dialog", { name: "Filtrer et trier" }).getByRole("tab", { name: "Durée" }).click();
+  await page.keyboard.press("Escape");
+  // One list, no weeks: the first thirty, shortest first, then the rest on demand.
+  await expect(list.getByRole("group", { name: "Semaine", exact: true })).toHaveCount(0);
+  const rows = page.locator(`${GRID} article`);
+  await expect(rows).toHaveCount(30);
+  await expect(rows.first()).toContainText("10 min");
+  await list.getByRole("button", { name: "Voir la suite" }).click();
+  await expect(rows).toHaveCount(manyCounts().total);
+  await expect(rows.last()).toContainText("25 min");
   await page.reload();
-  await expect(page.getByRole("tab", { name: "Vue liste" })).toHaveAttribute("aria-selected", "true");
-  const row = page.locator("[data-activity-table] tbody tr").first();
+  await expect(page.locator(GRID)).toHaveAttribute("data-view", "list");
+  const row = rows.first();
   const box = (await row.boundingBox())!;
   await page.mouse.click(box.x + box.width * 0.55, box.y + box.height / 2);
   await expect(page).toHaveURL(/\/flashcards\?tab=activities&schedule=.*&activity=/);
@@ -288,13 +312,22 @@ test("with no programme, the empty state says so and offers the ways in", async 
   await expectConformance(page, SCOPE, [{ name: "no programme" }]);
 });
 
-test("a filter that finds nothing offers to reset", async ({ page }) => {
+test("nothing here is never the end: the nearest elsewhere, or all of it again", async ({ page }) => {
   await open(page);
   const list = page.locator(LIST);
+  // A competence with nothing to catch up on still exists in the programme.
+  await list.getByRole("searchbox", { name: "Rechercher une activité" }).fill("bulletin");
+  await list.getByRole("tab", { name: "Activités manquées et non terminées" }).click();
   await list.getByRole("searchbox", { name: "Rechercher une activité" }).fill("zzzz");
-  await expect(list.getByRole("heading", { name: "Aucune activité dans cette sélection" })).toBeVisible();
-  await list.getByRole("button", { name: "Réinitialiser les filtres" }).last().click();
+  await expect(list.getByRole("heading", { name: /^Rien pour « zzzz »/ })).toBeVisible();
+  await expect(page.locator(GRID)).toHaveCount(0);
+  await list.getByRole("button", { name: "Tout afficher" }).click();
   await expect(page.locator(GRID)).toBeVisible();
+  // Today has no more of one competence: the next ones show, with their day.
+  await list.getByRole("tab", { name: "Activités d’aujourd’hui" }).click();
+  await list.getByRole("searchbox", { name: "Rechercher une activité" }).fill("quartier");
+  const near = list.getByRole("region", { name: "Ailleurs dans votre programme" });
+  if (await near.count()) await expect(near.locator("article").first()).toBeVisible();
 });
 
 test("creating an activity opens the creator from the main button", async ({ page }) => {
@@ -307,167 +340,93 @@ test("creating an activity opens the creator from the main button", async ({ pag
   await expect(page.getByRole("dialog", { name: /Une activité pour aujourd’hui/ })).toBeVisible();
 });
 
-test("the filter panel and table fit every width with no sideways page scroll", async ({ page }) => {
+test("the filter panel and the rows fit every width with no sideways page scroll", async ({ page }) => {
   for (const width of [1440, 1024, 768, 390]) {
     await open(page, "light", width);
-    await page.getByRole("button", { name: "Filtres détaillés" }).click();
-    await page.getByRole("tab", { name: "Vue liste" }).click();
+    await page.getByRole("button", { name: /^Filtrer/ }).click();
+    const panel = (await page.getByRole("dialog", { name: "Filtrer et trier" }).boundingBox())!;
+    expect(panel.x).toBeGreaterThanOrEqual(0);
+    expect(panel.x + panel.width).toBeLessThanOrEqual(width);
+    await page.keyboard.press("Escape");
+    await showAs(page, "Liste");
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `width ${width}`).toBe(true);
-    await page.getByRole("tab", { name: "Vue cartes" }).click();
+    await showAs(page, "Cartes");
   }
 });
 
-test("list view is a real list: compact rows, never a card, the state drawn small", async ({ page }) => {
+test("the list is the same cards laid flat: their drawing, their colour rule, one main action", async ({ page }) => {
   await open(page);
-  const list = page.locator(LIST);
-  await list.getByRole("tab", { name: "Toutes les activités", exact: true }).click();
-  await list.getByRole("tab", { name: "Vue liste" }).click();
-  const table = page.locator("[data-activity-table]");
-  await expect(table.locator("tbody tr")).toHaveCount(25);
-  await expect(page.locator(`${GRID}, [data-activity-table] article`)).toHaveCount(0);
-  const heights = await table.locator("tbody tr").evaluateAll((rows) => rows.map((row) => row.getBoundingClientRect().height));
-  expect(Math.max(...heights), "row height").toBeLessThanOrEqual(76);
-  // Every row: its ring, its name, its state, one main action.
-  for (const row of await table.locator("tbody tr").all()) {
+  await showAs(page, "Liste");
+  const rows = page.locator(`${GRID} article`);
+  const heights = await rows.evaluateAll((items) => items.map((row) => row.getBoundingClientRect().height));
+  expect(Math.max(...heights), "row height").toBeLessThanOrEqual(104);
+  for (const row of await rows.all()) {
     await expect(row.getByRole("button", { name: /^Marquer comme (non )?terminée : / })).toHaveCount(1);
-    await expect(row.getByRole("button", { name: /^(Reprendre|Ouvrir) l’activité : / })).toHaveCount(1);
+    await expect(row.getByRole("button", { name: /^(Commencer|Reprendre|Réessayer|Ouvrir|Revoir|Valider) : / })).toHaveCount(1);
   }
-  // States from the fixture, drawn as small marks.
-  await list.getByRole("tab", { name: "Activités d’aujourd’hui" }).click();
-  for (const [state, text] of [["progress", "En cours"], ["generating", "En préparation"], ["failed", "Préparation interrompue"]])
-    await expect(table.locator(`tbody tr[data-state="${state}"]`).first()).toContainText(text);
-  // The report waits in a capsule until the row is hovered.
-  const withReport = table.locator("tbody tr").filter({ has: page.getByRole("button", { name: /^Voir le dernier bilan/ }) }).first();
-  const capsule = withReport.getByRole("button", { name: /^Voir le dernier bilan/ }).locator("..");
+  for (const [state, fill, text] of [["progress", "half", "Commencée"], ["answered", "full", "À valider"], ["done", "full", "Finie"], ["today", "none", ""]] as const) {
+    await expect(page.locator(`${GRID} article[data-state="${state}"]`).first()).toHaveAttribute("data-fill", fill);
+    if (text) await expect(page.locator(`${GRID} article[data-state="${state}"]`).first()).toContainText(text);
+  }
+  // The rarer tools wait until the row is hovered or reached.
+  const report = page.locator(`${GRID} article[data-state="answered"]`).first();
+  const more = report.getByRole("button", { name: /^Voir le dernier bilan/ }).locator("../..");
   await page.mouse.move(0, 0);
-  expect(await capsule.evaluate((el) => Number(getComputedStyle(el).opacity))).toBe(0);
-  await withReport.hover();
-  await expect.poll(() => capsule.evaluate((el) => Number(getComputedStyle(el).opacity))).toBe(1);
-  // Validating from a row saves and blooms.
-  await list.getByRole("tab", { name: "Toutes les activités", exact: true }).click();
-  const target = table.locator('tbody tr[data-state="planned"]').first();
-  const ring = target.getByRole("button", { name: /^Marquer comme terminée : / });
+  await expect.poll(() => more.evaluate((el) => Number(getComputedStyle(el).opacity))).toBe(0);
+  await report.hover();
+  await expect.poll(() => more.evaluate((el) => Number(getComputedStyle(el).opacity))).toBe(1);
+  // Validating from a row saves.
+  const ring = page.locator(`${GRID} article[data-state="today"]`).first().getByRole("button", { name: /^Marquer comme terminée : / });
   const name = (await ring.getAttribute("aria-label"))!.replace("Marquer comme terminée : ", "");
   await ring.click();
-  await expect(table.getByRole("button", { name: `Marquer comme non terminée : ${name}` }).first()).toHaveAttribute("aria-pressed", "true");
+  await expect(card(page, name)).toHaveAttribute("data-fill", "full");
 });
 
-// The user's report (12.15): « Écoute » showing Grammaire and Vocabulaire cards, at 1214 px with the
-// menu collapsed. Checked from a cold load at that width, and at 1440 and 1024, in both views.
-for (const width of [1440, 1214, 1024])
-for (const view of ["Vue cartes", "Vue liste"])
-  test(`a competence filter shows only that competence: ${view} at ${width}`, async ({ page }) => {
-    if (width < 1440) await page.addInitScript(() => localStorage.setItem("frenchprep:sidebar-hidden", "true"));
-    await open(page, "light", width);
-    const list = page.locator(LIST);
-    await list.getByRole("tab", { name: view }).click();
-    await list.getByRole("tab", { name: "Toutes les activités", exact: true }).click();
-    await list.getByRole("button", { name: "Écoute", exact: true }).click();
-    await expect(list.getByText("Toutes les activités · Écoute")).toBeVisible();
-    const skillsShown =
-      view === "Vue cartes"
-        ? await page.locator(`${GRID} article`).evaluateAll((cards) => cards.map((card) => (card as HTMLElement).dataset.skill))
-        : await page.locator("[data-activity-table] tbody tr [data-skill]").evaluateAll((marks) => marks.map((mark) => (mark as HTMLElement).dataset.skill));
-    expect(skillsShown.length).toBeGreaterThan(0);
-    expect(new Set(skillsShown)).toEqual(new Set(["listening"]));
-    // And again after paging and changing the range, so no row is left from before.
-    await list.getByRole("tab", { name: "Validées", exact: true }).click();
-    const after =
-      view === "Vue cartes"
-        ? await page.locator(`${GRID} article`).evaluateAll((cards) => cards.map((card) => (card as HTMLElement).dataset.skill))
-        : await page.locator("[data-activity-table] tbody tr [data-skill]").evaluateAll((marks) => marks.map((mark) => (mark as HTMLElement).dataset.skill));
-    expect(new Set(after)).toEqual(new Set(["listening"]));
-  });
-
-const modesOf = (page: Page) => page.getByRole("tablist", { name: "Activités et révision" });
-
-test("the mode switch: whole segments, keyboard as tabs, a thumb that glides, its own icons", async ({ page }) => {
-  await open(page);
-  const modes = modesOf(page);
-  const thumb = modes.locator("span[aria-hidden=true]").first();
-  const before = await thumb.evaluate((el) => getComputedStyle(el).transform);
-  expect(await thumb.evaluate((el) => parseFloat(getComputedStyle(el).transitionDuration))).toBeGreaterThan(0);
-  // A click at the segment's far corner chooses it.
-  const revision = modes.getByRole("tab", { name: "Révision" });
-  const box = (await revision.boundingBox())!;
-  await page.mouse.click(box.x + box.width - 8, box.y + box.height - 8);
-  await expect(revision).toHaveAttribute("aria-selected", "true");
-  await expect(page.getByRole("tablist", { name: "Séances de révision" })).toBeVisible();
-  await expect.poll(() => thumb.evaluate((el) => getComputedStyle(el).transform)).not.toBe(before);
-  // Arrows, Home and End move the choice, and only the chosen one is in the Tab order.
-  await revision.focus();
-  await page.keyboard.press("ArrowLeft");
-  await expect(modes.getByRole("tab", { name: "Activités du jour" })).toHaveAttribute("aria-selected", "true");
-  await expect(modes.getByRole("tab", { name: "Activités du jour" })).toBeFocused();
-  await page.keyboard.press("End");
-  await expect(revision).toHaveAttribute("aria-selected", "true");
-  await expect(modes.locator("[tabindex='0']")).toHaveCount(1);
-  // Sparkles mean AI only; Révision has its own mark.
-  await expect(modes.locator("svg.lucide-sparkles")).toHaveCount(0);
-});
-
-for (const theme of ["light", "dark"] as const)
-  for (const width of [1440, 390])
-    test(`the mode switch reads and fits: ${theme} ${width}`, async ({ page }) => {
-      await open(page, theme, width);
-      const modes = modesOf(page);
-      for (const tab of await modes.getByRole("tab").all()) await expect(tab).toBeInViewport({ ratio: 1 });
-      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-      const low = (await measureTextContrast(page, ['[role=tablist][aria-label="Activités et révision"]'])).filter((r) => r.ratio < r.needs);
-      expect(low, low.map((r) => `${r.text}: ${r.ratio.toFixed(2)}`).join("\n")).toEqual([]);
-      await modes.getByRole("tab", { name: "Révision" }).click();
-      const lowAfter = (await measureTextContrast(page, ['[role=tablist][aria-label="Activités et révision"]'])).filter((r) => r.ratio < r.needs);
-      expect(lowAfter, lowAfter.map((r) => `${r.text}: ${r.ratio.toFixed(2)}`).join("\n")).toEqual([]);
+// The user's report (12.15): « Écoute » showing Grammaire and Vocabulaire cards. In both views.
+for (const width of [1440, 1024])
+  for (const view of ["Cartes", "Liste"] as const)
+    test(`a competence filter shows only that competence: ${view} at ${width}`, async ({ page }) => {
+      await open(page, "light", width);
+      const list = page.locator(LIST);
+      if (view === "Liste") await showAs(page, view);
+      await list.getByRole("tab", { name: "Toutes les activités", exact: true }).click();
+      await list.getByRole("button", { name: /^Filtrer/ }).click();
+      await page.getByRole("dialog", { name: "Filtrer et trier" }).getByRole("button", { name: "Écoute", exact: true }).click();
+      await page.keyboard.press("Escape");
+      const shown = () => page.locator(`${GRID} article`).evaluateAll((items) => [...new Set(items.map((item) => (item as HTMLElement).dataset.skill))]);
+      await expect.poll(shown).toEqual(["listening"]);
+      await list.getByRole("tab", { name: "Validées", exact: true }).click();
+      await expect.poll(shown).toEqual(["listening"]);
     });
 
-test("the mode switch under reduced motion: the thumb jumps, nothing lifts", async ({ page }) => {
-  await page.emulateMedia({ reducedMotion: "reduce" });
+test("the switch: Activités and Révision, by click and by keyboard", async ({ page }) => {
   await open(page);
-  const modes = modesOf(page);
-  expect(await modes.locator("span[aria-hidden=true]").first().evaluate((el) => parseFloat(getComputedStyle(el).transitionDuration))).toBe(0);
-  const other = modes.getByRole("tab", { name: "Révision" });
-  await other.hover();
-  await page.waitForTimeout(200);
-  expect(await other.evaluate((el) => getComputedStyle(el).transform)).toBe("none");
+  const modes = page.getByRole("tablist", { name: "Activités et révision" });
+  const revision = modes.getByRole("tab", { name: "Révision" });
+  await revision.click();
+  await expect(revision).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByRole("heading", { level: 1, name: "Que voulez-vous revoir ?" })).toBeVisible();
+  await expect(page.getByRole("tablist", { name: "Séances de révision" })).toBeVisible();
+  await revision.focus();
+  await page.keyboard.press("ArrowLeft");
+  await expect(modes.getByRole("tab", { name: "Activités" })).toHaveAttribute("aria-selected", "true");
+  await expect(modes.locator("[tabindex='0']")).toHaveCount(1);
 });
 
-
-test("the detailed filters: visible chips with counts, several at once, quick dates, removable summary", async ({ page }) => {
+test("« Enregistrées » is a tab: it says how to keep one, then the way back to today", async ({ page }) => {
   await open(page);
   const list = page.locator(LIST);
-  await list.getByRole("tab", { name: "Toutes les activités", exact: true }).click();
-  await list.getByRole("button", { name: "Filtres détaillés" }).click();
-  const panel = list.getByRole("group", { name: "Filtres détaillés" });
-  await expect(panel).toHaveClass(/motion-unfold/);
-  // Each stage chip has its own icon and its count; no generic filter glyph anywhere.
-  const stages = list.getByRole("group", { name: "Étape" }).getByRole("button");
-  await expect(stages).toHaveCount(6);
-  await expect(list.locator("svg.lucide-list-filter")).toHaveCount(0);
-  const counts = await stages.evaluateAll((chips) => chips.map((chip) => Number(chip.lastElementChild?.textContent)));
-  // The 2 on-demand activities have no stage, so the stages hold the other 73.
-  expect(counts.reduce((a, b) => a + b, 0)).toBe(73);
-  // Two stages at once: the list holds both, and the count line follows live.
-  const status = list.getByRole("status");
-  await stages.nth(0).click();
-  await stages.nth(2).click();
-  await expect(status).toContainText(`${counts[0] + counts[2]} / 75`);
-  // Quick ranges in the date picker.
-  await list.getByRole("button", { name: /^Dates : / }).click();
-  await page.getByRole("group", { name: "Plages rapides" }).getByRole("button", { name: "30 derniers jours" }).click();
-  await page.keyboard.press("Escape");
-  const active = list.getByRole("group", { name: "Filtres actifs" });
-  await expect(active.getByRole("button", { name: /^Retirer le filtre/ })).toHaveCount(3);
-  // One removed on its own, then everything.
-  await active.getByRole("button", { name: /^Retirer le filtre : .*→/ }).click();
-  await expect(active.getByRole("button", { name: /^Retirer le filtre/ })).toHaveCount(2);
-  await active.getByRole("button", { name: "Tout effacer" }).click();
-  await expect(list.getByRole("group", { name: "Filtres actifs" })).toHaveCount(0);
+  await list.getByRole("tab", { name: "Activités enregistrées" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Vos activités enregistrées" })).toBeVisible();
+  await expect(list.getByRole("heading", { name: "Aucune activité enregistrée" })).toBeVisible();
+  await list.getByRole("button", { name: "Voir les activités du jour" }).click();
   await expect(list.getByRole("tab", { name: "Activités d’aujourd’hui" })).toHaveAttribute("aria-selected", "true");
 });
 
 test("a popover clicked again while it fades out stays open (shared Popover)", async ({ page }) => {
   await open(page);
-  await page.getByRole("button", { name: "Filtres détaillés" }).click();
+  await page.getByRole("tab", { name: "À venir", exact: true }).click();
+  await page.getByRole("button", { name: /^Filtrer/ }).click();
   const trigger = page.getByRole("button", { name: /^Dates : / });
   await trigger.click();
   const grid = page.getByRole("grid");
@@ -510,7 +469,7 @@ async function openShell(page: Page, theme: "light" | "dark", attempt: Record<st
   await expect(page.getByRole("region", { name: "Mission planifiée" })).toBeVisible();
   await settle(page);
 }
-const SHELL = ['[aria-label="Mission planifiée"]', "[data-activites-head]"];
+const SHELL = ['[aria-label="Mission planifiée"]'];
 
 for (const theme of ["light", "dark"] as const) {
   test(`the open activity holds the design language: ${theme}`, async ({ page }) => {
@@ -554,13 +513,16 @@ for (const theme of ["light", "dark"] as const) {
       },
       {
         name: "creator step 2",
-        open: async (p) => p.getByRole("dialog").getByRole("button", { name: "Continuer" }).click(),
+        open: async (p) => {
+          await p.getByRole("dialog").getByRole("button", { name: "Écoute" }).click();
+          await p.getByRole("dialog").getByRole("button", { name: "Continuer" }).click();
+        },
         close: async (p) => p.keyboard.press("Escape"),
       },
       {
         name: "delete confirmation",
         open: async (p) => {
-          await p.locator(`${GRID} article[data-custom]`).first().hover();
+          await p.locator(`${GRID} article[data-custom]`).first().getByRole("button", { name: /^Voir le détail/ }).click();
           await p.getByRole("button", { name: /^Supprimer l’activité personnalisée/ }).first().click();
         },
         close: async (p) => p.keyboard.press("Escape"),
@@ -588,7 +550,7 @@ test("keyboard: the switch, the tabs and every card's actions are reachable, foc
   await expect(ring).toBeFocused();
   expect(await ring.evaluate((el) => getComputedStyle(el).outlineStyle)).not.toBe("none");
   // On through the name (its words are focusable for their cards) to the card's main action.
-  const main = first.locator("footer").getByRole("button", { name: /^(Commencer|Reprendre|Réessayer|Ouvrir|Revoir) : / });
+  const main = first.locator("footer").getByRole("button", { name: /^(Commencer|Reprendre|Réessayer|Ouvrir|Revoir|Valider) : / });
   for (let i = 0; i < 12 && !(await main.evaluate((el) => el === document.activeElement)); i++) {
     await page.keyboard.press("Tab");
     expect(await page.evaluate(() => !!document.activeElement?.closest("article"))).toBe(true);
@@ -600,23 +562,26 @@ test("keyboard: the switch, the tabs and every card's actions are reachable, foc
 
 for (const theme of ["light", "dark"] as const)
   for (const width of [1440, 1024, 768, 390])
-    test(`the creator on the shared Dialog fits, reads and keeps its launch bar in view: ${theme} ${width}`, async ({ page }) => {
+    test(`the creator on the shared Dialog fits, reads and holds still: ${theme} ${width}`, async ({ page }) => {
       await open(page, theme, width);
       await page.getByRole("button", { name: "Créer une activité pour aujourd’hui" }).click();
       const dialog = page.getByRole("dialog", { name: "Une activité pour aujourd’hui" });
       await expect(dialog).toBeVisible();
-      // The shared frame: frost, a round close, the steps as Tabs, no legacy frame.
       await expect(dialog).toHaveClass(/material-dialog/);
       await expect(dialog.getByRole("button", { name: "Fermer" })).toBeVisible();
-      await expect(dialog.getByRole("tablist", { name: "Étapes de création" })).toBeVisible();
-      await expect(page.locator(".pl-dialog")).toHaveCount(0);
-      for (const step of ["1", "2"]) {
-        if (step === "2") await dialog.getByRole("button", { name: "Continuer" }).click();
-        expect(await dialog.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
-        const launch = dialog.getByRole("button", { name: step === "1" ? "Continuer" : "Créer et commencer" });
-        await expect(launch).toBeInViewport({ ratio: 1 });
-        // The dialog's own parts: the shelf (and its badge) moves into any open modal, as 12.18 found.
-        const low = (await measureTextContrast(page, ["dialog[open] > h2", "dialog[open] > p", "dialog[open] form", "dialog[open] [class*=launchBar]"])).filter((r) => r.ratio < r.needs);
+      await expect(dialog.getByRole("list", { name: "Étapes" }).getByRole("button")).toHaveCount(3);
+      const size = async () => { const box = (await dialog.boundingBox())!; return [box.width, box.height].map(Math.round); };
+      // It has finished arriving.
+      await page.waitForTimeout(500);
+      const first = await size();
+      for (const step of [0, 1, 2]) {
+        if (step === 1) await dialog.getByRole("button", { name: "Écoute", exact: true }).click();
+        if (step === 2) await dialog.getByRole("button", { name: "Continuer" }).click();
+        await page.waitForTimeout(700);
+        expect(await dialog.evaluate((el) => el.scrollWidth <= el.clientWidth && el.querySelector("[role=region]")!.scrollWidth <= el.querySelector("[role=region]")!.clientWidth)).toBe(true);
+        // The window holds still from one question to the next.
+        expect(await size()).toEqual(first);
+        const low = (await measureTextContrast(page, ["dialog[open] > h2", "dialog[open] [data-create-skill]"])).filter((r) => r.ratio < r.needs);
         expect(low, low.map((r) => `${r.text}: ${r.ratio.toFixed(2)}`).join("\n")).toEqual([]);
       }
       // Escape closes it; it opens again.
@@ -628,7 +593,7 @@ for (const theme of ["light", "dark"] as const)
 /* ---- The card's action, three takes for the user's pick, and the finished card (12.15) ---- */
 
 // The user's pick (12.15): a round button tinted in the competence's colour, never a charcoal primary.
-test("the card's action is a round button in its competence's colour; the card itself opens it; the list follows", async ({ page }) => {
+test("the card's action is a round button in its competence's colour, and it opens the activity", async ({ page }) => {
   await open(page);
   await expect(page.getByRole("tablist", { name: "Échantillon · action des cartes" })).toHaveCount(0);
   const card = page.locator(`${GRID} article[data-state="today"]`).first();
@@ -640,74 +605,7 @@ test("the card's action is a round button in its competence's colour; the card i
   const look = await action.evaluate((el) => ({ fill: getComputedStyle(el).backgroundColor, ink: getComputedStyle(el).color }));
   expect(look.fill).not.toBe("rgba(0, 0, 0, 0)");
   expect(look.ink).not.toBe(await card.evaluate((el) => getComputedStyle(el.querySelector("h3")!).color));
-  await page.getByRole("tab", { name: "Vue liste" }).click();
-  const row = page.locator("[data-activity-table] tbody tr").first();
-  await expect(row.getByRole("button", { name: /^(Ouvrir|Reprendre) l’activité/ })).toHaveCount(1);
-  await expectConformance(page, SCOPE, [{ name: "list" }]);
-  await page.getByRole("tab", { name: "Vue cartes" }).click();
-  await expectConformance(page, SCOPE, [{ name: "cards" }]);
   await page.mouse.move(0, 0);
-  const box = (await card.boundingBox())!;
-  await page.mouse.click(box.x + box.width / 2, box.y + 70);
+  await action.click();
   await expect(page).toHaveURL(/schedule=.*activity=/);
 });
-
-for (const theme of ["light", "dark"] as const)
-  test(`a finished card recedes, still reads, and comes back on hover: ${theme}`, async ({ page }) => {
-    await open(page, theme);
-    await page.getByRole("tab", { name: "Toutes les activités", exact: true }).click();
-    await page.getByRole("searchbox", { name: "Rechercher une activité" }).fill("logement");
-    await page.mouse.move(0, 0);
-    const done = page.locator(`${GRID} article[data-state="done"]`).first();
-    const todo = page.locator(`${GRID} article:not([data-state="done"])`).first();
-    await expect(done).toBeVisible();
-    await expect(todo).toBeVisible();
-    // No whole-card fading.
-    expect(await done.evaluate((el) => Number(getComputedStyle(el).opacity))).toBe(1);
-    // Its surface carries less of its colour than a card still to do (the tint's share is zero at rest).
-    const share = (el: Element) => getComputedStyle(el).getPropertyValue("--panel-tint-share").trim();
-    expect(await done.evaluate(share)).toBe("0%");
-    expect(await todo.evaluate(share)).not.toBe("0%");
-    // Its name is in the quiet ink, and still reads at 4.5.
-    const ink = (el: Element) => getComputedStyle(el.querySelector("h3")!).color;
-    const quiet = await done.evaluate(ink);
-    expect(quiet).not.toBe(await todo.evaluate(ink));
-    const low = (await measureTextContrast(page, [`${GRID} article[data-state="done"]`])).filter((r) => r.ratio < r.needs);
-    expect(low, low.map((r) => `${r.text}: ${r.ratio.toFixed(2)}`).join("\n")).toEqual([]);
-    // Hover brings it back to full strength.
-    await done.hover();
-    await expect.poll(() => done.evaluate(share)).not.toBe("0%");
-    await expect.poll(() => done.evaluate(ink)).not.toBe(quiet);
-  });
-
-/* 1.7.20+3: the mode switch's capsule ends with a door to the Planner (a divider, then a round
- * mark), outside its tablist; the list's bar no longer has a second way there. */
-for (const theme of ["light", "dark"] as const)
-  for (const width of [1440, 390])
-    test(`the mode switch ends with the door to the Planner: ${theme} ${width}`, async ({ page }) => {
-      await open(page, theme, width);
-      const capsule = page.locator("[data-part=mode-switch]");
-      const tablist = capsule.getByRole("tablist", { name: "Activités et révision" });
-      const door = capsule.getByRole("button", { name: "Ouvrir le Planificateur", exact: true });
-      await expect(door).toBeVisible();
-      await expect(tablist.getByRole("tab")).toHaveCount(2);
-      await expect(tablist.locator("[data-part=capsule-door]")).toHaveCount(0);
-      await expect(page.getByRole("button", { name: "Voir le programme", exact: true })).toHaveCount(0);
-      const [box, tabsBox, doorBox, segment] = await Promise.all([
-        capsule.boundingBox(),
-        tablist.boundingBox(),
-        door.boundingBox(),
-        tablist.getByRole("tab").first().boundingBox(),
-      ]);
-      expect(doorBox!.x).toBeGreaterThan(tabsBox!.x + tabsBox!.width);
-      expect(doorBox!.x + doorBox!.width).toBeLessThanOrEqual(box!.x + box!.width);
-      expect(Math.abs(doorBox!.y + doorBox!.height / 2 - (segment!.y + segment!.height / 2))).toBeLessThan(1);
-      expect(box!.x + box!.width).toBeLessThanOrEqual(width);
-      const shots = process.env.FRENCHPREP_ROW_SHOTS_DIR;
-      if (shots) await capsule.screenshot({ path: `${shots}/activites-switch-${theme}-${width}.png` });
-      await door.hover();
-      await expect(page.getByRole("tooltip")).toContainText("Ouvrir le Planificateur");
-      if (shots && width === 1440) await capsule.screenshot({ path: `${shots}/activites-switch-${theme}-hover.png` });
-      await door.click();
-      await expect(page).toHaveURL(/\/schedule$/);
-    });

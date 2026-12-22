@@ -379,7 +379,7 @@ export default function AtelierPlayer({ attempt, onFinished, onNew, reference }:
   );
 
   return (
-    <Surface as="section" material="panel" padding="none" className={s.panel} ref={root} aria-label={exercise.title} data-atelier={exercise.game}>
+    <Surface as="section" material="panel" padding="none" className={s.panel} ref={root} aria-label={exercise.title} data-atelier={exercise.game} data-working={finished ? undefined : ""}>
       <RoundPath
         tone={words ? "vocabulary" : "grammar"}
         stops={[
@@ -649,7 +649,7 @@ function Correction({ exercise, progress, board, gameLabel, left, onAgain, onDon
           <p className={s.scoreLine}>
             <b>{good}</b> sur {scored.length}
           </p>
-          <p className={t.body}><French text={wrong.length ? `${wrong.length === 1 ? "Une réponse est" : `${wrong.length} réponses sont`} à revoir. Les points faibles reviendront dans La Revanche, avec de nouvelles phrases.` : "Tout est juste. Ces points reviendront plus tard, pour vérifier qu’ils tiennent."} /></p>
+          <p className={t.body}><French text={wrong.length ? `${wrong.length === 1 ? "Une réponse est" : `${wrong.length} réponses sont`} à revoir. Vous les retrouverez dans « Mes erreurs », à partir de demain.` : "Tout est juste. Ces points reviendront plus tard, pour vérifier qu’ils tiennent."} /></p>
           <span className={t.meta}><French text="Le tour de découverte ne compte pas dans le score." /></span>
           <div className={s.map}>
             {ATELIER_ROUNDS.map((round) => (
@@ -963,21 +963,21 @@ function Bilan({ attempt, onNew, onReview }: { attempt: Attempt; onNew?: () => v
             <p className={s.introLine}>
               <French
                 text={weak
-                ? `${weak === 1 ? "Un point est à retravailler" : `${weak} points sont à retravailler`}. ${weak === 1 ? "Il vous attend" : "Ils vous attendent"} dans La Revanche à partir de demain, avec de nouvelles phrases.`
+                ? `${weak === 1 ? "Un point est à retravailler" : `${weak} points sont à retravailler`}. ${weak === 1 ? "Il vous attend" : "Ils vous attendent"} dans « Mes erreurs » à partir de demain.`
                 : "Tout est acquis pour aujourd’hui. Ces points reviendront plus tard, pour vérifier qu’ils tiennent."}
               />
             </p>
             {spare >= 10 && (
               <p className={t.meta}>
-                <French text={`Votre programme réservait ${formatMinutes(attempt.activity.minutes)} : ${weak ? "un autre jeu sur les points manqués" : "La Revanche"} peut occuper le temps qui reste.`} />
+                <French text={`Votre programme réservait ${formatMinutes(attempt.activity.minutes)} : ${weak ? "un autre jeu sur les points manqués" : "« Mes erreurs »"} peut occuper le temps qui reste.`} />
               </p>
             )}
             <div className={s.actions}>
               <ControlButton variant="primary" size="row" icon={<BackIcon size={iconSize.md} aria-hidden="true" />} onClick={() => onReview("review")}>
                 Revoir le paquet
               </ControlButton>
-              <ControlLink size="row" href="/revanche" icon={<TrainTaskIcon size={iconSize.md} aria-hidden="true" />}>
-                Voir La Revanche
+              <ControlLink size="row" href="/mes-erreurs" icon={<TrainTaskIcon size={iconSize.md} aria-hidden="true" />}>
+                Voir mes erreurs
               </ControlLink>
               {onNew && (
                 <ControlButton size="row" icon={<AiIcon size={iconSize.md} aria-hidden="true" />} onClick={onNew}>

@@ -42,6 +42,7 @@ export default function Dialog({
   open,
   onClose,
   title,
+  label,
   description,
   icon,
   actions,
@@ -60,6 +61,8 @@ export default function Dialog({
   /** Escape, a click outside or the close button. Set `open` to false in response. */
   onClose: () => void;
   title: ReactNode;
+  /** For content that draws its own heading: the window's name, and `title` isn't shown. */
+  label?: string;
   description?: ReactNode;
   icon?: ReactNode;
   actions?: ReactNode;
@@ -122,6 +125,11 @@ export default function Dialog({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mounted]);
 
+  // The browser may close a <dialog> on Escape whatever « cancel » answers. While it should be open, it opens again.
+  const wanted = useRef(open);
+  useEffect(() => {
+    wanted.current = open;
+  }, [open]);
   const request = useCallback(() => {
     if (dismissible) onClose();
   }, [dismissible, onClose]);
@@ -160,13 +168,17 @@ export default function Dialog({
       ref={element}
       role={role}
       aria-modal="true"
-      aria-labelledby={titleId}
+      aria-label={label}
+      aria-labelledby={label ? undefined : titleId}
       aria-describedby={description ? descriptionId : undefined}
       data-closing={closing || undefined}
       className={`material-dialog ${closing ? "motion-exit" : "motion-enter"} ${s.dialog} ${s[size]} ${scrollBody ? s.scrolling : ""} ${className}`}
       onCancel={(event) => {
         event.preventDefault();
         request();
+      }}
+      onClose={(event) => {
+        if (event.target === event.currentTarget && wanted.current && event.currentTarget.isConnected && !event.currentTarget.open) event.currentTarget.showModal();
       }}
       onClick={(event) => {
         if (event.target !== event.currentTarget) return;
@@ -191,7 +203,7 @@ export default function Dialog({
       ) : (
         <>
           {icon && <div className={s.icon} data-part="dialog-icon">{icon}</div>}
-          {heading}
+          {!label && heading}
         </>
       )}
       {children &&

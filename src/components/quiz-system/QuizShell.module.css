@@ -206,3 +206,92 @@
 .deck .meterFill {
   background: var(--screen-tint);
 }
+
+/* Part of a card its screen draws: the screen gives the room, the path says where you are. */
+.inCard {
+  align-content: start;
+  /* The ring on the first and last number needs its room; the card around it has the space. */
+  overflow-x: visible;
+}
+.head[data-path] {
+  flex-wrap: nowrap;
+  gap: var(--space-5);
+}
+.path {
+  --stop: calc(var(--space-6) + var(--space-1));
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+.path ol {
+  position: relative;
+  display: flex;
+  justify-content: space-between;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.path ol::before {
+  content: "";
+  position: absolute;
+  top: calc(50% - 1px);
+  width: 100%;
+  height: 2px;
+  background: var(--surface-strong);
+}
+.pathRing {
+  position: absolute;
+  z-index: 1;
+  top: -6px;
+  left: calc((100% - var(--stop)) * var(--open) / max(1, var(--steps) - 1) - 6px);
+  width: calc(var(--stop) + 12px);
+  aspect-ratio: 1;
+  border: 2px solid var(--screen-tint);
+  border-radius: var(--r-circle);
+  pointer-events: none;
+  transition: left var(--motion-emphasis) var(--motion-ease-glide);
+}
+.stop {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: var(--stop);
+  aspect-ratio: 1;
+  border-radius: var(--r-circle);
+  background: var(--surface-soft);
+  box-shadow: 0 0 0 5px var(--surface-card);
+  font-size: var(--type-sm);
+  font-weight: 650;
+  color: var(--ink-muted);
+}
+.stop svg {
+  width: var(--space-4);
+  height: var(--space-4);
+}
+.stop[data-done] {
+  background: color-mix(in srgb, var(--screen-tint) 14%, var(--surface-card));
+  color: var(--screen-tint);
+}
+.stop[data-current] {
+  color: var(--ink);
+}
+.stop[data-verdict="correct"] {
+  background: var(--state-correct-soft);
+  color: var(--state-correct-ink);
+}
+.stop[data-verdict="partial"] {
+  background: var(--state-partial-soft);
+  color: var(--state-partial-ink);
+}
+.stop[data-verdict="incorrect"] {
+  background: var(--state-incorrect-soft);
+  color: var(--state-incorrect-ink);
+}
+@media (max-width: 640px) {
+  .path {
+    --stop: calc(var(--space-5) + var(--space-1));
+  }
+  .head[data-path] {
+    gap: var(--space-4);
+  }
+}

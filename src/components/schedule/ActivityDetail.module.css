@@ -1,109 +1,221 @@
 /* SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0 */
-/* An activity's popup (12.13, reworked 12.13c). Type from ui/Type.module.css; the competence's
- * colour comes in through [data-tint] (materials.css sets --panel-tint). Tokens only. */
-.detail {
-  display: grid;
-  gap: var(--space-5);
-  min-width: 0;
+/* An activity before you start it: its colour and the way in on one side, what you will do on the other. */
+.window.window {
+  width: min(60rem, calc(100vw - 32px));
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-xl);
+  background: var(--surface-card);
 }
-.head {
+.window.window > div {
+  margin: 0;
+}
+.sides {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  min-height: min(36rem, 100dvh - 48px);
+  max-height: calc(100dvh - 40px);
+}
+.sides :is(h2, h3, p, ul, ol) {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.what {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-6);
+  background: linear-gradient(170deg, color-mix(in srgb, var(--tone) 10%, var(--surface-card)), color-mix(in srgb, var(--tone) 24%, var(--surface-card)));
+}
+.what[data-done] {
+  background: linear-gradient(170deg, color-mix(in srgb, var(--tone) 24%, var(--surface-card)), color-mix(in srgb, var(--tone) 40%, var(--surface-card)));
+}
+.kind {
   display: flex;
   align-items: center;
   gap: var(--space-3);
-  padding: var(--space-3) var(--space-4);
-  border: 1px solid color-mix(in srgb, var(--panel-tint, var(--ink)) 18%, transparent);
-  border-radius: var(--r-lg);
-  background: color-mix(in srgb, var(--panel-tint, var(--ink)) var(--panel-tint-share), transparent);
 }
-.headText {
+.kind > span:last-child {
   display: grid;
-  gap: var(--space-1);
-  min-width: 0;
 }
-.skill {
-  color: var(--ink);
+.kind b {
+  font-size: var(--type-md);
+  font-weight: 650;
 }
-.marks {
+.kind small {
+  font-size: var(--type-sm);
+  color: color-mix(in srgb, var(--ink) 78%, var(--tone));
+}
+.what h2 {
+  font-size: var(--type-4xl);
+  font-weight: 700;
+  line-height: 1.12;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+}
+.about {
+  font-size: var(--type-base);
+  color: color-mix(in srgb, var(--ink) 78%, var(--tone));
+}
+.picture {
+  flex: 1;
+  display: grid;
+  place-items: center;
+  min-height: 8rem;
+}
+.picture svg {
+  width: 78%;
+}
+.doing {
+  --control-tint: var(--tone);
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-1);
-}
-.section {
-  display: grid;
-  gap: var(--space-3);
-  padding-top: var(--space-5);
-  border-top: 1px solid var(--line);
-}
-.mission {
-  display: grid;
+  align-items: center;
   gap: var(--space-2);
 }
+.mark {
+  position: relative;
+  display: inline-grid;
+}
+.how {
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  justify-content: safe center;
+  gap: var(--space-3);
+  padding: var(--space-7) var(--space-6) var(--space-6);
+}
+.how:focus-visible {
+  outline: 2px solid var(--tone);
+  outline-offset: -4px;
+}
+.stage {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--type-md);
+  font-weight: 600;
+  color: color-mix(in srgb, var(--tone) 82%, var(--ink));
+}
+.stage svg {
+  color: var(--tone);
+}
 .lead {
-  margin: 0;
-  font-size: var(--type-lg);
+  font-size: var(--type-xl);
+  font-weight: 550;
+  line-height: 1.45;
+  letter-spacing: -0.01em;
+  text-wrap: pretty;
+}
+.more {
+  font-size: var(--type-base);
   line-height: 1.5;
-  color: var(--ink);
+  color: var(--ink-muted);
 }
 .words {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2);
-  margin: 0;
-  padding: 0;
-  list-style: none;
 }
-/* The word chip, a soft step of the competence's colour so it reads on the frosted popup in both
-   themes (user, 10 Nov: the grammar point was "barely visible"); a hairline of the same colour. */
-.focus.focus {
-  border-color: color-mix(in srgb, var(--dot, var(--ink)) 30%, transparent);
-  background: color-mix(in srgb, var(--dot, var(--ink)) 12%, transparent);
-  color: var(--ink);
+.words li {
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--r-pill);
+  background: color-mix(in srgb, var(--tone) 12%, var(--surface-card));
+  font-size: var(--type-base);
+  font-weight: 550;
+  color: color-mix(in srgb, var(--tone) 80%, var(--ink));
 }
-:global(html[data-theme="dark"]) .focus.focus {
-  background: color-mix(in srgb, var(--dot, var(--ink)) 10%, transparent);
+/* The method is a way with stops, and what you will have made stands at its end. */
+.sides .way {
+  margin-top: var(--space-4);
 }
-.dot {
-  flex-shrink: 0;
-  width: var(--space-2);
-  height: var(--space-2);
-  border-radius: var(--r-circle);
-  background: var(--dot, var(--ink-muted));
-}
-.focus[data-skill="listening"] { --dot: var(--skill-listening); }
-.focus[data-skill="speaking"] { --dot: var(--skill-speaking); }
-.focus[data-skill="reading"] { --dot: var(--skill-reading); }
-.focus[data-skill="writing"] { --dot: var(--skill-writing); }
-.focus[data-skill="grammar"] { --dot: var(--skill-grammar); }
-.focus[data-skill="vocabulary"] { --dot: var(--skill-vocabulary); }
-.steps {
+.way li {
+  position: relative;
   display: grid;
-  gap: var(--space-3);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.step {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-columns: 2.25rem minmax(0, 1fr);
   align-items: start;
   gap: var(--space-3);
+  padding-bottom: var(--space-4);
+  font-size: var(--type-base);
+  line-height: 1.5;
 }
-.stepMark {
+.way li::before {
+  content: "";
+  position: absolute;
+  top: 0.75em;
+  bottom: -0.75em;
+  left: calc(1.125rem - 1px);
+  width: 2px;
+  background: color-mix(in srgb, var(--tone) 28%, var(--surface-card));
+}
+.way i {
+  position: relative;
+  justify-self: center;
+  width: 0.875rem;
+  aspect-ratio: 1;
+  margin-top: calc(0.75em - 0.4375rem);
+  border: 3px solid var(--tone);
+  border-radius: var(--r-circle);
+  background: var(--surface-card);
+}
+.way b {
+  font-weight: 650;
+}
+/* « Répéter : … »: a named step has its name on its own line. */
+.way b[data-named] {
+  display: block;
+}
+.sides .end {
+  display: grid;
+  grid-template-columns: 2.25rem minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-3);
+  margin-top: calc(-1 * var(--space-3));
+}
+.end i {
   display: grid;
   place-items: center;
-  width: var(--space-6);
-  height: var(--space-6);
+  width: 2.25rem;
+  aspect-ratio: 1;
   border-radius: var(--r-circle);
-  background: color-mix(in srgb, var(--panel-tint, var(--ink)) 14%, transparent);
-  font-size: var(--type-xs);
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  color: var(--ink);
+  background: color-mix(in srgb, var(--tone) 78%, var(--surface-card));
+  color: var(--surface-card);
 }
-.outcomeText {
+.end h3 {
+  font-size: var(--type-sm);
   font-weight: 500;
+  color: var(--ink-muted);
 }
-.toggle {
-  position: relative;
-  display: inline-flex;
+.end p {
+  font-size: var(--type-base);
+  font-weight: 600;
+  line-height: 1.4;
+}
+/* The headings the layout says without words, kept for those who hear the page. */
+.sides .unseen {
+  position: absolute;
+  overflow: hidden;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+@media (max-width: 760px) {
+  .sides {
+    grid-template-columns: minmax(0, 1fr);
+    min-height: 0;
+    max-height: none;
+  }
+  .what,
+  .how {
+    padding: var(--space-5) var(--space-4);
+  }
+  .what h2 {
+    padding-right: var(--space-7);
+    font-size: var(--type-3xl);
+  }
+  .picture {
+    display: none;
+  }
 }

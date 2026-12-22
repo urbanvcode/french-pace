@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 "use client";
 
-import { useEffect, useMemo, useRef, type RefObject } from "react";
+import { useEffect, useMemo, useRef, type ReactNode, type RefObject } from "react";
 import {
   ChoiceFeedback,
   ChoiceQuestion,
@@ -21,6 +21,10 @@ import {
   type QuizViewChange,
 } from "@/components/quiz-system";
 import { post } from "@/components/ui";
+import { ControlLink } from "@/components/ui/ControlButton";
+import { TrainTaskIcon, iconSize } from "@/components/ui/icons";
+import s from "./ActivityQuiz.module.css";
+import type { ReviewItem } from "@/components/quiz-system/results";
 import type { ActivityResults } from "@/lib/schedule/activity-results";
 import type { SkillId } from "@/lib/skill-appearance";
 import {
@@ -183,7 +187,10 @@ export default function ActivityQuiz({
   onCorrect,
   onNotice,
   onView,
+  proofFor,
 }: {
+  /** A listening: who said the answer, to hear again. It also makes the quiz part of the listening's card. */
+  proofFor?: (evidence: ReviewItem["evidence"]) => ReactNode;
   attempt: ActivityQuizAttempt;
   skill: SkillId;
   /** Grammar answers can be two rules in one line. */
@@ -195,6 +202,8 @@ export default function ActivityQuiz({
   onView: (view: QuizViewChange) => void;
 }) {
   const live = useRef({ onCorrect, onNotice });
+  // The corrected questions, for the proof beside a question opened again from the results.
+  const reviewed = useRef<ReviewItem[]>(attempt.results?.review ?? []);
   useEffect(() => {
     live.current = { onCorrect, onNotice };
   });
@@ -226,6 +235,7 @@ export default function ActivityQuiz({
       adapter={adapter}
       label="Votre pratique"
       look="deck"
+      inCard={!!proofFor}
       skill={skill}
       finishLabel="Corriger mon quiz"
       isAnswered={(question, answer) =>
@@ -247,21 +257,37 @@ export default function ActivityQuiz({
           />
         )
       }
-      renderFeedback={({ question, answer, grade }) =>
-        question.kind === "choice" ? (
-          <ChoiceFeedback grade={grade as ChoiceGrade} answer={answer as number | undefined} />
-        ) : (
-          <FormatFeedbackView question={question} answer={answer as FormatAnswer | undefined} grade={grade as FormatGrade} />
-        )
-      }
-      renderResults={(context) => (
+      renderFeedback={({ question, answer, grade }) => (
+        <div className={s.feedback}>
+          {proofFor?.(reviewed.current.find((item) => item.id === question.id)?.evidence)}
+          {question.kind === "choice" ? (
+            <ChoiceFeedback grade={grade as ChoiceGrade} answer={answer as number | undefined} />
+          ) : (
+            <FormatFeedbackView question={question} answer={answer as FormatAnswer | undefined} grade={grade as FormatGrade} />
+          )}
+        </div>
+      )}
+      renderResults={(context) => {
+        reviewed.current = context.result.results?.review ?? [];
+        const missed = (context.result.results?.review ?? []).filter((item) => context.result.results?.grades[item.id]?.verdict === "incorrect").length;
+        return (
+        <>
         <QuizResults
           items={context.result.results?.review ?? []}
           controls={context}
           nextStep={context.result.nextStep}
+          proofFor={proofFor && ((item) => proofFor(item.evidence))}
+          englishFor={(item) => context.result.results?.grades[item.id]?.whyEnglish}
           analysisAttempt={analysis ? { source: "activity", id: attempt.id } : undefined}
         />
-      )}
+        {missed > 0 && (
+          <ControlLink className={s.mistakes} size="row" href="/mes-erreurs" icon={<TrainTaskIcon size={iconSize.md} aria-hidden="true" />}>
+            {missed === 1 ? "Mon erreur revient demain" : `Mes ${missed} erreurs reviennent demain`}
+          </ControlLink>
+        )}
+        </>
+        );
+      }}
     />
   );
 }

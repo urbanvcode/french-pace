@@ -3,14 +3,13 @@
 import { useState } from "react";
 import Chip from "@/components/ui/Chip";
 import SkillMark from "@/components/ui/SkillMark";
-import Surface from "@/components/ui/Surface";
 import { CorrectIcon, DurationIcon, LaterIcon, iconSize } from "@/components/ui/icons";
 import InfoTip, { HelpTip } from "@/components/ui/InfoTip";
 import SectionHeading from "@/components/ui/SectionHeading";
 import { formatMinutes, type Activity } from "@/lib/schedule/planner";
 import { skillIdOf } from "@/lib/schedule/week-blocks";
 import { ActivityCards, skills } from "./PlannerPrimitives";
-import { longDate } from "./ScheduleDayDetail";
+import { longDate } from "./planner-parts";
 import type { ScheduleDayData } from "./ScheduleView";
 import t from "@/components/ui/Type.module.css";
 import s from "./ScheduleCatchUp.module.css";
@@ -52,10 +51,7 @@ export default function ScheduleCatchUp({
     else groups.push({ day, activities: [activity] });
   }
   return (
-    <Surface
-      as="section"
-      material="panel"
-      padding="none"
+    <section
       className={s.panel}
       data-part="catch-up"
       aria-label={slot ? "Rattrapage de la semaine" : "À rattraper"}
@@ -145,6 +141,6 @@ export default function ScheduleCatchUp({
           </p>
         </div>
       )}
-    </Surface>
+    </section>
   );
 }

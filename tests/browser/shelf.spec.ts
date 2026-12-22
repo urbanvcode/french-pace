@@ -486,7 +486,8 @@ test("the planner's popup keeps all three above it and off its buttons", async (
   try {
     await page.goto("/schedule");
     await showSound(page);
-    await page.getByRole("button", { name: "Historique", exact: true }).first().click();
+    await page.locator("[data-part=programme-menu]").click();
+    await page.getByRole("menuitem", { name: "Vos programmes", exact: true }).click();
     const popup = page.getByRole("dialog", { name: "Vos programmes" });
     await expect(popup).toBeVisible();
     await expect(page.locator("dialog:modal").last().locator("> [data-floating-layer]:popover-open")).toHaveCount(1);

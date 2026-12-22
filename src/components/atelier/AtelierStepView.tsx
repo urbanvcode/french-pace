@@ -60,6 +60,28 @@ export function WordsInText({ text, words }: { text: string; words: string[] }) 
   return <>{parts}</>;
 }
 
+/** Beyond this, a text is read as a paragraph: from the left, a size smaller. */
+const LONG_TEXT = 170;
+const ARTICLE = /^(?:(?:les|la|le|une|un|des|du)\s+|l[’'])/iu;
+/**
+ * The bank's words as they are shown. A gap after « sa » wants « compétence » and another « un prérequis »:
+ * side by side, the bare words would tell which gap they go in, so then no word shows its article (the
+ * sentence does, once it is filled).
+ */
+export function evenWords(words: string[]) {
+  const nouns = words.filter((word) => !/^(?:se\s|s[’'])|(?:er|ir|re|oir)$/iu.test(word));
+  const wearing = nouns.filter((word) => ARTICLE.test(word)).length;
+  if (!wearing || wearing === nouns.length) return words;
+  const bare = words.map((word) => word.replace(ARTICLE, ""));
+  return new Set(bare.map((word) => word.toLocaleLowerCase("fr"))).size === words.length ? bare : words;
+}
+/** The app writes a gap's instruction, long until 22 Dec 2026: one short question, and the bank's rule apart. */
+export function gapAsk(ask: string) {
+  if (/^choisissez le mot qui manque/iu.test(ask)) return { ask: "Quel mot manque ?", rule: /un mot peut revenir/iu.test(ask) ? "Un mot peut revenir, et certains ne servent pas." : undefined };
+  if (/^choisissez la forme qui convient/iu.test(ask)) return { ask: "Quelle forme convient ?" };
+  return { ask };
+}
+
 /** The sentence with the word picked for its gap, before it is confirmed. */
 function Pending({ text, word }: { text: string; word: string }) {
   const [before, after = ""] = text.split(BLANK);
@@ -206,11 +228,13 @@ export default function AtelierStepView({
         const key = moveKey(step.id, index);
         const answer = given(index);
         const choice = answer ? undefined : draft[key];
+        const { ask, rule } = move.kind === "type" ? gapAsk(move.ask) : { ask: move.ask, rule: undefined };
         return (
           <section key={key} className={`${s.move} ${moving && index ? "motion-enter" : ""}`} aria-label={`Question ${index + 1}`}>
             <h3 className={s.ask}>
-              <French text={hero && /^que veut dire .+ ici\s*\?$/iu.test(move.ask.trim()) ? "Ici, ce mot veut dire…" : move.ask} />
+              <French text={hero && /^que veut dire .+ ici\s*\?$/iu.test(move.ask.trim()) ? "Ici, ce mot veut dire…" : ask} />
             </h3>
+            {rule && !answer && <p className={`${t.meta} ${s.rule}`}>{rule}</p>}
             {laneBoard && index === 0 && move.options ? (
               <Lanes move={move} before={reveal ? before : []} step={step} board={board} reveal={reveal} answer={answer?.answer} selected={choice} disabled={busy} onPick={(value) => select(key, value)} />
             ) : move.kind === "choice" ? (
@@ -281,7 +305,7 @@ function Scene({ step, board, speaks, before, done, plainWords, hero, pending }:
   const sentence = done && fills ? <Filled text={step.text} result={step.result!} /> : pending && fills ? <Pending text={step.text} word={pending} /> : read(step.text);
   if (step.audio)
     return (
-      <div className={s.card}>
+      <div className={s.card} data-stage>
         <PracticeAudioButton text={step.audio} label="Écouter la phrase" large />
         <p className={s.sentence}>{sentence}</p>
       </div>
@@ -290,7 +314,7 @@ function Scene({ step, board, speaks, before, done, plainWords, hero, pending }:
     return (
       <div className={s.twins}>
         {lines.map((line, index) => (
-          <div key={index} className={s.card}>
+          <div key={index} className={s.card} data-stage>
             <span className={t.label}><French text={index ? "Deuxième phrase" : "Première phrase"} /></span>
             <p className={s.sentence}>{read(line)}</p>
           </div>
@@ -344,10 +368,10 @@ function Scene({ step, board, speaks, before, done, plainWords, hero, pending }:
           </ul>
         </Fold>
       )}
-      <div className={s.card}>
+      {(step.text || step.label) && <div className={s.card} data-stage data-long={step.text.length > LONG_TEXT || undefined}>
         {step.label && !step.moves.some((move) => move.kind === "type" && move.answer === undefined) && <span className={t.label}><French text={step.label} /></span>}
         {step.text && <p className={s.sentence}>{sentence}</p>}
-      </div>
+      </div>}
     </>
   );
 }
@@ -505,9 +529,12 @@ function Spot({ move, reveal, answer, selected, disabled, onPick }: { move: Publ
 
 /** A gap filled from its word bank: nothing is typed. Picking puts the word in the sentence above. */
 function WordBank({ move, answer, right, reveal, selected, disabled, onPick }: { move: PublicMove; answer?: string; right?: boolean; reveal: boolean; selected?: string; disabled: boolean; onPick: (value: string) => void }) {
-  const choices = move.choices || [];
+  const all = move.choices || [];
+  const shown = evenWords(all);
+  // Marked, only what there is to compare stays: the learner's word and the right one.
+  const choices = answer === undefined || !reveal ? all : all.filter((choice) => choice === answer || choice === move.answer);
   return (
-    <div className={s.bank} role="radiogroup" aria-label="Les mots possibles">
+    <div className={s.bank} data-marked={choices.length < all.length || undefined} role="radiogroup" aria-label="Les mots possibles">
       {choices.map((choice) => {
         const mine = choice === (answer ?? selected);
         const state = answer === undefined || !reveal ? (mine ? "picked" : "idle") : choice === move.answer ? "right" : mine && !right ? "wrong" : "idle";
@@ -515,7 +542,7 @@ function WordBank({ move, answer, right, reveal, selected, disabled, onPick }: {
           <SurfaceButton key={choice} className={s.bankWord} role="radio" aria-checked={mine} data-state={state} disabled={disabled || answer !== undefined} onClick={() => onPick(choice)}>
             {state === "right" && <CorrectIcon size={iconSize.sm} aria-hidden="true" />}
             {state === "wrong" && <WrongIcon size={iconSize.sm} aria-hidden="true" />}
-            {choice}
+            {shown[all.indexOf(choice)]}
           </SurfaceButton>
         );
       })}

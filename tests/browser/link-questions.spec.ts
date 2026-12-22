@@ -43,8 +43,7 @@ async function openOptions(page: import("@playwright/test").Page) {
   await page.getByRole("button", { name: /^TCF Canada/ }).click();
   await page.getByRole("button", { name: /^Votre document/ }).click();
   await page.getByLabel("Lien, texte ou fichier").fill(TEXT);
-  await page.getByRole("button", { name: "Continuer", exact: true }).click();
-  await page.getByRole("button", { name: "Continuer", exact: true }).click();
+  await page.getByRole("button", { name: /^Modifier : Quiz/ }).click();
   await expect(page.locator("[data-question] h3").last()).toHaveText("Combien de questions ?");
 }
 
@@ -74,7 +73,7 @@ test("the depth options: the whole surface, the keyboard, and an honest count", 
   const recap = page.getByRole("list", { name: "Résumé de vos choix" });
   await expect(recap.locator("li").filter({ hasText: "Quiz" })).toContainText("Jusqu’à 5 questions");
   // Keyboard: back with the pencil, Tab reaches the next option, Enter chooses it.
-  await page.getByRole("button", { name: "Modifier : Quiz", exact: true }).click();
+  await page.getByRole("button", { name: /^Modifier : Quiz/ }).click();
   await expect(quick).toHaveAttribute("aria-pressed", "true");
   await quick.focus();
   await page.keyboard.press("Tab");

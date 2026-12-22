@@ -8,11 +8,10 @@ import { measureTextContrast as measure, type Reading } from "./text-contrast";
 import { expectConformance, readPaintedBoxes } from "./design-conformance";
 
 /**
- * The Planifier as rebuilt in 12.13c: the study app's layout (user, 10 Nov: "keep aujourd'hui,
- * semaine mois and a rattraper, la semaine en un regard, vos competences ... remake it properly in
- * our new style"), glass over the flag wash. Text contrast is measured from real pixels, with the
- * page as it is and with the wash's strongest colours forced behind everything. A layout test pins
- * the order of the main parts so it can't drift again.
+ * The Planifier as rebuilt on 22 Dec 2026: the parcours on its card (weeks as glasses, a flower or
+ * words), then one card holding the week as a grid of competences, as seven days or as a month, the
+ * open day joined under its column, the whole list and « À rattraper ». Finished work is in colour,
+ * what is left is white. Text contrast is measured from real pixels.
  *
  * FRENCHPREP_PLANIFIER_SHOTS_DIR=<dir> also writes shots of every view at every width and theme.
  */
@@ -95,7 +94,7 @@ async function open(page: Page, theme: string, width: number, height = 900) {
   await page.goto("/schedule");
   await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
   await expect(page.getByRole("region", { name: "Mon parcours" })).toBeVisible();
-  await expect(page.getByRole("heading", { level: 1, name: /A2\s*→\s*B1/ })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: /A2\s*vers\s*B1/ })).toBeVisible();
   await whenHydrated(page.getByRole("tab", { name: "Semaine", exact: true }));
   await page.evaluate(() => document.fonts.ready);
   await page.addStyleTag({ content: "[data-tutor-launcher] { display: none !important; }" });
@@ -108,9 +107,17 @@ async function studyDay(p: Page) {
   await p.getByRole("tab", { name: "Semaine", exact: true }).click();
   const next = p.getByRole("button", { name: "Semaine suivante", exact: true });
   while (await next.isEnabled()) await next.click();
-  await expect(p.locator("[data-part=week-strip] h2")).toHaveText("Semaine 3");
   await p.locator("[data-part=week-day]").first().click();
+  await expect(p.locator("[data-part=week-day]").first()).toHaveAttribute("aria-pressed", "true");
 }
+
+/** Everything done to the programme as a whole sits in one named menu. */
+async function programme(p: Page, name: string) {
+  await p.locator("[data-part=programme-menu]").click();
+  await p.getByRole("menuitem", { name, exact: true }).click();
+}
+
+const tile = (p: Page, title: string) => p.getByLabel("Activités de la séance").locator("article").filter({ hasText: title });
 
 function report(readings: Reading[]) {
   expect(readings.length, "text was found to measure").toBeGreaterThan(20);
@@ -143,146 +150,156 @@ test("the server renders /schedule itself, without a component left undefined", 
   expect(html).not.toContain("Element type is invalid");
   expect(html).toContain("Mon parcours");
   expect(html).toContain(TITLE);
-  expect(html).toContain("La semaine en un regard");
+  expect(html).toContain("Vos compétences");
 });
 
-test("the layout keeps the study app's order (the user, 10 Nov)", async ({ page }) => {
+test("the parcours, then one card with the week and the open day under its column", async ({ page }) => {
   await open(page, "light", 1440, 1400);
-  // 1. Header, then the top row, then the two columns.
-  const [journey, views, columns] = await tops(page, ["journey", "views", "columns"]);
-  expect(journey).toBeLessThan(views);
-  expect(views).toBeLessThan(columns);
-  // 2. The top row, left to right: the three views, the list, « À rattraper », then the streak at the far right.
-  const row = await page.evaluate(() => {
-    const at = (el: Element | null) => el?.getBoundingClientRect().left ?? NaN;
-    const views = document.querySelector("[data-part=views]")!;
-    return {
-      tabs: at(views.querySelector("[role=tablist]")),
-      list: at(views.querySelector("[data-tab=activities]")),
-      catchup: at(views.querySelector("[data-tab=catchup]")),
-      streak: at(views.querySelector("[data-part=streak]")),
-      right: views.getBoundingClientRect().right,
-      streakRight: views.querySelector("[data-part=streak]")!.getBoundingClientRect().right,
-    };
-  });
-  expect(row.tabs).toBeLessThan(row.list);
-  expect(row.list).toBeLessThan(row.catchup);
-  expect(row.catchup).toBeLessThan(row.streak);
-  expect(Math.abs(row.right - row.streakRight)).toBeLessThan(2);
+  const [journey, card, grid, session] = await tops(page, ["journey", "programme", "grid", "session"]);
+  expect(journey).toBeLessThan(card);
+  expect(card).toBeLessThan(grid);
+  expect(grid).toBeLessThan(session);
   const tabs = await page.locator("[data-part=views] [role=tab]").allTextContents();
-  expect(tabs.slice(0, 4)).toEqual(["Aujourd’hui", "Semaine", "Mois", "Liste"]);
+  expect(tabs.slice(0, 4)).toEqual(["Grille", "Semaine", "Mois", "Liste"]);
   expect(tabs[4]).toMatch(/^À rattraper\d+$/);
-  // 3. The main column on the left, the right column beside it, its three panels in order.
-  const sides = await page.evaluate(() => {
-    const main = document.querySelector("[data-part=main]")!.getBoundingClientRect();
-    const aside = document.querySelector("[data-part=columns] > aside")!.getBoundingClientRect();
-    return { mainRight: main.right, asideLeft: aside.left, mainTop: main.top, asideTop: aside.top };
-  });
-  expect(sides.mainRight).toBeLessThanOrEqual(sides.asideLeft);
-  expect(Math.abs(sides.mainTop - sides.asideTop)).toBeLessThan(2);
-  // Two panels only: the user removed « Prochaine étape » (10 Nov).
-  const aside = await tops(page, ["glance", "skills-panel"]);
-  expect(aside[0]).toBeLessThan(aside[1]);
-  await expect(page.locator("[data-part=next-step]")).toHaveCount(0);
-  await expect(page.getByText("Voir la prochaine séance")).toHaveCount(0);
-  // 4. Semaine: the week's tiles above the day, and inside the day, the study app's order.
+  await expect(page.locator("[data-part=skill-row]")).toHaveCount(6);
+  await expect(page.locator("[data-part=week-day]")).toHaveCount(7);
+  // The open day's column stands exactly over its day and reaches the panel.
   await studyDay(page);
-  const [strip, session] = await tops(page, ["week-strip", "session"]);
-  expect(strip).toBeLessThan(session);
-  const day = await tops(page, ["day-date", "thread", "goal", "day-segments", "day-overview", "activity-cards", "notes"]);
+  await page.getByRole("tab", { name: "Grille", exact: true }).click();
+  await expect
+    .poll(() =>
+      page.evaluate(() => {
+        const box = (part: string) => document.querySelector(`[data-part=grid] ${part}`)!.getBoundingClientRect();
+        const [column, day] = [box("[data-part=selection-glide]"), box("[aria-pressed=true]")];
+        const panel = document.querySelector("[data-part=session]")!.getBoundingClientRect();
+        return Math.round(Math.abs(column.left - day.left) + Math.abs(column.width - day.width) + Math.abs(column.bottom - panel.top));
+      }),
+    )
+    .toBeLessThan(3);
+  const day = await tops(page, ["day-date", "activity-cards", "goal"]);
   for (let i = 1; i < day.length; i++) expect(day[i], `part ${i} below part ${i - 1}`).toBeGreaterThan(day[i - 1]);
-  const foot = await page.getByRole("button", { name: "Valider la journée", exact: true }).boundingBox();
-  expect(foot!.y).toBeGreaterThan(day[5]);
-  expect(foot!.y).toBeLessThan(day[6]);
-  await expect(page.locator("[data-part=week] [data-part=week-day]")).toHaveCount(7);
-  // 5. Mois: the month above the same day.
   await page.getByRole("tab", { name: "Mois", exact: true }).click();
   const [calendar, monthSession] = await tops(page, ["calendar", "session"]);
   expect(calendar).toBeLessThan(monthSession);
-  await expect(page.locator("[data-part=month-day]")).toHaveCount(42);
-  // 6. The whole list takes the full width; « À rattraper » sits in the main column.
+  // The lists take the card to themselves.
   await page.getByRole("tab", { name: "Toutes les activités", exact: true }).click();
-  await expect(page.locator("[data-part=columns]")).toHaveCount(0);
+  await expect(page.locator("[data-part=activity-list]")).toBeVisible();
+  await expect(page.locator("[data-part=session]")).toHaveCount(0);
   await page.getByRole("tab", { name: /^À rattraper · \d+$/ }).click();
-  await expect(page.locator("[data-part=main]")).toBeVisible();
-  await expect(page.locator("[data-part=glance]")).toBeVisible();
+  await expect(page.locator("[data-part=catch-up]")).toBeVisible();
 });
 
-test("the views switch by click and keyboard, and each day can be chosen in Semaine and Mois", async ({ page }) => {
+test("a circle opens its activity beside it; finished work is in colour, the rest is white", async ({ page }) => {
+  await open(page, "light", 1440, 1300);
+  await studyDay(page);
+  await page.getByRole("tab", { name: "Grille", exact: true }).click();
+  const spot = page.locator("[data-part=skill-row][data-skill=listening] button").first();
+  const ground = (target: typeof spot) => target.evaluate((el) => getComputedStyle(el).backgroundColor);
+  await spot.click();
+  const popup = page.getByRole("dialog", { name: "Écouter un bulletin météo" });
+  await expect(popup).toBeVisible();
+  const [a, b] = [(await spot.boundingBox())!, (await popup.boundingBox())!];
+  expect(b.x >= a.x + a.width || b.x + b.width <= a.x, "beside the circle, not over it").toBe(true);
+  const white = await ground(tile(page, "Écouter un bulletin météo").getByRole("button").first());
+  await popup.getByRole("button", { name: "Terminer : Écouter un bulletin météo", exact: true }).click();
+  await expect(popup).toContainText("terminée");
+  await expect(popup.getByRole("button", { name: "Décocher : Écouter un bulletin météo", exact: true })).toBeVisible();
+  await expect(spot).toHaveAttribute("data-done", "true");
+  await expect.poll(() => ground(tile(page, "Écouter un bulletin météo").getByRole("button").first())).not.toBe(white);
+  expect(await ground(tile(page, "Lire une annonce").getByRole("button").first())).toBe(white);
+  // Opened again just after its tick, it stays its own size: no scrollbar while anything plays.
+  await page.keyboard.press("Escape");
+  await expect(popup).toHaveCount(0);
+  await spot.click();
+  const grown = await page.locator("[popover][role=dialog]").evaluate(async (el) => {
+    let most = 0;
+    for (let frame = 0; frame < 40; frame++) {
+      most = Math.max(most, el.scrollHeight - el.clientHeight, el.scrollWidth - el.clientWidth);
+      await new Promise(requestAnimationFrame);
+    }
+    return most;
+  });
+  expect(grown).toBeLessThanOrEqual(0);
+  // Its method opens from there, and the popup leaves.
+  await popup.getByRole("button", { name: /^Voir les consignes/ }).click();
+  await expect(page.locator("dialog:modal")).toBeVisible();
+  await expect(page.locator("[popover][role=dialog]")).toHaveCount(0);
+});
+
+test("the learner picks how the parcours looks; it folds; both are kept", async ({ page }) => {
+  await open(page, "light", 1440);
+  const journey = page.locator("[data-part=journey]");
+  await expect(journey).toHaveAttribute("data-top", "weeks");
+  await expect(journey.locator("[data-part=weeks] li")).toHaveCount(4);
+  await journey.locator("[data-part=weeks] button").nth(2).click();
+  await expect(page.locator("[data-part=move]").getByRole("button", { name: "Aujourd’hui", exact: true })).toBeVisible();
+  for (const [name, top] of [["La fleur", "flower"], ["En mots", "words"]]) {
+    await page.getByRole("button", { name: "Changer la présentation", exact: true }).click();
+    await page.getByRole("menuitem", { name, exact: true }).click();
+    await expect(journey).toHaveAttribute("data-top", top);
+    await expect(journey.getByRole("heading", { level: 1 })).toHaveCount(1);
+  }
+  await page.getByRole("button", { name: "Replier le parcours", exact: true }).click();
+  await page.reload();
+  await expect(journey).toHaveAttribute("data-top", "words");
+  await expect(page.getByRole("button", { name: "Déplier le parcours", exact: true })).toBeVisible();
+  await expect(page.locator("[data-part=metrics]")).toHaveCount(0);
+});
+
+test("the views switch by click and keyboard, and each day can be chosen in every one", async ({ page }) => {
   await open(page, "light", 1440);
   const tab = (name: string) => page.getByRole("tab", { name, exact: true });
-  await tab("Aujourd’hui").focus();
+  await tab("Grille").focus();
   await page.keyboard.press("ArrowRight");
   await expect(tab("Semaine")).toHaveAttribute("aria-selected", "true");
-  await expect(page.locator("[data-part=week-strip]")).toBeVisible();
+  await expect(page.locator("[data-part=week]")).toBeVisible();
   await page.keyboard.press("ArrowRight");
   await expect(tab("Mois")).toHaveAttribute("aria-selected", "true");
   await expect(page.locator("[data-part=calendar]")).toBeVisible();
   await page.keyboard.press("Home");
-  await expect(tab("Aujourd’hui")).toHaveAttribute("aria-selected", "true");
-
-  // Semaine: a tile selects its day, the outline glides to it, the day panel follows.
+  await expect(tab("Grille")).toHaveAttribute("aria-selected", "true");
   await studyDay(page);
-  const tiles = page.locator("[data-part=week] [data-part=week-day]");
-  await expect(tiles.first()).toHaveAttribute("aria-pressed", "true");
-  const glide = page.locator("[data-part=week] [data-part=selection-glide]");
-  const before = await glide.evaluate((el) => getComputedStyle(el).transform);
-  await tiles.nth(3).click();
-  await expect(tiles.nth(3)).toHaveAttribute("aria-pressed", "true");
-  await expect(tiles.first()).toHaveAttribute("aria-pressed", "false");
-  await expect.poll(() => glide.evaluate((el) => getComputedStyle(el).transform)).not.toBe(before);
+  const days = page.locator("[data-part=week] [data-part=week-day]");
   const dateOf = async () => (await page.locator("[data-part=day-date]").textContent())?.trim();
-  const thursday = await dateOf();
-  // The outline sits on the chosen tile once it has glided there.
-  await expect
-    .poll(() =>
-      page.evaluate(() => {
-        const g = document.querySelector("[data-part=week] [data-part=selection-glide]")!.getBoundingClientRect();
-        const t = document.querySelector("[data-part=week] [aria-pressed=true]")!.getBoundingClientRect();
-        return Math.round(Math.abs(g.left - t.left) + Math.abs(g.width - t.width));
-      }),
-    )
-    .toBeLessThan(2);
-  // By keyboard too.
-  await tiles.nth(1).focus();
+  const first = await dateOf();
+  await days.nth(3).click();
+  await expect(days.nth(3)).toHaveAttribute("aria-pressed", "true");
+  await expect(days.first()).toHaveAttribute("aria-pressed", "false");
+  await expect.poll(dateOf).not.toBe(first);
+  await days.nth(1).focus();
   await page.keyboard.press("Enter");
-  await expect(tiles.nth(1)).toHaveAttribute("aria-pressed", "true");
-  expect(await dateOf()).not.toBe(thursday);
-  // Rest days are tiles too, quiet and marked.
-  await expect(tiles.nth(5)).toHaveAttribute("data-state", "rest");
-
-  // Mois: a cell selects its day.
+  await expect(days.nth(1)).toHaveAttribute("aria-pressed", "true");
+  await expect(days.nth(5)).toHaveAttribute("data-state", "rest");
+  // Mois: a cell selects its day, and today is marked.
   await tab("Mois").click();
-  const cells = page.locator("[data-part=month-day]:not([disabled])");
-  const target = cells.filter({ hasNot: page.locator("[aria-pressed=true]") }).nth(2);
-  const label = await target.getAttribute("aria-label");
-  await target.click();
+  const cells = page.locator("[data-part=month-day][aria-pressed=false]");
+  const label = await cells.nth(2).getAttribute("aria-label");
+  await cells.nth(2).click();
   await expect(page.locator(`[data-part=month-day][aria-label="${label}"]`)).toHaveAttribute("aria-pressed", "true");
-  await expect(page.locator("[data-part=month-day][aria-current=date]")).toHaveCount(1);
-  // The week chart's columns open their day.
-  await page.locator("[data-part=glance-day]").first().click();
-  await expect(tab("Aujourd’hui")).toHaveAttribute("aria-selected", "true");
-  await expect(page.locator("[data-part=glance-day]").first()).toHaveAttribute("aria-pressed", "true");
+  // Back to today in one step.
+  await page.locator("[data-part=move]").getByRole("button", { name: "Aujourd’hui", exact: true }).click();
+  await expect(page.locator("[data-part=month-day][aria-current=date]")).toHaveAttribute("aria-pressed", "true");
 });
 
 test("ticking an activity, validating the day and the notes are saved", async ({ page }) => {
   await open(page, "light", 1440);
   await studyDay(page);
-  const segments = page.locator("[data-part=day-segments] > [data-checked]");
-  await expect(segments).toHaveCount(0);
+  const done = page.getByLabel("Activités de la séance").locator("article[data-done]");
+  await expect(done).toHaveCount(0);
   await page.getByRole("button", { name: "Terminer : Écouter un bulletin météo", exact: true }).click();
-  await expect(segments).toHaveCount(1);
-  await expect(page.locator("[data-part=session]")).toContainText("1 / 4 activités validées");
-  // The ticked card moves after the others, under « Activités terminées ».
-  await expect(page.locator("[data-part=done-divider]")).toBeVisible();
+  await expect(done).toHaveCount(1);
+  await expect(page.locator("[data-part=day-date]")).toContainText("45 min restantes");
   await expect(page.getByRole("button", { name: "Décocher : Écouter un bulletin météo", exact: true })).toBeVisible();
-  // The week chart's colour follows.
-  const listening = page.locator("[data-part=glance-day][aria-pressed=true] [data-skill=listening]");
-  await expect.poll(() => listening.evaluate((el) => getComputedStyle(el).getPropertyValue("--part-done").trim())).toBe("1");
   // The day.
   await page.getByRole("button", { name: "Valider la journée", exact: true }).click();
   await expect(page.getByRole("button", { name: "Rouvrir la journée", exact: true })).toBeVisible();
-  // The notes save when the field is left.
+  // Its finish plays over the activities it celebrates.
+  const cards = (await page.locator("[data-part=activity-cards]").boundingBox())!;
+  const moment = (await page.locator("[data-part=session] [data-moment=results]").boundingBox())!;
+  expect(Math.abs(moment.x + moment.width / 2 - cards.x - cards.width / 2)).toBeLessThan(3);
+  // The notes wait behind their button, and save when the field is left.
+  await page.getByRole("button", { name: "Notes", exact: true }).click();
   const notes = page.getByLabel("Notes personnelles");
   await notes.fill("Penser aux charges.");
   await expect(page.locator("[data-part=notes]")).toContainText("Modifications non enregistrées");
@@ -296,34 +313,27 @@ test("ticking an activity, validating the day and the notes are saved", async ({
   await expect(page.getByRole("button", { name: "Décocher : Écouter un bulletin météo", exact: true })).toBeVisible();
 });
 
-test("a card: its number, the info popup, the main action and the tick, by pointer and keyboard", async ({ page }) => {
+test("a tile opens as a whole; its method and its tick are its own", async ({ page }) => {
   await open(page, "light", 1440);
   await studyDay(page);
-  const cards = page.getByLabel("Activités de la séance").locator("article");
-  await expect(cards).toHaveCount(4);
-  const card = cards.first();
-  await expect(card).toContainText("01");
-  await expect(card).toHaveAttribute("data-skill", "listening");
-  // The info button waits in the capsule until the card is pointed at or focused.
-  const info = card.getByRole("button", { name: "Voir les consignes : Écouter un bulletin météo", exact: true });
-  const capsule = info.locator("xpath=..");
-  await expect.poll(() => capsule.evaluate((el) => getComputedStyle(el).opacity)).toBe("0");
+  const tiles = page.getByLabel("Activités de la séance").locator("article");
+  await expect(tiles).toHaveCount(4);
+  await expect(tiles.first()).toHaveAttribute("data-skill", "listening");
+  // As wide as it is long: twenty minutes against ten.
+  const [long, short] = [(await tiles.nth(0).boundingBox())!, (await tiles.nth(3).boundingBox())!];
+  expect(long.width).toBeGreaterThan(short.width);
+  const info = tiles.first().getByRole("button", { name: "Voir les consignes : Écouter un bulletin météo", exact: true });
+  await expect.poll(() => info.evaluate((el) => getComputedStyle(el).opacity)).toBe("0");
   await info.focus();
-  await expect.poll(() => capsule.evaluate((el) => getComputedStyle(el).opacity)).toBe("1");
+  await expect.poll(() => info.evaluate((el) => getComputedStyle(el).opacity)).toBe("1");
   await page.keyboard.press("Enter");
-  await expect(page.locator("dialog:modal")).toBeVisible();
-  await expect(page.locator("dialog:modal").getByRole("heading", { name: "Votre mission" })).toBeVisible();
+  await expect(page.locator("dialog:modal")).toContainText("Une consigne.");
   await page.keyboard.press("Escape");
   await expect(page.locator("dialog:modal")).toHaveCount(0);
-  // A click on the card itself opens the same popup.
-  await card.click({ position: { x: 30, y: 120 } });
-  await expect(page.locator("dialog:modal")).toBeVisible();
-  await page.keyboard.press("Escape");
-  // One labelled main action, named as the old play button was.
-  await expect(card.getByRole("button", { name: /^(Ouvrir|Préparer|Commencer|Reprendre) l’activité/ })).toBeVisible();
-  // « Étape suivante » opens that activity's popup (12.13b).
-  await page.locator("[data-part=goal]").getByRole("button").click();
-  await expect(page.locator("dialog:modal")).toBeVisible();
+  // Anywhere else on it opens the activity.
+  await expect(tiles.first().getByRole("button", { name: /^(Ouvrir|Préparer|Commencer|Reprendre) l’activité/ })).toBeVisible();
+  await tiles.first().click({ position: { x: 30, y: 120 } });
+  await expect(page).not.toHaveURL(/\/schedule$/);
 });
 
 for (const theme of ["light", "dark"]) {
@@ -373,7 +383,7 @@ for (const theme of ["light", "dark"])
       },
     });
     await expectConformance(page, ["[data-part=planifier]"], [
-      { name: "Aujourd’hui" },
+      { name: "Grille" },
       { name: "Semaine, a study day", open: studyDay },
       { name: "a card hovered", open: async (p) => p.getByLabel("Activités de la séance").locator("article").first().hover() },
       { name: "Mois", open: async (p) => p.getByRole("tab", { name: "Mois", exact: true }).click() },
@@ -383,8 +393,12 @@ for (const theme of ["light", "dark"])
         await p.getByRole("tab", { name: "Semaine", exact: true }).click();
         await p.locator("[data-part=week-day][data-state=rest]").first().click();
       } },
-      { name: "Historique", ...modal(async (p) => p.getByRole("button", { name: "Historique", exact: true }).click()) },
-      { name: "Supprimer le programme", ...modal(async (p) => p.getByRole("button", { name: "Supprimer le programme", exact: true }).click()) },
+      { name: "En fleur", open: async (p) => {
+        await p.getByRole("button", { name: "Changer la présentation", exact: true }).click();
+        await p.getByRole("menuitem", { name: "La fleur", exact: true }).click();
+      } },
+      { name: "Historique", ...modal(async (p) => programme(p, "Vos programmes")) },
+      { name: "Supprimer le programme", ...modal(async (p) => programme(p, "Supprimer le programme")) },
       {
         name: "An activity’s popup",
         ...modal(async (p) => {
@@ -393,14 +407,14 @@ for (const theme of ["light", "dark"])
         }),
       },
       { name: "path card's tip", open: async (p) => p.locator("[data-part=journey] [data-info-tip]").first().focus() },
-      { name: "Recalculer, step 1", open: async (p) => p.getByRole("button", { name: "Recalculer mon parcours", exact: true }).click() },
+      { name: "Recalculer, step 1", open: async (p) => programme(p, "Recalculer mon parcours") },
       { name: "Recalculer, step 2", open: async (p) => p.getByRole("button", { name: "Continuer", exact: true }).click() },
       {
         name: "Recalculer, step 3",
         open: async (p) => p.getByRole("button", { name: "Continuer", exact: true }).click(),
         close: async (p) => p.getByRole("button", { name: "Retour à mon programme", exact: true }).click(),
       },
-      { name: "Nouveau programme, step 1", open: async (p) => p.getByRole("button", { name: "Nouveau programme", exact: true }).click() },
+      { name: "Nouveau programme, step 1", open: async (p) => programme(p, "Nouveau programme") },
       { name: "Nouveau programme, step 2", open: async (p) => p.getByRole("button", { name: "Continuer", exact: true }).click() },
       {
         name: "Nouveau programme, step 3",
@@ -420,7 +434,7 @@ for (const theme of ["light", "dark"])
 
 test.describe("identity and readability", () => {
   for (const theme of ["light", "dark"])
-    test(`competence colours are identity, headings carry a wayfinding icon: ${theme}`, async ({ page }) => {
+    test(`competence colours are identity, the day tells its thread: ${theme}`, async ({ page }) => {
       await open(page, theme, 1440);
       await studyDay(page);
       const token = (name: string) =>
@@ -432,73 +446,21 @@ test.describe("identity and readability", () => {
           probe.remove();
           return colour;
         }, name);
-      // The card, the day's bar, the week chart and the competence bars take the competence's colour.
+      // The circles, the competence bars and the tiles take the competence's colour.
+      await page.getByRole("tab", { name: "Grille", exact: true }).click();
       for (const skill of SKILLS) {
         const colour = await token(`--skill-${skill}`);
-        const segment = page.locator(`[data-part=day-segments] > [data-skill=${skill}]`).first();
-        expect(await segment.evaluate((el) => getComputedStyle(el, "::after").backgroundColor), `${skill} day bar`).toBe(colour);
-        const part = page.locator(`[data-part=glance-day] [data-skill=${skill}]`).first();
-        expect(await part.evaluate((el) => getComputedStyle(el, "::after").backgroundColor), `${skill} week chart`).toBe(colour);
+        const row = page.locator(`[data-part=skill-row][data-skill=${skill}]`);
+        expect(await row.locator("i").first().evaluate((el) => getComputedStyle(el, "::after").backgroundColor), `${skill} bar`).toBe(colour);
+        expect(await row.locator("button").first().evaluate((el) => getComputedStyle(el).color), `${skill} circle`).toBe(colour);
       }
       await expect(page.getByLabel("Activités de la séance").locator("article[data-skill=grammar]")).toHaveCount(1);
-      // No gradients anywhere on the page's own parts (the wash is the one colour field).
-      const gradients = await page.locator("[data-part=planifier] *:not(.page-wash, .page-wash *)").evaluateAll((all) =>
-        all.filter((el) => /gradient/.test(getComputedStyle(el).backgroundImage)).map((el) => el.className.toString().slice(0, 50)),
-      );
-      expect(gradients).toEqual([]);
-      // No uppercase eyebrows: every panel heads with a SectionHeading whose icon is in colour.
-      for (const part of ["journey", "glance", "skills-panel", "session", "week-strip"]) {
-        const heading = page.locator(`[data-part=${part}] [data-tone]`).first();
-        await expect(heading.locator("svg"), part).toBeVisible();
-        const [icon, words] = await heading.evaluate((el) => [getComputedStyle(el.querySelector("svg")!).color, getComputedStyle(el).color]);
-        expect(icon, part).not.toBe(words);
-      }
       // « Fil du jour »: the box, its words as word chips that open word cards, its structure.
-      const thread = page.getByRole("region", { name: "Fil du jour" });
-      await expect(thread.locator("[data-part=day-words] li")).toHaveCount(3);
+      const thread = page.getByRole("group", { name: "Fil du jour" });
+      await expect(thread.locator("[data-part=day-words] dd > span")).toHaveCount(3);
       await expect(thread.locator("[data-part=day-structure]")).toContainText("Les questions avec est-ce que");
       await expect(thread.locator(".interactive-word").first()).toBeVisible();
     });
-
-  test("one thing leads: the validated time over the planned", async ({ page }) => {
-    await open(page, "light", 1440);
-    const summary = page.locator("[data-part=skill-summary]");
-    const [lead, rest] = await Promise.all(
-      [summary.locator("p strong"), summary.locator("p > span")].map((el) =>
-        el.evaluate((node) => ({ size: parseFloat(getComputedStyle(node).fontSize), colour: getComputedStyle(node).color })),
-      ),
-    );
-    expect(lead.size).toBeGreaterThan(rest.size * 1.2);
-    expect(rest.colour).not.toBe(lead.colour);
-  });
-
-  test("the path and the competences answer hover and keyboard (the user, 10 Nov)", async ({ page }) => {
-    await open(page, "light", 1440);
-    // The path: today marked on it, its weeks as ticks, and a tooltip saying the days.
-    const track = page.locator("[data-part=journey-track]");
-    await expect(track.locator("[data-part=journey-today]")).toContainText("Aujourd’hui");
-    await track.focus();
-    await expect(page.getByRole("tooltip")).toContainText(/Jour \d+ sur 21 · \d+ jours restants/);
-    // Four numbers, four rings of one family, in the flag colours.
-    await expect(page.locator("[data-part=metrics] [data-part=ring-meter]")).toHaveCount(4);
-    const tones = await page.locator("[data-part=metrics] [data-part=ring-meter]").evaluateAll((all) => all.map((el) => el.getAttribute("data-tone")));
-    expect(tones.every((tone) => tone === "flag-1" || tone === "flag-3")).toBe(true);
-    // Vos compétences: the total in the six colours, then rows that say more on focus.
-    await expect(page.locator("[data-part=skills-panel] [data-part=skill-bar]")).toBeVisible();
-    const row = page.locator("[data-part=skill-row][data-skill=listening]");
-    await row.hover();
-    await expect(page.getByRole("tooltip")).toContainText(/Écoute : .* validées sur .* cette semaine · reste/);
-    await expect.poll(() => row.locator("[class*=percent]").evaluate((el) => getComputedStyle(el).opacity)).toBe("1");
-    await page.mouse.move(0, 0);
-    // By keyboard: each row is a stop and shows its share when focused.
-    await row.focus();
-    // Each meter's track is the competence's own tint, not grey, and its fill the competence's colour.
-    const meter = row.locator("[data-part=skill-meter]");
-    const [track_, fill] = await meter.evaluate((el) => [getComputedStyle(el).backgroundColor, getComputedStyle(el.firstElementChild!).backgroundColor]);
-    expect(track_).not.toBe(fill);
-    await page.keyboard.press("Tab");
-    await expect(page.locator("[data-part=skill-row]").nth(1)).toBeFocused();
-  });
 
   test("long explanations sit behind an info tip, reachable by keyboard", async ({ page }) => {
     await open(page, "light", 1440);
@@ -508,23 +470,20 @@ test.describe("identity and readability", () => {
     await expect(page.getByRole("tooltip")).toContainText("certification CECR");
     // Each metric has a « ? » that explains it in English.
     const help = journey.locator("[data-help-tip]");
-    await expect(help).toHaveCount(4);
+    await expect(help).toHaveCount(2);
     await expect(help.first()).toHaveAttribute("lang", "en");
     await help.first().focus();
     await expect(page.getByRole("tooltip")).toContainText("ticked as done");
   });
 
   for (const theme of ["light", "dark"])
-    test(`an activity's popup: headings in its competence, readable: ${theme}`, async ({ page }) => {
+    test(`an activity's window: its parts named, readable: ${theme}`, async ({ page }) => {
       await open(page, theme, 1440);
       await studyDay(page);
       await page.getByRole("button", { name: /^Voir les consignes/ }).first().click();
       const dialog = page.locator("dialog:modal");
       await expect(dialog).toBeVisible();
-      for (const name of ["Votre mission", "La méthode", "À la fin de l’activité"]) {
-        const heading = dialog.getByRole("heading", { name, exact: true });
-        await expect(heading).toHaveAttribute("data-tone", /^(listening|speaking|reading|writing|grammar|vocabulary)$/);
-      }
+      for (const name of ["Votre mission", "La méthode", "À la fin de l’activité"]) await expect(dialog.getByRole("heading", { name, exact: true })).toBeAttached();
       await page.addStyleTag({ content: "[data-shelf] { visibility: hidden !important; }" });
       await page.waitForTimeout(400);
       const readings = await measure(page, ["dialog[open]"]);
@@ -542,7 +501,7 @@ for (const theme of ["light", "dark"])
     const dialog = page.locator("dialog:modal");
     await expect(dialog.locator("[data-part=detail-head][data-tint=grammar]")).toBeVisible();
     await expect(dialog.locator("ol li")).toHaveCount(3);
-    const chip = dialog.locator("[data-part=detail-focus] li > span").first();
+    const chip = dialog.locator("[data-part=detail-focus] li").first();
     await expect(chip).toBeVisible();
     await page.addStyleTag({ content: "[data-shelf] { visibility: hidden !important; }" });
     await page.waitForTimeout(900);
@@ -603,8 +562,6 @@ test.describe("motion", () => {
       .evaluateAll((all) => all.map((el) => Number(getComputedStyle(el).getPropertyValue("--motion-order") || 0)));
     expect(order[0]).toBe(0);
     expect([...order].sort((a, b) => a - b)).toEqual(order.slice().sort((a, b) => a - b));
-    // The chart's columns rise and the competence bars grow, each once.
-    await expect(page.locator("[data-part=glance] .motion-rise").first()).toBeAttached();
     await studyDay(page);
     // A new day glides in.
     await expect(page.locator("[data-part=day-glide]")).toHaveClass(/motion-step-forward/);
@@ -625,15 +582,12 @@ test.describe("motion", () => {
     await page.getByRole("button", { name: "Terminer : Écouter un bulletin météo", exact: true }).click();
     await page.waitForTimeout(250);
     const state = await page.evaluate(() => {
-      const fill = document.querySelector("[data-part=day-segments] > [data-checked]")!;
       const glide = document.querySelector("[data-part=week] [data-part=selection-glide]")!;
       return {
-        fill: getComputedStyle(fill, "::after").transform,
         glideTransition: getComputedStyle(glide).transitionDuration,
         running: document.getAnimations().filter((a) => a.playState === "running").length,
       };
     });
-    expect(state.fill).toBe("matrix(1, 0, 0, 1, 0, 0)");
     expect(state.glideTransition.split(",").every((d) => parseFloat(d) === 0)).toBe(true);
   });
 });
@@ -644,7 +598,7 @@ test("every width and theme: no sideways scroll, every feature reachable", async
   for (const theme of ["light", "dark"])
     for (const width of [1440, 1024, 768, 390]) {
       await open(page, theme, width);
-      for (const view of ["Aujourd’hui", "Semaine", "Mois"]) {
+      for (const view of ["Grille", "Semaine", "Mois"]) {
         await page.getByRole("tab", { name: view, exact: true }).click();
         if (view === "Semaine") await page.locator("[data-part=week-day]").first().click();
         await page.waitForTimeout(500);
@@ -668,66 +622,30 @@ test("every width and theme: no sideways scroll, every feature reachable", async
           await page.screenshot({ path: path.join(shots, `schedule-${view.slice(0, 4)}-${theme}-${width}.png`), fullPage: true, animations: "disabled" });
         }
       }
-      for (const name of ["Recalculer mon parcours", "Historique", "Nouveau programme", "Supprimer le programme", "Ouvrir les activités"])
-        await expect(page.getByRole("button", { name, exact: true })).toBeVisible();
+      await expect(page.getByRole("button", { name: "Ouvrir les activités", exact: true })).toBeVisible();
+      await page.locator("[data-part=programme-menu]").click();
+      for (const name of ["Recalculer mon parcours", "Nouveau programme", "Vos programmes", "Mes progrès", "Supprimer le programme"])
+        await expect(page.getByRole("menuitem", { name, exact: true })).toBeVisible();
+      await page.keyboard.press("Escape");
       await expect(page.getByRole("tab", { name: "Toutes les activités", exact: true })).toBeVisible();
       await expect(page.getByRole("tab", { name: /^À rattraper · \d+$/ })).toBeVisible();
       await expect(page.locator("[data-part=streak]")).toBeVisible();
     }
 });
 
-/* 1.7.20+3: the top row is two capsules of one material at one height: the toolbar (views, the
- * whole list, « À rattraper » as tabs, then a divider and the door to Activités) and the streak. */
-const rowShots = process.env.FRENCHPREP_ROW_SHOTS_DIR;
-for (const theme of ["light", "dark"])
-  for (const width of [1440, 768, 390])
-    test(`the top row: one toolbar and the streak, one height and material, the door to Activités: ${theme} ${width}`, async ({ page }) => {
-      await open(page, theme, width);
-      const row = page.locator("[data-part=views]");
-      const toolbar = row.locator("[data-part=tabs-capsule]");
-      const door = toolbar.getByRole("button", { name: "Ouvrir les activités", exact: true });
-      const streak = row.locator("[data-part=streak-badge]");
-      // One set of choices: the five views are tabs of one tablist; the door is outside it.
-      const tabs = toolbar.getByRole("tablist", { name: "Vue du programme" }).getByRole("tab");
-      await expect(tabs).toHaveCount(5);
-      await expect(toolbar.locator("[role=tablist] [data-part=capsule-door]")).toHaveCount(0);
-      const looks = await Promise.all(
-        [toolbar, streak].map((part) =>
-          part.evaluate((el) => {
-            const style = getComputedStyle(el);
-            return { h: el.getBoundingClientRect().height, bg: style.backgroundColor, shadow: style.boxShadow, edge: style.borderTopColor };
-          }),
-        ),
-      );
-      const rowH = await page.evaluate(() => {
-        const probe = document.createElement("div");
-        probe.style.height = "var(--control-row-h)";
-        document.body.append(probe);
-        const h = probe.getBoundingClientRect().height;
-        probe.remove();
-        return h;
-      });
-      for (const look of looks) expect(Math.abs(look.h - rowH)).toBeLessThan(1);
-      expect(looks[0]).toEqual({ ...looks[1], h: looks[0].h });
-      expect(looks[0].shadow).not.toBe("none");
-      // The door sits inside the toolbar, centred on it, and the toolbar never runs off the page.
-      const [bar, doorBox] = await Promise.all([toolbar.boundingBox(), door.boundingBox()]);
-      expect(doorBox!.x + doorBox!.width).toBeLessThanOrEqual(bar!.x + bar!.width);
-      expect(Math.abs(doorBox!.y + doorBox!.height / 2 - (bar!.y + bar!.height / 2))).toBeLessThan(1);
-      expect(bar!.x + bar!.width).toBeLessThanOrEqual(width);
-      const badge = await streak.boundingBox();
-      expect(badge!.x + badge!.width, "the streak keeps to the page").toBeLessThanOrEqual(width);
-      if (rowShots) {
-        fs.mkdirSync(rowShots, { recursive: true });
-        await row.screenshot({ path: path.join(rowShots, `planner-row-${theme}-${width}.png`), animations: "disabled" });
-      }
-      // « À rattraper » and the whole list are tabs of the same bar now.
-      await tabs.nth(4).click();
-      await expect(tabs.nth(4)).toHaveAttribute("aria-selected", "true");
-      await door.hover();
-      await expect(page.getByRole("tooltip")).toContainText("Ouvrir les activités");
-      if (rowShots && width === 1440)
-        await row.screenshot({ path: path.join(rowShots, `planner-row-${theme}-catchup-hover.png`), animations: "disabled" });
-      await door.click();
-      await expect(page).toHaveURL(/\/flashcards$/);
-    });
+for (const width of [1440, 768, 390])
+  test(`the views are one set of tabs, with the door to Activités beside them: ${width}`, async ({ page }) => {
+    await open(page, "light", width);
+    const toolbar = page.locator("[data-part=views] [data-part=tabs-capsule]");
+    const tabs = toolbar.getByRole("tablist", { name: "Vue du programme" }).getByRole("tab");
+    await expect(tabs).toHaveCount(5);
+    await expect(toolbar.locator("[role=tablist] [data-part=capsule-door]")).toHaveCount(0);
+    const bar = (await toolbar.boundingBox())!;
+    expect(bar.x + bar.width).toBeLessThanOrEqual(width);
+    const badge = (await page.locator("[data-part=streak-badge]").boundingBox())!;
+    expect(badge.x + badge.width, "the streak keeps to the page").toBeLessThanOrEqual(width);
+    await tabs.nth(4).click();
+    await expect(tabs.nth(4)).toHaveAttribute("aria-selected", "true");
+    await toolbar.getByRole("button", { name: "Ouvrir les activités", exact: true }).click();
+    await expect(page).toHaveURL(/\/flashcards$/);
+  });

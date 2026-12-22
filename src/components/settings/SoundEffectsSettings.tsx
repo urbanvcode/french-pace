@@ -34,7 +34,7 @@ export const SOUND_NAMES: Record<SoundId, Words> = {
   streak: { fr: "Série gardée", en: "Streak kept" },
   badge: { fr: "Badge gagné", en: "Badge won" },
   defi: { fr: "Défi du jour réussi", en: "Daily challenge done" },
-  revanche: { fr: "Point battu dans La Revanche", en: "Point beaten in La Revanche" },
+  revanche: { fr: "Erreur réussie pour de bon", en: "Mistake put right for good" },
   shield: { fr: "Bouclier utilisé", en: "Shield used" },
   "plan-ready": { fr: "Programme prêt", en: "Plan ready" },
   "ai-ready": { fr: "Préparation prête", en: "Preparation ready" },

@@ -230,6 +230,7 @@ test("new shared components and samples take type and corners from tokens", () =
     "src/components/quiz-system/QuizShell.module.css",
     "src/components/quiz-system/ChoiceQuestion.module.css",
     "src/components/quiz-system/QuizResults.module.css",
+    "src/components/quiz-system/QuizShell.module.css",
     "src/components/exams/ExamPlayer.module.css",
     "src/components/writing/WritingPaper.module.css",
     "src/app/design/exam-players/exam-players.module.css",
@@ -284,8 +285,6 @@ test("soft green means a right answer, so only right-answer styles may read it",
     "src/app/design/atelier/page.module.css",
     // The dictation and retelling sample: right words and facts in its correction (21 Dec 2026).
     "src/app/design/ecoute/page.module.css",
-    // The Défi du jour's right choice, in its sample and in Ma série (8 Dec 2026).
-    "src/app/design/streak/serie/page.module.css",
     "src/components/answer-analysis/AnswerAnalysis.module.css",
     "src/components/answer-analysis/ResultsChart.module.css",
     "src/components/atelier/Atelier.module.css",
@@ -297,15 +296,20 @@ test("soft green means a right answer, so only right-answer styles may read it",
     "src/components/daily-french/ConversationScene.module.css",
     // 13.7: an exam's right picture and the right answer's letter in its correction.
     "src/components/exams/ExamPlayer.module.css",
+    // Where the answer was said, marked on the recording once it is corrected.
+    "src/components/flashcards/ListeningScene.module.css",
     // The Défi's right pairs and sentence (8 Dec 2026).
-    "src/components/game/serie/DefiStage.module.css",
-    "src/components/game/serie/MaSerie.module.css",
+    "src/components/game/serie/DefiGame.module.css",
     // The Aide scenes show a right answer being found (16 Dec 2026).
     "src/components/help/scenes/scenes.module.css",
     "src/components/help/scenes/skills.module.css",
     "src/components/help/scenes/spaces.module.css",
+    // « Mes erreurs »: the right answer beside the learner's, and a question put right (22 Dec 2026).
+    "src/components/mistakes/Mistakes.module.css",
     "src/components/quiz-system/FormatQuestion.module.css",
     "src/components/quiz-system/QuizResults.module.css",
+    // The path of questions marks each right one (22 Dec 2026).
+    "src/components/quiz-system/QuizShell.module.css",
     // The tutor's word order and matching pairs, once right.
     "src/components/tutor/parts/parts.module.css",
     "src/components/ui/AnswerRow.module.css",

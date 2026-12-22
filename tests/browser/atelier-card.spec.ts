@@ -97,6 +97,9 @@ const GAMES: [string, "grammar" | "vocabulary", object][] = [
     { id: "p1", point: "p0", label: "Indice 1 : déposition de Céline", text: "Je rangeais la cuisine.", result: "Céline était encore dans la cuisine.", moves: [choice("Qu’est-ce que cela prouve ?", ["Elle était là.", "Elle est partie."], true)] },
     { id: "p2", point: "p0", label: "Indice 2 : déposition de Brice", text: "J’avais déjà fermé la porte.", moves: [choice("Qu’est-ce que cela prouve ?", ["La porte était fermée avant.", "Il ferme la porte ensuite."])] },
   ] }],
+  ["deux-sens", "grammar", { steps: [{ id: "p1", point: "p0", text: "Jade avait ouvert le dossier.\nJade ouvrait le dossier.", moves: [choice("Qu’est-ce qui change dans le sens ?", ["L’ouverture est finie.", "L’ouverture est en cours."])] }] }],
+  ["dictee", "grammar", { steps: [{ id: "p1", point: "p0", text: "Quand le car est parti, les amis ___ (attendre) devant l’entrée.", audio: "Quand le car est parti, les amis attendaient devant l’entrée.", moves: [{ kind: "type", ask: "Choisissez la forme qui convient.", choices: ["attendaient", "attendait", "attendu"] }] }] }],
+  ["ensemble", "vocabulary", { steps: [{ id: "p1", point: "p0", text: "", moves: [{ kind: "multi", ask: "Lesquels vont avec « un tarif » ?", options: ["négocier un tarif", "construire un tarif", "fixer un tarif", "recruter un tarif", "appliquer un tarif"], count: 3 }] }] }],
   ["sans-le-mot", "vocabulary", { steps: [
     { id: "p1", point: "p0", label: "Brice", text: "On le signe avant de commencer un travail. Il dit combien on gagne.", moves: [{ kind: "type", ask: "De quoi parle Brice ?", choices: ["un contrat", "un entretien", "un salaire"] }] },
   ] }],
@@ -273,4 +276,58 @@ for (const width of [1280, 390])
     await expect(page.getByRole("tooltip")).toHaveText("Terminez d’abord les trois manches");
     await page.evaluate(() => (document.documentElement.dataset.theme = "dark"));
     await shot(page, `path-dark-${width}`);
+  });
+
+test("what to remember keeps its distance from the reason above and the button below", async ({ page }) => {
+  const why = "Une condition d’entrée doit être satisfaite avant de commencer.";
+  const turn = (id: string, done: boolean) => ({
+    id, point: "p0", text: "Le cours demande plusieurs choses.",
+    moves: [{ kind: "choice", ask: "Pourquoi ?", options: ["Ce qu’il faut avant.", "Ce qu’il faut après."], ...(done ? { correct: 0, why } : {}) }],
+    ...(done ? { result: "Un niveau de français B1 est un prérequis pour le cours." } : {}),
+  });
+  const game = (done: boolean) => ({ game: "intrus", play: { steps: [turn("p1", done), turn("p2", false), turn("p3", false)] } });
+  await openAtelier(page, { skill: "vocabulary", exercise: game(false), onPlay: () => ({ exercise: game(true), right: true }) });
+  for (const width of [1440, 390]) {
+    await page.setViewportSize({ width, height: 1100 });
+    if (width === 1440) {
+      await page.getByRole("button", { name: /^Jouer(?! : (à faire|\d))/u }).click();
+      await page.locator("[data-atelier-step]").getByRole("radio").first().click();
+    }
+    const card = page.locator("[data-atelier-step]");
+    await expect(card.getByText("À retenir")).toBeVisible();
+    // The parts of the card, one under the other.
+    const gaps = await card.evaluate((el) => {
+      const boxes = [...el.children].map((child) => child.getBoundingClientRect()).filter((box) => box.height);
+      return boxes.slice(1).map((box, i) => Math.round(box.top - boxes[i].bottom));
+    });
+    expect(gaps.length).toBeGreaterThanOrEqual(3);
+    for (const gap of gaps) expect(gap).toBeGreaterThanOrEqual(12);
+    await shot(page, `remember-${width}`);
+  }
+});
+
+const BANK = ["compétence", "un diplôme", "un entretien", "une expérience", "se former", "postuler", "un prérequis", "salaire"];
+for (const [width, scheme] of [[1440, "light"], [1440, "dark"], [390, "light"], [390, "dark"]] as const)
+  test(`a gap has its stage, even words, and keeps only what to compare: ${width} ${scheme}`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 1100 });
+    const text = "Le centre exige le niveau B1 avant le premier cours ; Kévin vérifie que c’est bien ___ demandé.";
+    const turn = (id: string, done: boolean) => ({
+      id, point: "p0", text,
+      moves: [{ kind: "type", ask: "Choisissez le mot qui manque. Un mot peut revenir ; certains ne servent pas.", choices: BANK, ...(done ? { answer: "un prérequis", why: "Un prérequis est une condition exigée avant le début d’une activité." } : {}) }],
+      ...(done ? { result: text.replace("___", "un prérequis") } : {}),
+    });
+    const use = (done: boolean) => ({ use: { steps: [turn("u1", done), turn("u2", false)], production: { prompt: "Présentez-vous.", checklist: ["Un mot.", "Un autre."], model: "" } } });
+    await openAtelier(page, { skill: "vocabulary", exercise: use(false), answered: ["p1.0", "p2.0", "p3.0"], onPlay: () => ({ exercise: use(true), right: false }) });
+    await page.getByRole("button", { name: "C’est parti" }).click();
+    const card = page.locator("[data-atelier-step]");
+    await expect(card.getByRole("heading", { name: "Quel mot manque ?" })).toBeVisible();
+    if (scheme === "dark") await page.evaluate(() => (document.documentElement.dataset.theme = "dark"));
+    await expect(card.getByRole("radio")).toHaveText(["compétence", "diplôme", "entretien", "expérience", "se former", "postuler", "prérequis", "salaire"]);
+    await shot(page, `gap-asked-${width}-${scheme}`);
+    await card.getByRole("radio", { name: "compétence" }).click();
+    await expect(card).toContainText("À revoir");
+    await expect(card.getByRole("radio")).toHaveCount(2);
+    await expect(card.locator("[data-stage]")).toContainText("un prérequis");
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+    await shot(page, `gap-answered-${width}-${scheme}`);
   });

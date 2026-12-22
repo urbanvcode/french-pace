@@ -2,27 +2,25 @@
 "use client";
 
 /*
- * « Créer une séance » (12.1, rethought with the user): one question at a time. The chosen
- * competence leads in colour; each answer moves on by itself and joins a trail at the top, where a
- * tap goes back to it; the last step sums everything up with « Créer la séance ». Each competence's
- * questions come from its own setup (ListeningSetup, ReadingSetup, WritingSetup, SpeakingSetup);
- * documents go through the one SourceField; the create paths are in use-create-lesson.
+ * « Créer une leçon » (22 Dec 2026): one large question at a time, three at most. The competence, the
+ * exercise, then a document or a subject; everything else already has an answer, on a line that opens
+ * its own question and comes back. Each competence's settings come from its own setup (ListeningSetup,
+ * ReadingSetup, WritingSetup, SpeakingSetup); documents go through the one SourceField; the create
+ * paths are in use-create-lesson. The window itself is shared with the activity's (components/create).
  */
-import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { rememberPlannerActivity } from "@/lib/schedule/activity-progress";
 import {
   AddIcon,
-  BackIcon,
+  AiIcon,
   ContinueIcon,
-  DurationIcon,
+  CorrectIcon,
   EditIcon,
   ExamIcon,
   GeneralCourseIcon,
-  LevelIcon,
   LoadingIcon,
   PlannerIcon,
-  QuestionsIcon,
   RestartIcon,
   iconSize,
 } from "@/components/ui/icons";
@@ -30,7 +28,6 @@ import Chip from "@/components/ui/Chip";
 import ControlButton from "@/components/ui/ControlButton";
 import Dialog from "@/components/ui/Dialog";
 import { GeneratingLine } from "@/components/ui/Progress";
-import SkillMark from "@/components/ui/SkillMark";
 import StepStage from "@/components/ui/StepStage";
 import TextArea from "@/components/ui/TextArea";
 import t from "@/components/ui/Type.module.css";
@@ -38,13 +35,18 @@ import { ErrorMessage, ManualExchange, post } from "@/components/ui";
 import { useAIProvider } from "@/lib/use-ai-provider";
 import { getLearningPreferences } from "@/components/settings/LearningPreferences";
 import { skills } from "@/lib/skill-appearance";
-import { examNames, lessonSkills, readingLengths, taskChoice, type LessonSkill } from "./catalog";
-import { draftFor, draftForSkill, facts, plannerKey, restoreDraft, type Draft, type OpenRequest } from "./draft";
+import { commonThemes, examNames, lessonSkills, readingLengths, speakingThemes, taskChoice, type Exam, type LessonSkill } from "./catalog";
+import { exerciseOf, exercisesFor, withExercise } from "./exercises";
+import { draftFor, draftForExam, draftForSkill, facts, plannerKey, restoreDraft, type Draft, type OpenRequest } from "./draft";
 import { listeningSetup } from "./ListeningSetup";
 import { readingSetup } from "./ReadingSetup";
 import { writingSetup } from "./WritingSetup";
 import { speakingSetup } from "./SpeakingSetup";
-import { Option, Options, type Question, type SetupContext, type ThemeState } from "./SkillSetup";
+import type { Question, SetupContext, ThemeState } from "./SkillSetup";
+import { Ask, Flow, Foot, SkillPictures, Tiles, WhatTabs, createWindow, flowStyles as flow } from "@/components/create/CreateFlow";
+import { openCreator } from "@/components/create/events";
+import SurfaceButton from "@/components/ui/SurfaceButton";
+import TextField from "@/components/ui/TextField";
 import { useCreateLesson } from "./use-create-lesson";
 import s from "./LessonCreator.module.css";
 
@@ -57,6 +59,8 @@ const creatorTitles: Record<LessonSkill, string> = {
   writing: "Créer un exercice d’écriture",
   speaking: "Créer une épreuve orale",
 };
+/** The three steps of the path; any other question is a setting, opened from the last one and back to it. */
+const STEPS = ["skill", "exercise", "recap"];
 /** How long a chosen answer shows ticked before the next question comes. */
 const ADVANCE_MS = 220;
 
@@ -152,7 +156,7 @@ export default function LessonCreator() {
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState<Draft>(() => draftFor({}, "B1"));
   const [file, setFile] = useState<File | null>(null);
-  const [question, setQuestion] = useState("exam");
+  const [question, setQuestion] = useState("exercise");
   const [direction, setDirection] = useState<"forward" | "back">("forward");
   const [plannerActivity, setPlannerActivity] = useState("");
   const [plannerIdentity, setPlannerIdentity] = useState<{ scheduleId: string; activityId: string } | null>(null);
@@ -163,9 +167,6 @@ export default function LessonCreator() {
   fileRef.current = file;
   const advanceTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const pendingMove = useRef<(() => void) | null>(null);
-  const idsNow = useRef<string[]>([]);
-  // Whether more of the question waits below: only then does the body's lower edge fade.
-  const [more, setMore] = useState(false);
   const stageRef = useRef<HTMLDivElement>(null);
   const moved = useRef(false);
   const themes = useThemes(open, draft, provider);
@@ -176,47 +177,37 @@ export default function LessonCreator() {
 
   const set = useCallback((patch: Partial<Draft>) => setDraft((previous) => ({ ...previous, ...patch })), []);
 
-  // The questions for a draft; the moving-on logic needs them for a draft not yet rendered.
-  const questionsFor = useCallback(
-    (d: Draft, ctx: Omit<SetupContext, "draft">): Question[] => {
-      const context = { ...ctx, draft: d };
-      return [skillQuestion(context), ...setups[d.skill](context)];
-    },
-    [],
-  );
+  // The settings a draft has: each competence's own questions.
+  const settingsFor = useCallback((d: Draft, ctx: Omit<SetupContext, "draft">): Question[] => setups[d.skill]({ ...ctx, draft: d }), []);
 
-  function go(to: string, list: string[]) {
+  function go(to: string) {
     if (advanceTimer.current) clearTimeout(advanceTimer.current);
     pendingMove.current = null;
-    setDirection(list.indexOf(to) < list.indexOf(question) ? "back" : "forward");
+    const rank = (id: string) => (STEPS.includes(id) ? STEPS.indexOf(id) : STEPS.length);
+    setDirection(rank(to) < rank(question) ? "back" : "forward");
     moved.current = true;
     setQuestion(to);
   }
 
-  /** After a single choice: show it ticked, then move to whatever follows it in the new draft. */
-  function advanceFrom(from: string, next: Draft) {
+  /** After a single choice: show it chosen, then move on. */
+  function advance(to: string) {
     if (advanceTimer.current) clearTimeout(advanceTimer.current);
     const move = () => {
       advanceTimer.current = null;
-      pendingMove.current = null;
-      const ids = [...questionsFor(next, { ...ctxBase, set, pick: set, pickDraft: setDraft }).map((q) => q.id), "recap"];
-      const at = ids.indexOf(from);
-      setDirection("forward");
-      moved.current = true;
-      setQuestion(ids[Math.min(at + 1, ids.length - 1)]);
+      go(to);
     };
     pendingMove.current = move;
     advanceTimer.current = setTimeout(move, ADVANCE_MS);
   }
 
   /** Continuer: a choice already moving on finishes its move now, rather than being cut short. */
-  function forward(next: string) {
+  function forward(to: string) {
     if (pendingMove.current) {
       if (advanceTimer.current) clearTimeout(advanceTimer.current);
       pendingMove.current();
       return;
     }
-    go(next, idsNow.current);
+    go(to);
   }
 
   const ctxBase = {
@@ -266,47 +257,23 @@ export default function LessonCreator() {
     pick: (patch) => {
       const next = { ...draftRef.current, ...patch };
       setDraft(next);
-      advanceFrom(question, next);
+      advance("recap");
     },
     pickDraft: (next) => {
       setDraft(next);
-      advanceFrom(question, next);
+      advance("recap");
     },
   };
 
-  function skillQuestion(c: SetupContext): Question {
-    const d = c.draft;
-    return {
-      id: "skill",
-      title: "Que voulez-vous travailler ?",
-      name: "Compétence",
-      answer: skills[d.skill].shortLabel,
-      detail: skills[d.skill].label,
-      mark: <SkillMark skill={d.skill} size="sm" />,
-      body: (
-        <Options label="Compétence" columns={2}>
-          {lessonSkills.map((id) => (
-            <Option
-              key={id}
-              badge={<SkillMark skill={id} size="md" />}
-              name={skills[id].shortLabel}
-              hint={skills[id].label}
-              selected={d.skill === id}
-              onClick={() => {
-                const next = id === d.skill ? d : draftForSkill(d, id);
-                if (id !== d.skill) {
-                  setFile(null);
-                  setPlannerActivity("");
-                  created.setError("");
-                  created.setManualPrompt("");
-                }
-                c.pickDraft(next);
-              }}
-            />
-          ))}
-        </Options>
-      ),
-    };
+  function chooseSkill(id: LessonSkill) {
+    if (id !== draft.skill) {
+      setDraft(draftForSkill(draft, id));
+      setFile(null);
+      setPlannerActivity("");
+      created.setError("");
+      created.setManualPrompt("");
+    }
+    advance("exercise");
   }
 
   // Opening: a page asks with `frenchprep:create-lesson`.
@@ -330,23 +297,11 @@ export default function LessonCreator() {
       setPlannerActivity(detail.origin === "planner" ? detail.activityTitle || detail.theme || "Activité de votre programme" : "");
       setDraft(next);
       setFile(null);
-      // The competence is known, so the first question is the next one; /new without one asks it.
-      // Step 2 means the course is given: the planner's choices are all made, so it opens on the
-      // recap; elsewhere (« Créer un entraînement ciblé ») on the question after the course.
+      // The competence is known, so the first question is the exercise; without one, it is asked first.
+      // From the planner every choice is made: it opens on the last step.
       const stub = { ...ctxBase, set, pick: set, pickDraft: setDraft, oneField: false };
-      const ids = [...questionsFor(next, stub).map((q) => q.id), "recap"];
-      const afterExam = ids[ids.indexOf("exam") + 1] || "recap";
-      setQuestion(
-        restored && ids.includes(restored)
-          ? restored
-          : detail.step === 2
-            ? detail.origin === "planner"
-              ? "recap"
-              : afterExam
-            : detail.chooseSkill
-              ? "skill"
-              : "exam",
-      );
+      const known = [...STEPS, ...settingsFor(next, stub).map((q) => q.id)];
+      setQuestion(restored && known.includes(restored) ? restored : detail.step === 2 && detail.origin === "planner" ? "recap" : detail.chooseSkill ? "skill" : "exercise");
       setDirection("forward");
       moved.current = false;
       created.reset();
@@ -382,111 +337,24 @@ export default function LessonCreator() {
     if (advanceTimer.current) clearTimeout(advanceTimer.current);
   }, []);
 
-  useEffect(() => {
-    const region = stageRef.current?.closest<HTMLElement>("[role='region']");
-    if (!open || !region) return;
-    const check = () => setMore(region.scrollTop + region.clientHeight < region.scrollHeight - 4);
-    check();
-    region.addEventListener("scroll", check, { passive: true });
-    const observer = new ResizeObserver(check);
-    observer.observe(region);
-    if (stageRef.current) observer.observe(stageRef.current);
-    return () => {
-      region.removeEventListener("scroll", check);
-      observer.disconnect();
-    };
-  }, [open, question]);
-
   if (!open) return null;
 
   const f = facts(draft);
   const skill = draft.skill;
-  const list = [...questionsFor(draft, ctx), recapQuestion()];
-  const ids = list.map((q) => q.id);
-  idsNow.current = ids;
-  const index = Math.max(0, ids.indexOf(question));
-  const current = list[index];
-  const done = list.slice(0, index);
-  const answered = list.slice(0, -1);
-  const allReady = answered.every((q) => q.ready !== false);
-  const onRecap = current.id === "recap";
-
-  function recapQuestion(): Question {
-    const rows = questionsFor(draft, ctx);
-    const progress = created.readingProgress;
-    return {
-      id: "recap",
-      title: "Votre séance est prête à créer",
-      name: "Résumé",
-      answer: "",
-      mark: null,
-      body: (
-        <div className={s.stack}>
-          <ul className={s.recap} aria-label="Résumé de vos choix">
-            {rows.map((row) => (
-              <li key={row.id} data-missing={row.ready === false || undefined}>
-                <span className={s.recapMark}>{row.mark}</span>
-                <span className={s.recapText}>
-                  <span className={s.recapName}>{row.name}</span>
-                  <span className={s.recapAnswer}>{row.answer}</span>
-                  {row.detail && <span className={s.recapDetail}>{row.detail}</span>}
-                </span>
-                <ControlButton variant="icon" size="inline" tooltip={`Modifier : ${row.name}`} disabled={busy} onClick={() => go(row.id, ids)}>
-                  <EditIcon size={iconSize.sm} />
-                </ControlButton>
-              </li>
-            ))}
-          </ul>
-          {(draft.instructions || plannerActivity) && (
-            <TextArea
-              label={f.readingExam ? "Objectif de votre programme · adaptable" : "Consigne de votre programme"}
-              rows={3}
-              value={draft.instructions}
-              disabled={busy}
-              onChange={(event) => set({ instructions: event.target.value })}
-              status={
-                f.readingExam
-                  ? "Cet objectif sera adapté au format choisi : des documents originaux et des questions propres à l’examen. Une publication citée reste une référence, pas un article importé."
-                  : undefined
-              }
-            />
-          )}
-          {f.fullExam && (
-            <span className={t.meta}>Comme à l’examen : plusieurs niveaux de difficulté et des thèmes variés. Aucun niveau ni thème unique à sélectionner.</span>
-          )}
-          {f.readingExam && (
-            <span className={t.meta} role="status">
-              {progress
-                ? `Questions vérifiées : ${progress.questionsCompleted}/${progress.questionsTotal} · unités de lecture : ${progress.completed}/${progress.total}. `
-                : ""}
-              Documents variés · quatre choix · survol et menu des mots disponibles · pratique ou simulation après création.
-            </span>
-          )}
-          {busy && <CreatingLine stage={created.stage} progress={progress ? progress.questionsCompleted / Math.max(1, progress.questionsTotal) : undefined} />}
-          {created.manualPrompt && <ManualExchange prompt={created.manualPrompt} response="" setResponse={() => {}} />}
-          <ErrorMessage message={created.error} report="Lessons: create a lesson" />
-          {f.readingExam && !busy && (progress || created.error) && (
-            <ControlButton variant="quiet" size="row" className={s.resetSeries} icon={<RestartIcon size={iconSize.md} />} onClick={created.reset}>
-              Préparer une nouvelle série
-            </ControlButton>
-          )}
-        </div>
-      ),
-    };
-  }
-
-  const back = index > 0 && (
-    <ControlButton variant="quiet" size="row" icon={<BackIcon size={iconSize.md} />} disabled={busy} onClick={() => go(ids[index - 1], ids)}>
-      Retour
-    </ControlButton>
-  );
-  const mainDisabled = onRecap ? busy || !ready || !allReady || !!created.manualPrompt : current.ready === false;
+  const settings = settingsFor(draft, ctx);
+  const setting = settings.find((q) => q.id === question);
+  const step = question === "skill" ? 0 : question === "exercise" ? 1 : 2;
+  // The one thing the last step asks out loud: the document, or a subject. The rest are lines below.
+  const lead = settings.find((q) => q.id === "source") ?? settings.find((q) => q.id === "theme");
+  const missing = settings.find((q) => q.ready === false);
+  const progress = created.readingProgress;
+  const leadTitle = !lead ? "Votre séance est prête" : lead.id === "source" ? "Quel document ?" : "Un sujet en tête ?";
 
   return (
     <Dialog
       open={open}
-      size="large"
-      title={creatorTitles[skill]}
+      size="full"
+      title={question === "skill" ? "Créer une leçon" : creatorTitles[skill]}
       dismissible={!busy}
       closeButton
       scrollBody
@@ -494,28 +362,9 @@ export default function LessonCreator() {
         if (advanceTimer.current) clearTimeout(advanceTimer.current);
         setOpen(false);
       }}
-      className={`lesson-creator ${s.dialog} ${s[`tone_${skill}`]}`}
-      actions={
-        <div className={s.launch}>
-          <Summary draft={draft} />
-          <span className={s.launchActions}>
-            {back}
-            <ControlButton
-              variant="secondary"
-              tinted
-              size="row"
-              className={s.main}
-              disabled={mainDisabled}
-              icon={busy ? <LoadingIcon size={iconSize.md} className="spin" /> : onRecap ? <AddIcon size={iconSize.md} /> : <ContinueIcon size={iconSize.md} />}
-              onClick={() => (onRecap ? void created.create() : forward(ids[index + 1]))}
-            >
-              {busy ? "Création en cours…" : onRecap ? "Créer la séance" : "Continuer"}
-            </ControlButton>
-          </span>
-        </div>
-      }
+      className={`lesson-creator ${createWindow} ${s[`tone_${skill}`]}`}
     >
-      <div className={s.guide} data-creator-skill={skill} data-more={more || undefined}>
+      <Flow skill={skill} steps={["Que voulez-vous travailler ?", "Quel exercice ?", leadTitle]} step={step} onStep={(index) => go(STEPS[index])} busy={busy}>
         {plannerActivity && (
           <aside className={s.planner} aria-label="Activité du planificateur">
             <PlannerIcon size={iconSize.md} aria-hidden="true" />
@@ -529,58 +378,170 @@ export default function LessonCreator() {
             </span>
           </aside>
         )}
-        <ol className={s.trail} aria-label="Vos réponses">
-          {done.map((q, order) => (
-            <li key={q.id} className="motion-fade-in" style={{ "--motion-order": order } as CSSProperties}>
-              <Chip icon={q.mark} disabled={busy} aria-label={`Modifier : ${q.name}, ${q.answer}`} onClick={() => go(q.id, ids)}>
-                {q.answer}
-              </Chip>
-            </li>
-          ))}
-        </ol>
         <fieldset className={s.fields} disabled={busy}>
           <div ref={stageRef}>
-            <StepStage stepKey={current.id} direction={direction}>
-              <section className={s.question} data-question={current.id} aria-labelledby={`lesson-question-${current.id}`}>
-                <span className={t.meta}>{onRecap ? "Dernière étape" : `Question ${index + 1} sur ${list.length - 1}`}</span>
-                <h3 id={`lesson-question-${current.id}`} className={s.questionTitle} tabIndex={-1}>
-                  {current.title}
-                </h3>
-                {current.body}
-              </section>
+            <StepStage stepKey={question} direction={direction}>
+              {question === "skill" ? (
+                <Ask id="skill" title="Que voulez-vous travailler ?">
+                  <WhatTabs
+                    value="lesson"
+                    onChange={() => {
+                      setOpen(false);
+                      openCreator("activity");
+                    }}
+                  />
+                  <SkillPictures ids={lessonSkills} value={skill} onPick={(id) => chooseSkill(id as LessonSkill)} />
+                </Ask>
+              ) : question === "exercise" ? (
+                <Ask id="exercise" title="Quel exercice ?">
+                  <div className={flow.chips} role="group" aria-label="Parcours">
+                    {(["tcf", "tef", "general"] as Exam[]).map((exam) => (
+                      <Chip key={exam} selected={draft.exam === exam} icon={exam === "general" ? <GeneralCourseIcon size={iconSize.sm} aria-hidden="true" /> : <ExamIcon size={iconSize.sm} aria-hidden="true" />} onClick={() => setDraft(draftForExam(draft, exam, !!plannerActivity))}>
+                        {examNames[exam]}
+                      </Chip>
+                    ))}
+                  </div>
+                  <Tiles
+                    label="Exercice"
+                    items={exercisesFor(draft)}
+                    chosen={(id) => id === exerciseOf(draft)}
+                    onPick={(id) => {
+                      setDraft(withExercise(draft, id, file));
+                      advance("recap");
+                    }}
+                  />
+                  <Foot onBack={() => go("skill")}>
+                    <ControlButton variant="primary" size="row" icon={<ContinueIcon size={iconSize.md} aria-hidden="true" />} onClick={() => forward("recap")}>
+                      Continuer
+                    </ControlButton>
+                  </Foot>
+                </Ask>
+              ) : setting ? (
+                <Ask id={setting.id} title={setting.title}>
+                  <div className={s.setting}>{setting.body}</div>
+                  <Foot>
+                    <ControlButton variant="primary" size="row" disabled={setting.ready === false} icon={<CorrectIcon size={iconSize.md} aria-hidden="true" />} onClick={() => forward("recap")}>
+                      C’est bon
+                    </ControlButton>
+                  </Foot>
+                </Ask>
+              ) : (
+                <Ask id="recap" title={leadTitle}>
+                  <Summary draft={draft} />
+                  <div className={flow.group}>
+                    {lead?.id === "source" ? lead.body : lead ? <Subject draft={draft} themes={themes} onTheme={(theme) => set({ theme })} /> : null}
+                    {(draft.instructions || plannerActivity) && (
+                      <TextArea
+                        label={f.readingExam ? "Objectif de votre programme · adaptable" : "Consigne de votre programme"}
+                        rows={3}
+                        value={draft.instructions}
+                        disabled={busy}
+                        onChange={(event) => set({ instructions: event.target.value })}
+                        status={
+                          f.readingExam
+                            ? "Cet objectif sera adapté au format choisi : des documents originaux et des questions propres à l’examen. Une publication citée reste une référence, pas un article importé."
+                            : undefined
+                        }
+                      />
+                    )}
+                    <ul className={s.lines} aria-label="Résumé de vos choix">
+                      {settings
+                        .filter((q) => q !== lead)
+                        .map((q) => (
+                          <li key={q.id} data-missing={q.ready === false || undefined}>
+                            <SurfaceButton aria-label={`Modifier : ${q.name}, ${q.answer}`} onClick={() => go(q.id)}>
+                              {q.mark}
+                              <span>{q.name}</span>
+                              <b>{q.answer}</b>
+                              <EditIcon size={iconSize.md} aria-hidden="true" />
+                            </SurfaceButton>
+                          </li>
+                        ))}
+                    </ul>
+                    {f.fullExam && <span className={flow.note}>Comme à l’examen : plusieurs niveaux de difficulté et des thèmes variés.</span>}
+                    {f.readingExam && progress && (
+                      <span className={flow.note} role="status">{`Questions vérifiées : ${progress.questionsCompleted}/${progress.questionsTotal} · unités de lecture : ${progress.completed}/${progress.total}.`}</span>
+                    )}
+                    {busy && <CreatingLine stage={created.stage} progress={progress ? progress.questionsCompleted / Math.max(1, progress.questionsTotal) : undefined} />}
+                    {created.manualPrompt && <ManualExchange prompt={created.manualPrompt} response="" setResponse={() => {}} />}
+                    <ErrorMessage message={created.error} report="Lessons: create a lesson" />
+                    {f.readingExam && !busy && (progress || created.error) && (
+                      <ControlButton variant="quiet" size="row" icon={<RestartIcon size={iconSize.md} />} onClick={created.reset}>
+                        Préparer une nouvelle série
+                      </ControlButton>
+                    )}
+                    <Foot onBack={() => go("exercise")} busy={busy}>
+                      <ControlButton
+                        variant="primary"
+                        size="row"
+                        disabled={busy || !ready || !!missing || !!created.manualPrompt}
+                        icon={busy ? <LoadingIcon size={iconSize.md} className="spin" /> : <AddIcon size={iconSize.md} aria-hidden="true" />}
+                        onClick={() => void created.create()}
+                      >
+                        {busy ? "Création en cours…" : "Créer la séance"}
+                      </ControlButton>
+                    </Foot>
+                  </div>
+                </Ask>
+              )}
             </StepStage>
           </div>
         </fieldset>
-      </div>
+      </Flow>
     </Dialog>
   );
 }
 
-/** The session summed up at the foot: competence, format, course, level, questions, time. */
+/** A subject of your own, the AI's ideas, or one of the usual ones. Empty is a surprise. */
+function Subject({ draft: d, themes, onTheme }: { draft: Draft; themes: ThemeState; onTheme: (theme: string) => void }) {
+  const chosen = d.theme.trim();
+  const usual = d.skill === "speaking" ? speakingThemes(d.exam, d.task) : commonThemes[d.skill];
+  const ideas = [...new Set(themes.suggested.length ? themes.suggested : [...themes.recent.slice(0, 3), ...usual])].slice(0, 8);
+  return (
+    <>
+      <TextField
+        label="Votre thème, si vous en avez un"
+        aria-label="Votre thème"
+        value={d.theme}
+        onChange={(event) => onTheme(event.target.value)}
+        onBlur={(event) => themes.remember(event.target.value)}
+        placeholder="Laissez vide pour une surprise"
+      />
+      <div className={flow.chips} role="group" aria-label="Idées de thèmes">
+        {ideas.map((item) => (
+          <Chip
+            key={item}
+            selected={chosen === item}
+            onClick={() => {
+              onTheme(chosen === item ? "" : item);
+              if (chosen !== item) themes.remember(item);
+            }}
+          >
+            {item}
+          </Chip>
+        ))}
+        <ControlButton size="row" disabled={themes.busy} icon={themes.busy ? <LoadingIcon size={iconSize.md} className="spin" /> : <AiIcon size={iconSize.md} />} onClick={themes.suggest}>
+          {themes.busy ? "Recherche…" : "Proposer avec l’IA"}
+        </ControlButton>
+      </div>
+      <ErrorMessage message={themes.error} report="Lessons: themes" />
+    </>
+  );
+}
+
+/** The session in one line: competence, format, course, level, questions, time. */
 function Summary({ draft: d }: { draft: Draft }) {
   const f = facts(d);
-  const marks: { key: string; icon: ReactNode; text: string }[] = [
-    { key: "exam", icon: d.exam === "general" ? <GeneralCourseIcon size={iconSize.sm} /> : <ExamIcon size={iconSize.sm} />, text: examNames[d.exam] },
-    { key: "level", icon: <LevelIcon size={iconSize.sm} />, text: f.fullExam ? "Niveaux progressifs" : d.level },
-  ];
-  if (f.questions) marks.push({ key: "questions", icon: <QuestionsIcon size={iconSize.sm} />, text: `${!f.ai && !f.sourceClip && d.quizDepth !== "auto" ? "jusqu’à " : ""}${f.questions} questions` });
-  if (f.minutes) marks.push({ key: "minutes", icon: <DurationIcon size={iconSize.sm} />, text: `${f.minutes} min` });
+  const words = [
+    formatName(d),
+    examNames[d.exam],
+    f.fullExam ? "niveaux progressifs" : d.level,
+    f.questions ? `${!f.ai && !f.sourceClip && d.quizDepth !== "auto" ? "jusqu’à " : ""}${f.questions} questions` : "",
+    f.minutes ? `${f.minutes} min` : "",
+  ].filter(Boolean);
   return (
-    <span className={s.summary} aria-live="polite">
-      <SkillMark skill={d.skill} size="md" />
-      <span className={s.summaryText}>
-        <span className={s.summaryName}>
-          {skills[d.skill].shortLabel} · {formatName(d)}
-        </span>
-        <span className={s.summaryMarks}>
-          {marks.map((m) => (
-            <span key={m.key}>
-              <span aria-hidden="true">{m.icon}</span>
-              {m.text}
-            </span>
-          ))}
-        </span>
-      </span>
+    <span className={flow.chosen} role="region" aria-label="Votre séance" aria-live="polite">
+      <b>{skills[d.skill].shortLabel}</b>, {words.join(" · ")}
     </span>
   );
 }

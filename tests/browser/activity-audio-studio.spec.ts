@@ -274,7 +274,7 @@ test("new activities stay silent and persona-free until explicit audio generatio
   await expect(
     studio.getByRole("button", { name: "Studio audio", exact: true }),
   ).toBeVisible();
-  await expect(studio.locator("[data-speaker-id]")).toHaveCount(0);
+  await expect(studio.getByText("Pas encore d’audio pour cette écoute", { exact: false })).toBeVisible();
   expect(state.requests).toHaveLength(0);
   expect(calls).toEqual([]);
   await expect(studio.locator("select")).toHaveCount(0);
@@ -609,7 +609,7 @@ test("running dialogue uses a slim waiting indicator until real blocks finish", 
   await expect(bar).toHaveAttribute("max", "2");
 });
 
-test("cast stays centered with stable appearances and only the active speaker talks", async ({
+test("the cast stands together with stable appearances and only the active speaker talks", async ({
   page,
 }, info) => {
   const state = await setup(page, false, false, false, true);
@@ -628,20 +628,14 @@ test("cast stays centered with stable appearances and only the active speaker ta
       elements.map((el) => el.getAttribute("data-appearance")),
     );
   expect(new Set(appearances).size).toBe(4);
-  const centered = () =>
-    page.locator("[data-cast-count]").evaluate((el) => {
-      const slots = [...el.querySelectorAll("[data-speaker-id]")].map(
-        (person) =>
-          person.querySelector("svg[data-appearance]")!.getBoundingClientRect(),
-      );
-      const box = el.parentElement!.getBoundingClientRect();
-      return Math.abs(
-        slots.reduce((sum, rect) => sum + rect.x + rect.width / 2, 0) /
-          slots.length -
-          (box.x + box.width / 2),
-      );
+  // Side by side in the card, at any width, and never past its edge.
+  const together = () =>
+    people.evaluateAll((elements) => {
+      const card = elements[0].closest("section")!.getBoundingClientRect();
+      const boxes = elements.map((el) => el.getBoundingClientRect());
+      return boxes.every((box, index) => box.left >= card.left && box.right <= card.right && (!index || box.left >= boxes[index - 1].right || box.top >= boxes[index - 1].bottom));
     });
-  expect(await centered()).toBeLessThan(1);
+  expect(await together()).toBe(true);
   const play = page.getByRole("button", {
     name: "Écouter le document",
     exact: true,
@@ -649,9 +643,6 @@ test("cast stays centered with stable appearances and only the active speaker ta
   await expect(play).toBeEnabled();
   await play.click();
   await expect(people.locator('svg[data-talking="true"]')).toHaveCount(1);
-  await page
-    .locator("[data-cast-count]")
-    .screenshot({ path: info.outputPath("cast-speaking.png") });
   await page.getByRole("button", { name: "Pause", exact: true }).click();
   await expect(people.locator('svg[data-talking="true"]')).toHaveCount(0);
   await page.reload();
@@ -664,16 +655,7 @@ test("cast stays centered with stable appearances and only the active speaker ta
       ),
   ).toEqual(appearances);
   await page.setViewportSize({ width: 390, height: 844 });
-  expect(await centered()).toBeLessThan(1);
-  await page
-    .locator("[data-cast-count]")
-    .screenshot({ path: info.outputPath("cast-mobile.png") });
-  expect(
-    await people.evaluateAll((elements) => {
-      const boxes = elements.map((el) => el.getBoundingClientRect());
-      return Math.abs(boxes[0].y - boxes[1].y) < 1 && boxes[2].y > boxes[0].y;
-    }),
-  ).toBe(true);
+  expect(await together()).toBe(true);
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page
     .getByRole("button", { name: /^(Continuer l’écoute|Écouter le document)$/ })

@@ -5,35 +5,36 @@ import { formatQuotedNodes } from "@/components/ui/QuotedText";
 import PageWash from "@/components/ui/PageWash";
 import Tabs from "@/components/ui/Tabs";
 import Surface from "@/components/ui/Surface";
-import SectionHeading from "@/components/ui/SectionHeading";
 import DataTable from "@/components/ui/DataTable";
 import { ProgressBar } from "@/components/ui/Progress";
-import ModeSwitch from "@/components/ui/ModeSwitch";
 import Chip from "@/components/ui/Chip";
 import Toggle from "@/components/ui/Toggle";
 import SearchField from "@/components/ui/SearchField";
 import t from "@/components/ui/Type.module.css";
 import h from "./RevisionStudio.module.css";
 import r from "./RevisionSetup.module.css";
-import Badge from "@/components/ui/Badge";
 import ScheduledActivities from "./ScheduledActivities";
-import type { SkillId } from "@/lib/skill-appearance";
+import { skillColors, type SkillId } from "@/lib/skill-appearance";
+import PageHero from "./PageHero";
 import RevisionQuiz from "./RevisionQuiz";
 import { Skeleton } from "@/components/ui/Progress";
-import ControlButton from "@/components/ui/ControlButton";
+import ControlButton, { ControlLink } from "@/components/ui/ControlButton";
 import { Confirmation } from "@/components/ui/Dialog";
 import SurfaceButton from "@/components/ui/SurfaceButton";
 import IconMark from "@/components/ui/IconMark";
 import {
+  AddIcon,
   AiIcon,
+  AllCategoriesIcon,
   BackIcon,
+  CardsIcon,
   CloseIcon,
   ContinueIcon,
-  CorrectIcon,
   DeleteIcon,
+  DisclosureIcon,
   DurationIcon,
+  LessonIcon,
   HintIcon,
-  InfoIcon,
   SeriesIcon,
   ThemesIcon,
   RandomPickIcon,
@@ -41,30 +42,26 @@ import {
   ActivityListIcon,
   RevisionIcon,
   PlannerIcon,
-  TrainTaskIcon,
-  SaveActivityIcon,
   LoadingIcon,
   PlayIcon,
   RestartIcon,
-  SearchIcon,
-  TranslateIcon,
   WordIcon,
   iconSize,
 } from "@/components/ui/icons";
-import {
-  Filter,
-  GraduationCap,
-  Grid2X2,
-} from "lucide-react";
 import { formatDuration, type RevisionMode as Mode, type RevisionSession } from "./revision-quiz";
 import {
   practiceFormats,
   practiceFormatLabels,
+  selectedPracticeFormats,
+  togglePracticeFormat,
 } from "@/lib/interactive-practice";
-import PracticeTargetControls from "@/components/PracticeTargetControls";
+import PracticeFormatIcon from "@/components/PracticeFormatIcon";
+import { openCreator } from "@/components/create/events";
+import SkillDrawing from "@/components/ui/SkillDrawing";
+import TextField from "@/components/ui/TextField";
 
 import { useRouter, useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { ErrorMessage, ManualExchange, post } from "@/components/ui";
 import { useAIProvider } from "@/lib/use-ai-provider";
 import { VOCABULARY_THEMES } from "@/lib/vocabulary-themes";
@@ -108,26 +105,70 @@ const modeOptions: { id: Mode; title: string; description: string }[] = [
   {
     id: "vocabulary",
     title: "Vocabulaire",
-    description: "Expressions enregistrées, en priorité celles à revoir.",
+    description: "Des questions sur vos mots",
   },
   {
     id: "grammar",
     title: "Grammaire",
-    description:
-      "Notions du catalogue, avec des questions créées pour la séance.",
+    description: "Des questions sur vos notions",
   },
   {
     id: "mixed",
-    title: "Un mélange des deux",
-    description: "Un partage équilibré entre vocabulaire et grammaire.",
+    title: "Un mélange",
+    description: "Des mots et de la grammaire",
   },
   {
     id: "flashcards",
     title: "Cartes mémoire",
-    description: "Retournez les cartes puis notez votre rappel.",
+    description: "Des cartes à retourner",
   },
 ];
 const levels = ["A1", "A2", "B1", "B2", "C1", "C2"];
+
+const modeTones: Record<Mode, string> = { vocabulary: skillColors.vocabulary, grammar: skillColors.grammar, mixed: skillColors.speaking, flashcards: skillColors.reading, essentials: skillColors.vocabulary };
+
+/** One question of the set-up: its name at the left, its answers in a line. */
+function Setting({ name, children }: { name: string; children: ReactNode }) {
+  return (
+    <div className={r.setting}>
+      <h2>{name}</h2>
+      <div>{children}</div>
+    </div>
+  );
+}
+
+const SHOWN = 12;
+type Item = { id: string; label: string; count?: number; hint?: string; marked?: boolean };
+/** Themes, series or notions as words you tick: the first ones, a search, and the rest on demand. */
+function Choices({ label, search, items, picked, onPick }: { label: string; search: string; items: Item[]; picked: string[]; onPick: (id: string) => void }) {
+  const [query, setQuery] = useState("");
+  const [all, setAll] = useState(false);
+  // What was ticked when the list opened comes first, then holds its place while you tick.
+  const [first] = useState(() => new Set(picked));
+  const needle = query.trim().toLocaleLowerCase("fr");
+  const found = items
+    .filter((item) => !needle || `${item.label} ${item.hint ?? ""}`.toLocaleLowerCase("fr").includes(needle))
+    .sort((a, b) => Number(first.has(b.id)) - Number(first.has(a.id)));
+  const shown = all || needle ? found : found.slice(0, SHOWN);
+  return (
+    <div className={r.choices}>
+      {items.length > SHOWN && <SearchField className={r.search} label={search} placeholder="Rechercher…" value={query} onChange={(event) => setQuery(event.target.value)} />}
+      <div className={r.chips} role="group" aria-label={label}>
+        {shown.map((item) => (
+          <Chip key={item.id} selected={picked.includes(item.id)} count={item.count} title={item.hint} icon={item.marked ? <LessonIcon size={iconSize.sm} aria-hidden="true" /> : undefined} onClick={() => onPick(item.id)}>
+            {item.label}
+          </Chip>
+        ))}
+        {!shown.length && <span className={r.note}>Aucun résultat. Essayez un autre mot.</span>}
+      </div>
+      {!all && !needle && found.length > SHOWN && (
+        <ControlButton variant="quiet" size="row" icon={<DisclosureIcon size={iconSize.md} aria-hidden="true" />} onClick={() => setAll(true)}>
+          Voir les autres
+        </ControlButton>
+      )}
+    </div>
+  );
+}
 
 function formatDate(value: string) {
   return new Intl.DateTimeFormat("fr-FR", {
@@ -220,10 +261,7 @@ export default function RevisionStudio({
   const [selectedVocabularyThemes, setSelectedVocabularyThemes] = useState<
     string[]
   >([]);
-  const [vocabularyThemeSearch, setVocabularyThemeSearch] = useState("");
-  const [seriesSearch, setSeriesSearch] = useState("");
   const [sourcePick, setSourcePick] = useState<"due" | "themes" | "series" | "random">("due");
-  const [topicSearch, setTopicSearch] = useState("");
   const [topicLevel, setTopicLevel] = useState("Tous");
   const [selectedTopics, setSelectedTopics] = useState<string[]>(
     initialTopicId ? [initialTopicId] : [],
@@ -283,12 +321,6 @@ export default function RevisionStudio({
           many: pickedSeries.length > 1,
         }
       : undefined;
-  const visibleVocabularyThemes = useMemo(() => {
-    const query = vocabularyThemeSearch.trim().toLocaleLowerCase("fr");
-    return VOCABULARY_THEMES.filter(
-      ({ label }) => !query || label.toLocaleLowerCase("fr").includes(query),
-    );
-  }, [vocabularyThemeSearch]);
   const selectedThemeWordCount = selectedVocabularyThemes.reduce(
     (total, theme) => total + (vocabularyThemeCounts[theme] || 0),
     0,
@@ -370,18 +402,6 @@ export default function RevisionStudio({
     historyDirection,
     loadHistory,
   ]);
-
-  const visibleTopics = useMemo(() => {
-    const query = topicSearch.trim().toLocaleLowerCase("fr");
-    return topics.filter(
-      (topic) =>
-        (topicLevel === "Tous" || topic.level === topicLevel) &&
-        (!query ||
-          `${topic.title} ${topic.description} ${topic.categoryTitle}`
-            .toLocaleLowerCase("fr")
-            .includes(query)),
-    );
-  }, [topics, topicSearch, topicLevel]);
 
   function toggleTopic(id: string) {
     setManualPrompt("");
@@ -686,26 +706,7 @@ export default function RevisionStudio({
   }
 
   const answeredCount = overview?.active?.questions.filter((question) => question.answer).length ?? 0;
-  const modeTitle = modeOptions.find((option) => option.id === mode)?.title ?? "";
   const goalUnit = targetMode === "time" ? "min" : mode === "flashcards" ? "cartes" : "questions";
-  const selectionSummary =
-    mode === "vocabulary"
-      ? randomVocabulary
-        ? "Aléatoire · tous les thèmes"
-        : selectedSeries
-          ? `${selectedSeries.many ? "" : "Série "}${selectedSeries.title} · ${selectedSeries.wordCount} mots`
-          : selectedVocabularyThemes.length
-            ? `${selectedVocabularyThemes.length} thème${selectedVocabularyThemes.length > 1 ? "s" : ""} · ${selectedThemeWordCount} mots`
-            : includeOtherSaved
-              ? "Mots à réviser, puis vos autres mots"
-              : `Mots à réviser · ${overview?.dueCount ?? 0}`
-      : mode === "flashcards"
-        ? selectedSeries
-          ? `${selectedSeries.many ? "" : "Série "}${selectedSeries.title} · ${selectedSeries.wordCount} mots`
-          : `${availableVocabCount} carte${availableVocabCount > 1 ? "s" : ""} disponible${availableVocabCount > 1 ? "s" : ""}`
-        : selectedTopics.length
-          ? `${selectedTopics.length} notion${selectedTopics.length > 1 ? "s" : ""}${mode === "mixed" ? " · mots à réviser" : ""}`
-          : "Aucune notion choisie";
   const goalNote = selectedSeries
     ? `${selectedSeries.wordCount} mots dans ${selectedSeries.many ? "ces séries" : "cette série"}${selectedSeries.many ? ", avant retrait des doublons" : ""}.`
     : selectedVocabularyThemes.length
@@ -718,7 +719,9 @@ export default function RevisionStudio({
             ? "Une cible de temps reste indicative : aucune question ne disparaîtra."
             : includeOtherSaved
               ? "Les mots dus passent en premier, puis les autres mots enregistrés."
-              : `${availableVocabCount} ${mode === "flashcards" ? "carte" : "mot"}${availableVocabCount > 1 ? "s" : ""} à réviser${availableVocabCount < requestedVocabCount ? ` · ${requestedVocabCount - availableVocabCount} de moins que votre objectif` : ""}.`;
+              : availableVocabCount < requestedVocabCount
+                ? `Vous avez ${availableVocabCount} ${mode === "flashcards" ? "carte" : "mot"}${availableVocabCount > 1 ? "s" : ""} à revoir : la séance sera plus courte.`
+                : "";
 
   // Series tick on and off, like themes; the goal follows the words they hold together.
   const pickSeries = (seriesId: string) => {
@@ -738,11 +741,6 @@ export default function RevisionStudio({
     clearManualGeneration();
     setError("");
   };
-  const seriesQuery = seriesSearch.trim().toLocaleLowerCase("fr");
-  const visibleSeries = series.filter(
-    (item) => !seriesQuery || item.title.toLocaleLowerCase("fr").includes(seriesQuery),
-  );
-
   // Where the words come from: one choice, each with its own icon, then only that choice's list.
   type WordSource = "due" | "themes" | "series" | "random";
   const vocabSource: WordSource = randomVocabulary
@@ -790,449 +788,245 @@ export default function RevisionStudio({
     />
   );
 
+  const chooseMode = (next: Mode) => {
+    setMode(next);
+    if (next !== "vocabulary") {
+      setSelectedVocabularyThemes([]);
+      setRandomVocabulary(false);
+    }
+    if (next !== "vocabulary" && next !== "flashcards") setSelectedSeriesIds([]);
+    clearManualGeneration();
+    setError("");
+  };
+  const pickTheme = (id: string) => {
+    setSelectedVocabularyThemes((current) => (current.includes(id) ? current.filter((item) => item !== id) : [...current, id]));
+    clearManualGeneration();
+    setError("");
+  };
+  /** The session in one line, beside the button that prepares it. */
+  const about =
+    mode === "grammar" || mode === "mixed"
+      ? selectedTopics.length === 1
+        ? (topics.find((topic) => topic.id === selectedTopics[0])?.title ?? "une notion")
+        : `${selectedTopics.length} notions`
+      : vocabSource === "random"
+        ? "des mots au hasard"
+        : selectedSeries
+          ? selectedSeries.title
+          : selectedVocabularyThemes.length === 1
+            ? (VOCABULARY_THEMES.find((theme) => theme.id === selectedVocabularyThemes[0])?.label ?? "un thème")
+            : selectedVocabularyThemes.length
+              ? `${selectedVocabularyThemes.length} thèmes`
+              : "vos mots à revoir";
+  const goalWords = targetMode === "time" ? `${targetValue} minutes` : `${targetValue} ${mode === "flashcards" ? "cartes" : "questions"}`;
+  const starting = busy || !!startBlockedReason;
+
   const composer = (
     <div className={r.composer} data-revision-composer>
-      <div className={r.main}>
-        <Surface as="section" material="panel" padding="none" className={r.panel} data-revision-part>
-          <span className={r.stepHead}>
-            <span className={r.stepTitle}>Contenu</span>
-            <span className={r.note}>Ce que la séance va vous faire travailler.</span>
-          </span>
-          <div className={r.modeGrid} role="group" aria-label="Contenu de la révision">
-            {modeOptions.map((option) => {
-              const ModeIcon =
-                option.id === "vocabulary"
-                  ? TranslateIcon
-                  : option.id === "grammar"
-                    ? GraduationCap
-                    : option.id === "flashcards"
-                      ? WordIcon
-                      : Grid2X2;
-              return (
-                <SurfaceButton
-                  key={option.id}
-                  aria-pressed={mode === option.id}
-                  className={r.option}
-                  onClick={() => {
-                    setMode(option.id);
-                    if (option.id !== "vocabulary") {
-                      setSelectedVocabularyThemes([]);
-                      setRandomVocabulary(false);
-                    }
-                    if (option.id !== "vocabulary" && option.id !== "flashcards") setSelectedSeriesIds([]);
-                    clearManualGeneration();
-                    setError("");
-                  }}
-                >
-                  <IconMark size="small">
-                    <ModeIcon size={iconSize.sm} />
-                  </IconMark>
-                  <span className={r.optionCopy}>
-                    <span className={r.optionTitle}>{option.title}</span>
-                    <span className={r.note}>{option.description}</span>
-                  </span>
-                </SurfaceButton>
-              );
-            })}
-          </div>
-        </Surface>
-
-        {(mode === "vocabulary" || mode === "flashcards") && (
-          <Surface as="section" material="panel" padding="none" className={r.panel} data-revision-part>
-            <span className={r.stepHead}>
-              <span className={r.stepTitle}>{mode === "flashcards" ? "Les cartes" : "Les mots"}</span>
-              <span className={r.note}>D’où viennent les mots de la séance. Vous pouvez choisir plusieurs thèmes ou plusieurs séries.</span>
-            </span>
-            <div className={r.sourceGrid} role="group" aria-label="Source des mots">
-              {wordSources.map((source) => {
-                const SourceIcon = source.icon;
-                return (
-                  <SurfaceButton
-                    key={source.id}
-                    aria-pressed={vocabSource === source.id}
-                    disabled={source.disabled}
-                    className={r.option}
-                    onClick={() => chooseSource(source.id)}
-                  >
-                    <IconMark size="small">
-                      <SourceIcon size={iconSize.sm} />
-                    </IconMark>
-                    <span className={r.optionCopy}>
-                      <span className={r.optionTitle}>{source.title}</span>
-                      <span className={r.note}>{source.detail}</span>
-                    </span>
-                  </SurfaceButton>
-                );
-              })}
-            </div>
-
-            {vocabSource === "due" && (
-              <div className={r.panelFoot}>
-                {savedWordsToggle(mode === "flashcards" ? "Inclure toutes les cartes" : "Ajouter des mots enregistrés")}
-              </div>
-            )}
-
-            {vocabSource === "themes" && (
-              <div className={r.sourceBody}>
-                <SearchField
-                  className={r.search}
-                  label="Rechercher un thème de vocabulaire"
-                  value={vocabularyThemeSearch}
-                  onChange={(event) => setVocabularyThemeSearch(event.target.value)}
-                  placeholder="Rechercher un thème…"
-                />
-                <div className={r.rows} role="group" aria-label="Thèmes de vocabulaire">
-                  {visibleVocabularyThemes.map(({ id, label }) => {
-                    const count = vocabularyThemeCounts[id] || 0;
-                    const selected = selectedVocabularyThemes.includes(id);
-                    return (
-                      <SurfaceButton
-                        key={id}
-                        aria-pressed={selected}
-                        className={r.row}
-                        onClick={() => {
-                          setSelectedVocabularyThemes((current) =>
-                            current.includes(id) ? current.filter((item) => item !== id) : [...current, id],
-                          );
-                          clearManualGeneration();
-                          setError("");
-                        }}
-                      >
-                        <span className={r.check} aria-hidden="true">
-                          {selected && <CorrectIcon size={iconSize.xs} />}
-                        </span>
-                        <span className={r.optionTitle}>{label}</span>
-                        <span className={r.count}>{`${count} ${count > 1 ? "mots" : "mot"}`}</span>
-                      </SurfaceButton>
-                    );
-                  })}
-                  {!visibleVocabularyThemes.length && (
-                    <span className={r.empty}>Aucun thème ne correspond à cette recherche.</span>
-                  )}
-                </div>
-              </div>
-            )}
-
-            {vocabSource === "series" && (
-              <div className={r.sourceBody}>
-                {series.length > 6 && (
-                  <SearchField
-                    className={r.search}
-                    label="Rechercher une série"
-                    value={seriesSearch}
-                    onChange={(event) => setSeriesSearch(event.target.value)}
-                    placeholder="Rechercher une série…"
-                  />
-                )}
-                <div className={r.rows} role="group" aria-label="Séries enregistrées">
-                  {visibleSeries.map((item) => {
-                    const selected = selectedSeriesIds.includes(item.id);
-                    return (
-                      <SurfaceButton
-                        key={item.id}
-                        aria-pressed={selected}
-                        className={r.row}
-                        onClick={() => pickSeries(item.id)}
-                      >
-                        <span className={r.check} aria-hidden="true">
-                          {selected && <CorrectIcon size={iconSize.xs} />}
-                        </span>
-                        <span className={r.optionTitle}>{item.title}</span>
-                        <span className={r.count}>{`${item.wordCount} mots`}</span>
-                      </SurfaceButton>
-                    );
-                  })}
-                  {!visibleSeries.length && <span className={r.empty}>Aucune série ne correspond à cette recherche.</span>}
-                </div>
-              </div>
-            )}
-
-            {vocabSource === "random" && (
-              <span className={r.note}>Les mots seront tirés au hasard dans tout votre dictionnaire, dus ou non.</span>
-            )}
-          </Surface>
-        )}
-
-        {(mode === "grammar" || mode === "mixed") && (
-          <Surface as="section" material="panel" padding="none" className={r.panel} data-revision-part>
-            <span className={r.stepHead}>
-              <span className={r.stepTitle}>Notions de grammaire</span>
-              <span className={r.note}>Choisissez une ou plusieurs notions. Les questions sont inédites à chaque séance.</span>
-            </span>
-            <div className={r.toolbar}>
-              <SearchField
-                className={r.search}
-                label="Rechercher une notion de grammaire"
-                value={topicSearch}
-                onChange={(event) => setTopicSearch(event.target.value)}
-                placeholder="Rechercher une notion…"
-              />
-              <div className={h.chipRow} role="group" aria-label="Filtrer par niveau">
-                {["Tous", ...levels].map((level) => (
-                  <Chip key={level} selected={topicLevel === level} onClick={() => setTopicLevel(level)}>
-                    {level}
-                  </Chip>
-                ))}
-              </div>
-            </div>
-            <div className={r.list} role="group" aria-label="Notions de grammaire">
-              {visibleTopics.map((topic) => {
-                const selected = selectedTopics.includes(topic.id);
-                return (
-                  <SurfaceButton
-                    key={topic.id}
-                    aria-pressed={selected}
-                    className={`${r.option} ${r.topic}`}
-                    onClick={() => toggleTopic(topic.id)}
-                  >
-                    <span className={r.check} aria-hidden="true">
-                      {selected && <CorrectIcon size={iconSize.xs} />}
-                    </span>
-                    <span className={r.optionCopy}>
-                      <span className={r.optionTitle}>{topic.title}</span>
-                      <span className={r.note}>{topic.description}</span>
-                    </span>
-                    <span className={r.badges}>
-                      <Badge>{topic.level}</Badge>
-                      {topic.savedLesson && <Badge tone="word">Leçon</Badge>}
-                    </span>
-                  </SurfaceButton>
-                );
-              })}
-              {!visibleTopics.length && (
-                <span className={r.empty}>Aucune notion ne correspond à cette recherche.</span>
-              )}
-            </div>
-            {mode === "mixed" && (
-              <div className={r.panelFoot}>{savedWordsToggle("Ajouter des mots enregistrés")}</div>
-            )}
-          </Surface>
-        )}
-
-        {mode !== "flashcards" && (
-          <details className={r.extra} open={!!practiceFocus} data-revision-extra>
-            <summary className={r.foldSummary}>
-              <IconMark size="small">
-                <Filter size={iconSize.sm} />
-              </IconMark>
-              <span className={r.foldCopy}>
-                <span className={r.stepTitle}>Personnaliser les questions</span>
-                <span className={r.note}>Formats de réponse et point précis à travailler</span>
-              </span>
-              <ContinueIcon size={iconSize.md} aria-hidden="true" className={r.foldChevron} />
-            </summary>
-            <PracticeTargetControls
-              format={practiceFormat}
-              focus={practiceFocus}
-              onFormat={(value) => {
-                setPracticeFormat(value);
-                setManualPrompt("");
-                setManualResponse("");
-              }}
-              onFocus={(value) => {
-                setPracticeFocus(value);
-                setManualPrompt("");
-                setManualResponse("");
-              }}
-            />
-          </details>
-        )}
-
-        {manualPrompt && (
-          <Surface as="section" material="panel" padding="none" className={r.panel}>
-            <span className={r.stepHead}>
-              <span className={r.stepTitle}>Générer des questions avec l’IA</span>
-              <span className={r.note}>Collez la réponse de l’IA, puis validez pour commencer.</span>
-            </span>
-            <ManualExchange
-              prompt={manualPrompt}
-              response={manualResponse}
-              setResponse={setManualResponse}
-              placeholder={'{"questions":[…]}'}
-            />
-          </Surface>
-        )}
+      <div className={r.kinds} role="group" aria-label="Contenu de la révision" data-revision-part>
+        {modeOptions.map((option) => {
+          const ModeIcon = option.id === "flashcards" ? CardsIcon : AllCategoriesIcon;
+          return (
+            <SurfaceButton key={option.id} aria-pressed={mode === option.id} aria-label={`${option.title}. ${option.description}`} className={r.kind} style={{ "--tone": modeTones[option.id] } as CSSProperties} onClick={() => chooseMode(option.id)}>
+              <span className={r.picture}>{option.id === "vocabulary" || option.id === "grammar" ? <SkillDrawing skill={option.id} /> : <ModeIcon size={iconSize.xl} aria-hidden="true" />}</span>
+              <b>{option.title}</b>
+              <small>{option.description}</small>
+            </SurfaceButton>
+          );
+        })}
       </div>
 
-      <Surface as="aside" material="panel" padding="none" className={`${r.panel} ${r.rail}`} aria-label="Votre séance" data-revision-part>
-        <span className={r.stepHead}>
-          <span className={r.stepTitle}>Votre séance</span>
-        </span>
-        <dl className={r.summary}>
-          <div>
-            <dt>Contenu</dt>
-            <dd>{modeTitle}</dd>
-          </div>
-          <div>
-            <dt>{mode === "grammar" || mode === "mixed" ? "Notions" : "Mots"}</dt>
-            <dd>{selectionSummary}</dd>
-          </div>
-        </dl>
-        <span className={r.fieldLabel}>Objectif</span>
-        <Tabs<"time" | "count">
-          label="Type d’objectif"
-          fill
-          value={targetMode}
-          onChange={(next) => {
-            setTargetMode(next);
-            setTargetValue(5);
-            clearManualGeneration();
-          }}
-          items={[
-            { id: "time", label: "Durée", icon: <DurationIcon size={iconSize.sm} aria-hidden="true" /> },
-            {
-              id: "count",
-              label: mode === "flashcards" ? "Cartes" : "Questions",
-              icon: <ActivityListIcon size={iconSize.sm} aria-hidden="true" />,
-            },
-          ]}
-        />
-        <div
-          className={r.goals}
-          role="group"
-          aria-label={targetMode === "time" ? "Durée cible" : "Nombre de questions"}
-        >
-          {(targetMode === "time" ? [5, 10, 15] : [5, 10, 20]).map((value) => (
-            <SurfaceButton
-              key={value}
-              className={`${r.option} ${r.goal}`}
-              aria-pressed={targetValue === value}
-              disabled={!!selectedSeries && value > selectedSeries.wordCount}
-              onClick={() => {
-                setTargetValue(value);
+      <Surface as="section" material="surface" padding="none" className={r.panel} aria-label="Votre séance" data-revision-part>
+        {(mode === "vocabulary" || mode === "flashcards") && (
+          <Setting name={mode === "flashcards" ? "Quelles cartes" : "Quels mots"}>
+            <Tabs<WordSource>
+              size="row"
+              label="Source des mots"
+              value={vocabSource}
+              onChange={chooseSource}
+              items={wordSources.map(({ id, title, icon: SourceIcon, disabled }) => ({ id, label: title, disabled, icon: <SourceIcon size={iconSize.md} aria-hidden="true" /> }))}
+            />
+            {vocabSource === "due" && savedWordsToggle(mode === "flashcards" ? "Inclure toutes les cartes" : "Ajouter des mots enregistrés")}
+            {vocabSource === "random" && <span className={r.note}>Tirés dans tout votre dictionnaire, dus ou non.</span>}
+          </Setting>
+        )}
+        {(mode === "vocabulary" || mode === "flashcards") && vocabSource === "themes" && (
+          <Setting name="Quels thèmes">
+            <Choices label="Thèmes de vocabulaire" search="Rechercher un thème de vocabulaire" items={VOCABULARY_THEMES.map(({ id, label }) => ({ id, label, count: vocabularyThemeCounts[id] || 0 }))} picked={selectedVocabularyThemes} onPick={pickTheme} />
+          </Setting>
+        )}
+        {(mode === "vocabulary" || mode === "flashcards") && vocabSource === "series" && (
+          <Setting name="Quelles séries">
+            <Choices label="Séries enregistrées" search="Rechercher une série" items={series.map((item) => ({ id: item.id, label: item.title, count: item.wordCount }))} picked={selectedSeriesIds} onPick={pickSeries} />
+          </Setting>
+        )}
+        {(mode === "grammar" || mode === "mixed") && (
+          <Setting name="Quelles notions">
+            <Tabs<string> size="row" label="Filtrer par niveau" value={topicLevel} onChange={setTopicLevel} items={["Tous", ...levels].map((id) => ({ id, label: id }))} />
+            <Choices
+              key={topicLevel}
+              label="Notions de grammaire"
+              search="Rechercher une notion de grammaire"
+              items={topics.filter((topic) => topicLevel === "Tous" || topic.level === topicLevel || selectedTopics.includes(topic.id)).map((topic) => ({ id: topic.id, label: topic.title, hint: `${topic.description} ${topic.categoryTitle}, ${topic.level}${topic.savedLesson ? ", vous avez la leçon" : ""}`, marked: topic.savedLesson }))}
+              picked={selectedTopics}
+              onPick={toggleTopic}
+            />
+            {mode === "mixed" && savedWordsToggle("Ajouter des mots enregistrés")}
+          </Setting>
+        )}
+        <Setting name="Combien">
+          <Tabs<"time" | "count">
+            size="row"
+            label="Type d’objectif"
+            value={targetMode}
+            onChange={(next) => {
+              setTargetMode(next);
+              setTargetValue(5);
+              clearManualGeneration();
+            }}
+            items={[
+              { id: "count", label: mode === "flashcards" ? "Cartes" : "Questions", icon: <ActivityListIcon size={iconSize.md} aria-hidden="true" /> },
+              { id: "time", label: "Minutes", icon: <DurationIcon size={iconSize.md} aria-hidden="true" /> },
+            ]}
+          />
+          <span className={r.chips} role="group" aria-label={targetMode === "time" ? "Durée cible" : "Nombre de questions"}>
+            {(targetMode === "time" ? [5, 10, 15] : [5, 10, 20]).map((value) => (
+              <Chip
+                key={value}
+                aria-label={`${value} ${goalUnit}`}
+                selected={targetValue === value}
+                disabled={!!selectedSeries && value > selectedSeries.wordCount}
+                onClick={() => {
+                  setTargetValue(value);
+                  clearManualGeneration();
+                }}
+              >
+                {value}
+              </Chip>
+            ))}
+          </span>
+          {goalNote && <span className={r.note}>{goalNote}</span>}
+        </Setting>
+        {mode !== "flashcards" && (
+          <Setting name="Quelles questions">
+            <span className={r.chips} role="group" aria-label="Type de réponse">
+              {practiceFormats.map((id) => (
+                <Chip
+                  key={id}
+                  icon={<PracticeFormatIcon format={id} />}
+                  selected={selectedPracticeFormats(practiceFormat).includes(id)}
+                  onClick={() => {
+                    setPracticeFormat(togglePracticeFormat(practiceFormat, id));
+                    clearManualGeneration();
+                  }}
+                >
+                  {practiceFormatLabels[id]}
+                </Chip>
+              ))}
+            </span>
+            <TextField
+              className={r.focus}
+              label="Point précis à travailler"
+              value={practiceFocus}
+              maxLength={600}
+              placeholder="Facultatif. Ex. ne… jamais / ne… plus"
+              onChange={(event) => {
+                setPracticeFocus(event.target.value);
                 clearManualGeneration();
               }}
-            >
-              <span className={r.goalValue}>{value}</span>
-              <span className={r.note}>{goalUnit}</span>
-            </SurfaceButton>
-          ))}
-        </div>
-        <span className={r.note}>{goalNote}</span>
-        <span className={r.railFoot}>
+            />
+          </Setting>
+        )}
+        {manualPrompt && (
+          <Setting name="Avec votre IA">
+            <ManualExchange prompt={manualPrompt} response={manualResponse} setResponse={setManualResponse} placeholder={'{"questions":[…]}'} />
+          </Setting>
+        )}
+        <footer className={r.go}>
+          <span>
+            <b>{!busy && startBlockedReason ? "Encore un choix" : `${goalWords} sur ${about}`}</b>
+            {!busy && startBlockedReason && (
+              <span className={r.note} role="status">
+                {startBlockedReason}
+              </span>
+            )}
+          </span>
+          {overview?.active && (
+            <ControlButton size="row" icon={<ContinueIcon size={iconSize.md} aria-hidden="true" />} onClick={() => resumeCalloutRef.current?.scrollIntoView({ behavior: "smooth", block: "center" })}>
+              Voir la séance
+            </ControlButton>
+          )}
           <ControlButton
             variant="primary"
-            size="comfortable"
-            className={r.start}
-            icon={
-              busy ? (
-                <LoadingIcon size={iconSize.md} className="motion-turn" aria-hidden="true" />
-              ) : mode !== "flashcards" ? (
-                <AiIcon size={iconSize.md} aria-hidden="true" />
-              ) : (
-                <WordIcon size={iconSize.md} aria-hidden="true" />
-              )
-            }
-            disabled={busy || !!startBlockedReason}
+            size="row"
+            icon={busy ? <LoadingIcon size={iconSize.md} className="motion-turn" aria-hidden="true" /> : mode !== "flashcards" ? <AiIcon size={iconSize.md} aria-hidden="true" /> : <CardsIcon size={iconSize.md} aria-hidden="true" />}
+            disabled={starting}
             onClick={() => void beginRevision(undefined, manualResponse || undefined)}
           >
-            {busy
-              ? "Préparation de votre séance…"
-              : manualPrompt
-                ? "Valider les questions et commencer"
-                : mode === "flashcards"
-                  ? "Commencer les cartes"
-                  : "Générer ma révision avec l’IA"}
+            {busy ? "Préparation de votre séance…" : manualPrompt ? "Valider les questions et commencer" : mode === "flashcards" ? "Commencer les cartes" : "Préparer ma révision"}
           </ControlButton>
-          {!busy && startBlockedReason ? (
-            <span className={r.blocked} role="status">
-              <IconMark tint="var(--tone-sand)" size="small">
-                <InfoIcon size={iconSize.sm} />
-              </IconMark>
-              <span className={r.blockedText}>{startBlockedReason}</span>
-              {overview?.active && (
-                <ControlButton
-                  size="row"
-                  icon={<ContinueIcon size={iconSize.md} aria-hidden="true" />}
-                  onClick={() =>
-                    resumeCalloutRef.current?.scrollIntoView({ behavior: "smooth", block: "center" })
-                  }
-                >
-                  Voir la séance
-                </ControlButton>
-              )}
-            </span>
-          ) : (
-            <span className={r.note}>
-              {selectedSeries
-                ? `Les questions seront créées à partir ${selectedSeries.many ? "de" : "de la série"} ${selectedSeries.title}.`
-                : mode !== "flashcards"
-                  ? "Des questions inédites, rédigées en français à partir de vos mots et notions."
-                  : `${overview?.dueCount ?? 0} cartes dues aujourd’hui · notez votre rappel après chaque carte.`}
-            </span>
-          )}
-        </span>
+        </footer>
       </Surface>
     </div>
   );
 
+  const modes = (
+    <Tabs<"activities" | "revision">
+      label="Activités et révision"
+      size="row"
+      value={view === "activities" ? "activities" : "revision"}
+      onChange={(next) => {
+        setError("");
+        if (next === "activities") setView("activities");
+        else setView(session?.status === "in_progress" ? "quiz" : "setup");
+      }}
+      items={[
+        { id: "activities", label: "Activités", icon: <ActivityListIcon size={iconSize.md} aria-hidden="true" /> },
+        { id: "revision", label: "Révision", icon: <RevisionIcon size={iconSize.md} aria-hidden="true" /> },
+      ]}
+    />
+  );
+  const sessions = (
+    <Tabs<"session" | "history">
+      label="Séances de révision"
+      size="row"
+      value={view === "history" || view === "detail" ? "history" : "session"}
+      onChange={(next) => {
+        setError("");
+        if (next === "history") {
+          setView("history");
+          setHistoryPage(1);
+        } else setView(session?.status === "in_progress" ? "quiz" : "setup");
+      }}
+      items={[
+        { id: "session", label: "Ma séance", icon: <PlayIcon size={iconSize.md} aria-hidden="true" /> },
+        { id: "history", label: "Historique", icon: <HistoryIcon size={iconSize.md} aria-hidden="true" /> },
+      ]}
+    />
+  );
+
   return formatQuotedNodes(
     <div className="revision-studio practice-workspace">
-      <PageWash skill={view === "activities" ? activitySkill : undefined} />
-      <header className={h.head} data-activites-head>
-        <div className={h.headText}>
-          <h1 className={t.pageTitle}>Activités & révision</h1>
-          <p className={`${t.meta} ${h.onWash}`}>Un peu de pratique. Des acquis qui restent.</p>
-        </div>
-      </header>
-
-      <ModeSwitch<"activities" | "revision">
-        label="Activités et révision"
-        className={h.switch}
-        door={[
-          {
-            label: savedView ? "Revenir aux activités du jour" : "Activités enregistrées",
-            icon: SaveActivityIcon,
-            tone: "flag-1",
-            active: savedView,
-            onOpen: () => router.push(savedView ? "/flashcards?tab=activities" : "/flashcards?tab=saved"),
-          },
-          { label: "La Revanche : vos points faibles", icon: TrainTaskIcon, tone: "flag-1", onOpen: () => router.push("/revanche") },
-          { label: "Ouvrir le Planificateur", icon: PlannerIcon, tone: "flag-3", onOpen: () => router.push("/schedule") },
-        ]}
-        value={view === "activities" ? "activities" : "revision"}
-        onChange={(next) => {
-          setError("");
-          if (next === "activities") {
-            if (savedView) router.push("/flashcards?tab=activities");
-            else setView("activities");
+      <PageWash skill={view === "activities" ? activitySkill : view === "setup" && (mode === "vocabulary" || mode === "grammar") ? mode : undefined} />
+      {/* An open activity, a session or its results lead with their own title. */}
+      {(view === "quiz" || view === "results" || view === "detail" || (view === "activities" && initialActivityId)) && <h1 className="sr-only">Activités & révision</h1>}
+      {(view === "setup" || view === "history") && (
+        <PageHero
+          top={
+            <>
+              {modes}
+              {sessions}
+            </>
           }
-          else setView(session?.status === "in_progress" ? "quiz" : "setup");
-        }}
-        items={[
-          {
-            id: "activities",
-            label: "Activités du jour",
-            icon: ActivityListIcon,
-            tone: "flag-1",
-          },
-          {
-            id: "revision",
-            label: "Révision",
-            icon: RevisionIcon,
-            tone: "flag-3",
-            count: overview?.dueCount,
-            countLabel: overview ? `${overview.dueCount} à revoir · ${overview.savedCount} mots enregistrés` : undefined,
-          },
-        ]}
-      />
-      {view !== "activities" && (
-        <Tabs<"session" | "history">
-          label="Séances de révision"
-          className={h.switch}
-          value={view === "history" || view === "detail" ? "history" : "session"}
-          onChange={(next) => {
-            setError("");
-            if (next === "history") {
-              setView("history");
-              setHistoryPage(1);
-            } else setView(session?.status === "in_progress" ? "quiz" : "setup");
-          }}
-          items={[
-            { id: "session", label: "Ma séance", icon: <PlayIcon size={iconSize.md} aria-hidden="true" /> },
-            { id: "history", label: "Historique", icon: <HistoryIcon size={iconSize.md} aria-hidden="true" />, count: overview?.history.total },
-          ]}
+          title={view === "setup" ? "Que voulez-vous revoir ?" : "Vos séances passées"}
+          note={view === "setup" ? "Ce que vous connaissez déjà, pour ne pas l’oublier." : "Leur score, et leur correction."}
         />
+      )}
+      {(view === "quiz" || view === "results" || view === "detail") && (
+        <div className={h.head}>
+          {modes}
+          {sessions}
+        </div>
       )}
 
       <ErrorMessage message={error} report="Revision: session" />
@@ -1244,22 +1038,27 @@ export default function RevisionStudio({
           initialAttemptId={initialAttemptId}
           initialReport={initialReport}
           saved={savedView}
+          head={
+            <>
+              {modes}
+              <ControlLink href="/schedule" variant="icon" size="row" className={h.toPlanner} tooltip="Planifier" aria-label="Planifier">
+                <PlannerIcon size={iconSize.md} aria-hidden="true" />
+              </ControlLink>
+              <ControlButton variant="primary" size="row" icon={<AddIcon size={iconSize.md} aria-hidden="true" />} aria-label="Créer une activité pour aujourd’hui" onClick={() => openCreator("activity")}>
+                Créer
+              </ControlButton>
+            </>
+          }
           onSkill={setActivitySkill}
         />
       )}
 
       {view === "setup" && (
         <section className={r.setup} data-mode={mode} data-revision-setup>
-          <div className={h.setupHead}>
-            <SectionHeading icon={RevisionIcon} tone="flag-3">Préparer une séance</SectionHeading>
-            <h2 className={t.panelTitle}>Composez votre séance.</h2>
-            <p className={`${t.meta} ${h.onWash}`}>Choisissez votre contenu et votre objectif. Vous pourrez faire une pause à tout moment.</p>
-          </div>
-
           {overview?.active && (
             <Surface
               as="section"
-              material="panel"
+              material="surface"
               padding="none"
               className={`${r.panel} ${r.lead} motion-enter`}
               ref={resumeCalloutRef}
@@ -1362,15 +1161,7 @@ export default function RevisionStudio({
       )}
 
       {view === "history" && (
-        <Surface as="section" material="panel" padding="none" className={`revision-history ${h.panel}`}>
-          <div className={h.panelHead}>
-            <SectionHeading icon={HistoryIcon} tone="flag-1">Votre parcours</SectionHeading>
-            <h2 className={t.panelTitle}>Historique des révisions</h2>
-            <p className={t.meta}>
-              Retrouvez vos séances, leurs résultats et les notions travaillées · {history?.total ?? 0} séance
-              {(history?.total ?? 0) === 1 ? "" : "s"}
-            </p>
-          </div>
+        <Surface as="section" material="surface" padding="none" className={`revision-history ${h.panel}`}>
           <div className={h.toolbar}>
             <SearchField
               label="Rechercher dans l’historique"

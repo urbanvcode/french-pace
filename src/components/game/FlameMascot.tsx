@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 "use client";
 
-import type { CSSProperties } from "react";
+import { useEffect, useId, useRef, type CSSProperties } from "react";
+import { TONGUES, life, tonguePath } from "./fire-shape";
 import s from "./FlameMascot.module.css";
 
 export type FlameMood = "asleep" | "happy" | "cheer" | "worried";
@@ -23,10 +24,28 @@ export const TIER_NAMES: Record<FlameTier, string> = {
   violet: "Grand feu",
 };
 
+const EYES: Record<FlameMood, string[]> = {
+  happy: [],
+  worried: [],
+  cheer: ["M41 104Q47 95 53 104", "M67 104Q73 95 79 104"],
+  asleep: ["M41 101Q47 106 53 101", "M67 101Q73 106 79 101"],
+};
+
+/** How hard it burns, how fast, and how tall, by mood. */
+const BURN: Record<FlameMood, { lick: number; speed: number; tall: number }> = {
+  happy: { lick: 1, speed: 1, tall: 1 },
+  cheer: { lick: 1.35, speed: 1.3, tall: 1.08 },
+  worried: { lick: 1.5, speed: 1.7, tall: 0.72 },
+  asleep: { lick: 0.35, speed: 0.35, tall: 0.6 },
+};
+const SPARKS = [22, 98, 44, 80, 62];
+
 /**
- * The streak's mascot (30 Nov 2026): the flame itself, alive. Asleep and grey until today counts,
- * happy when lit, cheering at a milestone, worried when the streak is at risk. Its colour follows
- * the tier. Drawn in SVG from tokens; it flickers gently while lit (none under reduced motion).
+ * The streak's mascot (redrawn 22 Dec 2026): a flame that burns. Asleep and grey until today counts, happy
+ * when lit, cheering at a milestone, worried when the streak is at risk; its colour follows the tier.
+ * Its tongues are drawn again at every frame, with waves that climb and lick, small flames that leave the
+ * tip, sparks and a flickering glow; the face sits on its heart, which stays still. Small ones, and all of
+ * them under reduced motion, are drawn once. It rests when it is off the screen.
  */
 export default function FlameMascot({
   days,
@@ -39,78 +58,116 @@ export default function FlameMascot({
   mood?: FlameMood;
   /** Its height in pixels; the width follows. */
   size?: number;
-  /** Change it to replay the mood's entrance (a hop for cheer, a shake for worried, a lighting for happy). */
+  /** Change it to replay its arrival. */
   play?: number;
   className?: string;
 }) {
+  const id = useId();
+  const root = useRef<HTMLSpanElement>(null);
   const tier = mood === "asleep" ? "none" : flameTier(Math.max(1, days));
+  const small = size < 44;
+  const alive = size >= 80;
+  const burn = BURN[mood];
+  const shape = (index: number, time: number) => tonguePath({ ...TONGUES[index], lick: TONGUES[index].lick * burn.lick, height: TONGUES[index].height * burn.tall }, time);
+  useEffect(() => {
+    const element = root.current;
+    if (!element || !alive || matchMedia("(prefers-reduced-motion: reduce)").matches || document.documentElement.dataset.reducedMotion === "true") return;
+    const tongues = [...element.querySelectorAll<SVGPathElement>("[data-tongue]")];
+    const loose = [...element.querySelectorAll<SVGPathElement>("[data-loose]")];
+    const sparks = [...element.querySelectorAll<SVGCircleElement>("[data-spark]")];
+    const glow = element.querySelector<HTMLElement>("[data-glow]");
+    let frame = 0;
+    let time = 0;
+    let last = 0;
+    const draw = (now: number) => {
+      frame = requestAnimationFrame(draw);
+      const passed = now - last;
+      // Thirty times a second is enough for fire.
+      if (passed < 30) return;
+      last = now;
+      time += (Math.min(passed, 100) / 1000) * burn.speed;
+      tongues.forEach((path, index) => path.setAttribute("d", shape(index, time)));
+      const top = 136 - 126 * burn.tall;
+      loose.forEach((path, index) => {
+        const age = life(time, index, 0.62);
+        const sway = 6 * Math.sin(time * 3 + index * 4);
+        path.setAttribute("d", tonguePath({ x: 60 + sway + (index ? 12 : -5), y: top + 26 - age * 44, width: 7 * (1 - age), height: 22 * (1 - age * 0.6), seed: index * 3, lick: 1.4 }, time));
+        path.style.opacity = String(Math.min(1, age * 5) * (1 - age));
+      });
+      sparks.forEach((spark, index) => {
+        const age = life(time, index, 0.4);
+        spark.setAttribute("cx", String(SPARKS[index] + 9 * Math.sin(time * 2.4 + index * 2)));
+        spark.setAttribute("cy", String(92 - age * 104));
+        spark.style.opacity = String(Math.min(1, age * 6) * (1 - age));
+      });
+      if (glow) glow.style.opacity = String(0.55 + 0.16 * Math.sin(time * 6.3) + 0.12 * Math.sin(time * 10.7 + 1));
+    };
+    const seen = new IntersectionObserver(([entry]) => {
+      cancelAnimationFrame(frame);
+      last = performance.now();
+      if (entry.isIntersecting) frame = requestAnimationFrame(draw);
+    });
+    seen.observe(element);
+    return () => {
+      seen.disconnect();
+      cancelAnimationFrame(frame);
+    };
+    // The mood sets how it burns; its size decides whether it lives.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mood, alive, play]);
   return (
-    <span
-      key={play}
-      className={`${s.mascot} ${className}`}
-      data-tier={tier}
-      data-mood={mood}
-      data-played={play ? "" : undefined}
-      style={{ "--mascot-size": `${size}px` } as CSSProperties}
-      aria-hidden="true"
-      data-part="flame-mascot"
-    >
-      <svg viewBox="0 0 100 120" className={s.body}>
-        <path
-          className={s.outer}
-          d="M50 4C62 26 86 40 86 74C86 100 69 116 50 116C31 116 14 100 14 74C14 54 26 42 33 27C36 44 41 51 46 53C43 35 45 19 50 4Z"
-        />
-        <path
-          className={s.inner}
-          d="M50 46C59 60 70 69 70 87C70 102 61 110 50 110C39 110 30 102 30 87C30 75 38 67 43 58C45 66 48 69 51 70C49 62 49 54 50 46Z"
-        />
-        <g className={s.face}>
-          {mood === "asleep" ? (
-            <>
-              <path d="M36 82Q41 86 46 82" />
-              <path d="M54 82Q59 86 64 82" />
-              <path d="M46 96Q50 98 54 96" />
-            </>
-          ) : mood === "cheer" ? (
-            <>
-              <path d="M35 84Q41 76 47 84" />
-              <path d="M53 84Q59 76 65 84" />
-              <path className={s.mouthOpen} d="M40 92Q50 106 60 92Z" />
-            </>
-          ) : (
-            <>
-              <ellipse className={s.eye} cx="41" cy="81" rx="4.6" ry="6.2" />
-              <ellipse className={s.eye} cx="59" cy="81" rx="4.6" ry="6.2" />
-              <circle className={s.glint} cx="42.6" cy="78.6" r="1.6" />
-              <circle className={s.glint} cx="60.6" cy="78.6" r="1.6" />
-              {mood === "worried" ? (
-                <>
-                  <path d="M34 74L46 69" />
-                  <path d="M66 74L54 69" />
-                  <path d="M42 98Q46 94 50 98Q54 94 58 98" />
-                </>
-              ) : (
-                <path d="M42 93Q50 101 58 93" />
-              )}
-            </>
-          )}
-        </g>
-        {mood === "asleep" && (
-          // « z z »: drawn, not text, so they are decoration only.
-          <g className={s.zzz}>
-            <path d="M74 22h9l-9 10h9" />
-            <path d="M86 6h7l-7 8h7" />
+    <span key={play} ref={root} className={`${s.flame} ${className}`} data-part="flame-mascot" data-played={play ? "" : undefined} data-tier={tier} data-mood={mood} data-still={!alive || undefined} style={{ "--flame-size": `${size}px` } as CSSProperties} aria-hidden="true">
+      {alive && mood !== "asleep" && <span className={s.halo} data-glow />}
+      <svg viewBox="0 0 120 140">
+        <defs>
+          <linearGradient id={`${id}outer`} x1="0" y1="0" x2="0" y2="1">
+            <stop className={s.hot} offset="0" />
+            <stop className={s.deep} offset="1" />
+          </linearGradient>
+          <linearGradient id={`${id}middle`} x1="0" y1="0" x2="0" y2="1">
+            <stop className={s.tip} offset="0" />
+            <stop className={s.warm} offset="1" />
+          </linearGradient>
+          <linearGradient id={`${id}core`} x1="0" y1="0" x2="0" y2="1">
+            <stop className={s.edge} offset="0" />
+            <stop className={s.heart} offset="0.75" />
+          </linearGradient>
+        </defs>
+        {alive && mood !== "asleep" && SPARKS.map((x, index) => <circle key={x} data-spark className={s.spark} cx={x} cy="60" r={index % 2 ? 1.7 : 2.5} opacity="0" />)}
+        <g className={s.body}>
+          {alive && mood !== "asleep" && [0, 1].map((index) => <path key={index} data-loose fill={`url(#${id}outer)`} opacity="0" />)}
+          {TONGUES.map((tongue, index) => (
+            <path key={index} data-tongue fill={`url(#${id}${tongue.part})`} d={shape(index, 0.6)} />
+          ))}
+          <g className={s.face}>
+            {EYES[mood].length ? (
+              EYES[mood].map((path) => <path key={path} d={path} />)
+            ) : (
+              <g className={s.eyes}>
+                {[47, 73].map((x) => (
+                  <g key={x}>
+                    <ellipse cx={x} cy="101" rx="5.4" ry="6.8" />
+                    <circle className={s.glint} cx={x + 1.8} cy="98.2" r="2" />
+                  </g>
+                ))}
+              </g>
+            )}
+            {mood === "worried" && (
+              <>
+                <path d="M39 91L50 88" />
+                <path d="M81 91L70 88" />
+              </>
+            )}
+            {mood === "cheer" ? <path className={s.laugh} d="M50 110Q60 114 70 110Q68 125 60 125Q52 125 50 110Z" /> : mood === "worried" ? <path d="M55 117Q60 113 65 117" /> : mood === "asleep" ? <path d="M56 115Q60 117 64 115" /> : <path d="M53 112Q60 119 67 112" />}
+            {mood !== "asleep" && !small && (
+              <g className={s.cheeks}>
+                <ellipse cx="38" cy="111" rx="4.6" ry="2.9" />
+                <ellipse cx="82" cy="111" rx="4.6" ry="2.9" />
+              </g>
+            )}
           </g>
-        )}
-        {mood !== "asleep" && (
-          <>
-            <circle className={s.cheek} cx="32" cy="91" r="4.5" />
-            <circle className={s.cheek} cx="68" cy="91" r="4.5" />
-          </>
-        )}
+        </g>
       </svg>
-      {(tier === "blue" || tier === "violet") && <span className={s.glow} />}
-      {tier === "violet" && <span className={`${s.glow} ${s.wide}`} />}
     </span>
   );
 }

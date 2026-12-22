@@ -1,86 +1,95 @@
 /* SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0 */
-/* The Activités list (12.15): the ranges and actions, the filter panel, the results line, the cards
- * or the table, the pages. Tokens only; the cards' own look is in ActivityCard.module.css. */
+/* The activities (22 Dec 2026): a title, one bar, the days as cards or rows. Tokens only; a card's and a
+ * row's own look is in their modules. */
 .collection {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: var(--space-4);
+  gap: var(--space-5);
   min-width: 0;
   color: var(--ink);
 }
-
-/* The ranges, with the page's two actions at the end of the same line. */
-.bar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-}
-/* « Activités enregistrées » names the list where the range tabs would be, its mark in the flag tint. */
-.savedTitle {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-}
-.savedTitle svg {
-  color: var(--flag-1);
-  stroke-width: var(--icon-stroke);
-}
-:global(html[data-theme="dark"]) .savedTitle svg {
-  color: var(--flag-1-bright);
-}
-/* The range tabs hug their options and scroll sideways on a narrow screen (shared Tabs). */
-.ranges {
+/* Inside the first card the tabs need no capsule of their own: the chosen one is enough. */
+.collection .ranges,
+.collection .ranges [role="tablist"] {
   min-width: 0;
+  background: transparent;
 }
-.skills {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2);
+/* The tabs keep their own width: what is beside them gives way, or goes under them. */
+.collection .ranges {
+  flex: 0 0 auto;
+  max-width: 100%;
 }
-.barActions {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  margin-left: auto;
+.collection .ranges [role="tab"][aria-selected="true"] {
+  background: var(--surface-strong) !important;
+  box-shadow: none;
 }
-
-/* One glass panel holds every filter. */
-.tools.tools {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: var(--space-3);
-  padding: var(--space-4);
+.collection .search {
+  flex: 1 1 9rem;
+  min-width: 0;
+  border-color: transparent;
+  background: var(--surface-soft);
+}
+.collection .filter {
+  flex: none;
+}
+.collection .filter[data-on],
+.collection .filter[aria-expanded="true"] {
+  background: var(--surface-strong);
+}
+/* « Filtrer »: a card like the others, its competences drawn, then a few named choices. */
+.panel.panel {
+  max-width: min(35rem, calc(100vw - 16px));
+  padding: var(--space-5);
   border-radius: var(--r-xl);
+  background: var(--surface-card);
+  box-shadow: var(--shadow-3);
 }
-.toolRow {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-}
-.search {
-  flex: 1 1 auto;
-  min-width: 0;
-}
-.utilities {
-  flex-shrink: 0;
-}
-/* The detailed filters: each a labelled row of chips you can see and tap, with counts. */
-.advanced {
+.facets {
   display: grid;
+  width: min(32rem, calc(100vw - 16px - 2 * var(--space-5) - 2px));
+}
+.pictures {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: var(--space-3);
-  padding-top: var(--space-3);
-  border-top: 1px solid var(--line);
+  padding-bottom: var(--space-4);
+}
+.pictures button {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-1);
+  padding: var(--space-3) var(--space-2);
+  border-radius: var(--r-lg);
+  background: color-mix(in srgb, var(--tone) 12%, var(--surface-card));
+  color: var(--ink);
+  font-size: var(--type-md);
+  font-weight: 650;
+  transition: transform var(--motion-slow) var(--motion-ease-out);
+}
+.pictures button:hover:not(:disabled) {
+  transform: translateY(calc(var(--motion-lift) * -1));
+}
+.pictures button:disabled {
+  opacity: 0.4;
+}
+.pictures [aria-pressed="true"] {
+  box-shadow: inset 0 0 0 2px var(--tone);
+}
+.pictures svg {
+  width: 62%;
 }
 .facet {
   display: grid;
-  grid-template-columns: 5rem minmax(0, 1fr);
+  grid-template-columns: 6rem minmax(0, 1fr);
   align-items: center;
   gap: var(--space-3);
+  padding-block: var(--space-3);
+  border-top: 1px solid var(--line);
 }
-.facetChips {
+.facet > span {
+  font-weight: 650;
+}
+.facet > div {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2);
@@ -91,105 +100,67 @@
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2);
-  padding-top: var(--space-3);
-  border-top: 1px solid var(--line);
 }
-@media (max-width: 640px) {
-  .facet {
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--space-2);
-  }
-}
-
-.results {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--space-1) var(--space-3);
-  padding: 0 var(--space-1);
-}
-/* On the wash, not on glass: full ink, as the Planifier measured (12.13). */
-.results > * {
-  color: var(--ink);
-}
-
-.tablePanel.tablePanel {
-  min-width: 0;
-  padding: var(--space-2) var(--space-4);
-  border-radius: var(--r-xl);
-}
-.cellStack {
-  display: grid;
-  gap: var(--space-1);
-  min-width: 0;
-}
-.cellLine {
-  display: inline-flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2);
-  white-space: nowrap;
-}
-/* A list row: the ring, then the name over its situation, one line each. */
-.titleCell {
+.week {
   display: flex;
   align-items: center;
   gap: var(--space-3);
-  min-width: 0;
 }
-.rowContext {
-  display: -webkit-box;
-  overflow: hidden;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 1;
+.week b {
+  min-width: 14rem;
+  font-size: var(--type-lg);
+  font-weight: 650;
+  text-align: center;
 }
-.rowActions {
-  display: inline-flex;
+.days {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-6);
+}
+.day {
+  margin: 0 0 var(--space-3);
+  font-size: var(--type-xl);
+  font-weight: 650;
+  letter-spacing: -0.02em;
+}
+.day::first-letter {
+  text-transform: uppercase;
+}
+/* Five in a row at most: a day is usually one row. */
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(max(12rem, (100% - 4 * var(--space-4)) / 5), 1fr));
+  gap: var(--space-4);
+}
+.rows {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+}
+.rest {
+  justify-self: center;
+}
+/* Nothing here: a sentence, then where it does exist. */
+.elsewhere {
+  display: grid;
+  gap: var(--space-5);
+}
+.nothing {
+  margin: 0;
+  font-size: var(--type-2xl);
+  font-weight: 650;
+  letter-spacing: -0.025em;
+}
+.nearest {
+  margin: 0;
+  font-size: var(--type-lg);
+}
+.nowhere {
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-2);
-}
-/* The report and delete wait until the row is pointed at or reached by keyboard. */
-.rowMore {
-  opacity: 0;
-  transition: opacity var(--motion-base) var(--motion-ease);
-}
-.tablePanel tr:hover .rowMore,
-.tablePanel tr:focus-within .rowMore {
-  opacity: 1;
-}
-@media (hover: none) {
-  .rowMore {
-    opacity: 1;
-  }
-}
-.turning {
-  animation: row-turn var(--motion-spin) linear infinite;
-}
-@keyframes row-turn {
-  to {
-    transform: rotate(360deg);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .rowMore {
-    transition: none;
-  }
-  .turning {
-    animation: none;
-  }
-}
-:global(html[data-reduced-motion="true"]) .turning {
-  animation: none;
-}
-.rowName {
-  color: var(--ink);
-  font-weight: 500;
-  text-decoration: none;
-}
-.rowName:hover {
-  text-decoration: underline;
-  text-underline-offset: 0.2em;
+  justify-content: space-between;
+  gap: var(--space-3);
 }
 
 .empty.empty {
@@ -211,50 +182,22 @@
   margin-top: var(--space-2);
 }
 
-.pagination {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
+@media (max-width: 900px) {
+  .collection .ranges {
+    flex: 1 1 100%;
+  }
 }
-.pagination > :first-child {
-  color: var(--ink);
-}
-.pageCount {
-  padding: 0 var(--space-2);
-  white-space: nowrap;
-}
-
 @media (max-width: 640px) {
-  .toolRow {
-    flex-wrap: wrap;
+  .facet {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-2);
   }
-  .search {
-    flex-basis: 100%;
+  .week b {
+    flex: 1;
+    min-width: 0;
   }
-  .barActions {
-    margin-left: 0;
+  .cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-3);
   }
-}
-
-/* The row's action, as the card's: a round button in the row's competence colour. */
-.tablePanel tr[data-skill="listening"] { --row-skill: var(--skill-listening); }
-.tablePanel tr[data-skill="speaking"] { --row-skill: var(--skill-speaking); }
-.tablePanel tr[data-skill="reading"] { --row-skill: var(--skill-reading); }
-.tablePanel tr[data-skill="writing"] { --row-skill: var(--skill-writing); }
-.tablePanel tr[data-skill="grammar"] { --row-skill: var(--skill-grammar); }
-.tablePanel tr[data-skill="vocabulary"] { --row-skill: var(--skill-vocabulary); }
-.rowRound.rowRound {
-  border-color: color-mix(in srgb, var(--row-skill) 30%, transparent);
-  background: color-mix(in srgb, var(--row-skill) 14%, var(--surface-card));
-  color: var(--row-skill);
-}
-.rowQuiet.rowQuiet {
-  background: transparent;
-  color: var(--ink-muted);
-}
-/* A finished row is quieter, and comes back on hover or focus. */
-.tablePanel tr[data-state="done"]:not(:hover):not(:focus-within) .rowName {
-  color: var(--ink-muted);
 }

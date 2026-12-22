@@ -256,9 +256,11 @@ test("nothing about the right answer reaches the page before the correction", as
   });
   await page.goto(url);
   await expect(count(page)).toContainText("Question 1");
-  await expect.poll(() => replies.length).toBeGreaterThan(0);
-  for (const reply of replies) {
-    const view = JSON.parse(reply).attempt;
+  await expect.poll(() => replies.some((reply) => reply.includes('"attempt":{'))).toBe(true);
+  // Only the replies that carry the attempt: the page also asks for lists.
+  const views = replies.map((reply) => JSON.parse(reply).attempt).filter(Boolean);
+  expect(views.length).toBeGreaterThan(0);
+  for (const view of views) {
     expect(JSON.stringify(view.exercise.questions)).not.toMatch(/correctIndex|correctOrder|correctCategories|expectedAnswer|acceptedAnswers|"pairs"/u);
     expect(view.results).toBeNull();
     expect(view.feedback).toBeNull();
@@ -345,7 +347,10 @@ test("a listening activity: order, classify and choice by clicking, and an old t
   const results = page.locator("[data-quiz-results]");
   await expect(results.locator("[data-results-score]")).toBeVisible();
   await expect(results.locator('[data-results-count="not_recorded"]')).toBeVisible();
-  await expect(results.locator(`[data-quiz-result-question="${questions[4].id}"]`)).toContainText("Non enregistré");
+  // The review goes one card at a time.
+  const unread = results.locator(`[data-quiz-result-question="${questions[4].id}"]`);
+  for (let step = 0; step < questions.length && !(await unread.count()); step++) await results.getByRole("button", { name: "Erreur suivante" }).click();
+  await expect(unread).toContainText("Non enregistré");
   // Still worth reading: the expected answer sits beside it.
   await expect(results.locator(`[data-quiz-result-question="${questions[4].id}"]`)).toContainText("Bonne réponse");
 });
@@ -359,17 +364,18 @@ test("match, build and a gap text save the old strings and come back from them",
   const match = questions.findIndex((question) => question.responseType === "matching");
   expect(match).toBe(0);
   const form = page.locator('[data-format="match"]');
-  await form.getByRole("button", { name: /^Indice 1 :/ }).click();
-  await form.getByRole("button", { name: /^Mot A :/ }).click();
+  // The first clue is open: a word from the bank goes straight beside it.
+  const bank = form.getByRole("group", { name: "Les mots à placer" }).getByRole("button");
+  await bank.first().click();
   await saved(page);
   const pairs = JSON.parse((await stored(id))[questions[0].id]);
   expect(pairs).toHaveLength(1);
   expect(Object.keys(pairs[0]).sort()).toEqual(["left", "right"]);
   // The cards stay where they were.
-  const before = await form.getByRole("button", { name: /^Mot [A-Z] :/ }).allInnerTexts();
+  const before = await bank.allInnerTexts();
   await page.reload();
-  await expect(form.getByRole("button", { name: /^Indice 1 :.*, avec / })).toBeVisible();
-  expect(await form.getByRole("button", { name: /^Mot [A-Z] :/ }).allInnerTexts()).toEqual(before);
+  await expect(form.getByRole("button", { name: /^Retirer / })).toHaveCount(1);
+  expect(await bank.allInnerTexts()).toEqual(before);
 
   const tiles = questions.findIndex((question) => question.responseType === "tiles");
   for (let index = 0; index < tiles; index++) await nextQuestion(page);
@@ -532,7 +538,8 @@ test("the screen's rows hold one height, and nothing runs off a phone", async ({
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto(url);
     await expect(count(page)).toContainText("Question 1");
-    await expectControlRowsMatch(page);
+    // The question card has no capsule of its own any more: what rows there are must match.
+    await expectControlRowsMatch(page, 0);
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
   }
 });

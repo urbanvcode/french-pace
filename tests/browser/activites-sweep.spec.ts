@@ -2,7 +2,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { test, expect, type Page } from "./fixtures";
-import { clearActivities, prepare, seedActivities, settle, SCHEDULE } from "./activites-fixture";
+import { clearActivities, prepare, seedActivities, settle, SCHEDULE, showAs } from "./activites-fixture";
 
 /**
  * 12.15 sweep: walks Activités and everything it opens, and lists every visible button or box with
@@ -63,16 +63,16 @@ test("sweep every state for square controls and boxes", async ({ page }) => {
   await expect(page.getByRole("region", { name: "Activités planifiées" })).toBeVisible();
   await settle(page);
   await sweep(page, "cards");
-  await page.getByRole("button", { name: "Filtres détaillés" }).click();
+  await page.getByRole("button", { name: /^Filtrer/ }).click();
   await sweep(page, "detailed filters");
   await page.getByRole("group", { name: "Statut" }).getByRole("button").first().click();
   await sweep(page, "a status chosen");
   await page.getByRole("button", { name: /^Dates : / }).click();
   await sweep(page, "date picker open");
   await page.keyboard.press("Escape");
-  await page.getByRole("tab", { name: "Vue liste" }).click();
+  await showAs(page, "Liste");
   await sweep(page, "list");
-  await page.getByRole("tab", { name: "Vue cartes" }).click();
+  await showAs(page, "Liste");
   await page.getByRole("button", { name: "Créer une activité pour aujourd’hui" }).click();
   await sweep(page, "creator step 1");
   const dialog = page.getByRole("dialog");

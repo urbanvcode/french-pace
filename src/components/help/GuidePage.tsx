@@ -1,186 +1,85 @@
 // SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 "use client";
 
-import { ControlLink } from "@/components/ui/ControlButton";
+import { useRouter } from "next/navigation";
+import ControlButton, { ControlLink } from "@/components/ui/ControlButton";
 import QuotedText from "@/components/ui/QuotedText";
-import SectionHeading, { RowMark } from "@/components/ui/SectionHeading";
-import Surface from "@/components/ui/Surface";
-import SurfaceButton from "@/components/ui/SurfaceButton";
-import {
-  DisclosureIcon,
-  GuideIcon,
-  HelpIcon,
-  InfoIcon,
-  NextIcon,
-  RescueIcon,
-  StageIcon,
-  iconSize,
-} from "@/components/ui/icons";
-import { guideBySlug, type Guide, type Text } from "@/lib/help-guides";
-import GuideScene, { hasScene } from "./GuideScene";
-import HelpFrame from "./HelpFrame";
+import { BackIcon, GoIcon, GuideIcon, iconSize } from "@/components/ui/icons";
 import { PLACE_ICONS } from "./space-icons";
-import s from "./HelpPages.module.css";
+import { guideBySlug } from "@/lib/help-guides";
+import SceneFit from "./SceneFit";
+import { Poster } from "./rooms";
+import { useHelpLang } from "./help-lang";
+import { Asked, Lang, familyOf, toneOf } from "./families";
+import s from "./Help.module.css";
 
-const L = {
-  open: { fr: "Ouvrir", en: "Open" },
-  what: { fr: "À quoi ça sert", en: "What it's for" },
-  steps: { fr: "Pas à pas", en: "Step by step" },
-  tips: { fr: "Astuces", en: "Tips" },
-  problems: { fr: "Problèmes fréquents", en: "Common problems" },
-  related: { fr: "Voir aussi", en: "See also" },
-} satisfies Record<string, Text>;
-
-/** One guide: what the space or feature is for, how to use it, tips, its problems, and what's near. */
+/** One guide: its scene and its name on one card, then the way to do it. */
 export default function GuidePage({ slug }: { slug: string }) {
-  const guide = guideBySlug(slug) as Guide;
+  const [lang, setLang] = useHelpLang();
+  const router = useRouter();
+  const guide = guideBySlug(slug)!;
+  const x = (fr: string, en: string) => (lang === "fr" ? fr : en);
   const Icon = PLACE_ICONS[guide.mark] ?? GuideIcon;
-  const related = guide.related
-    .map(guideBySlug)
-    .filter((g): g is Guide => Boolean(g));
   return (
-    <HelpFrame
-      title={guide.name}
-      lead={guide.line}
-      icon={Icon}
-      tone={guide.tone}
-      action={(lang) =>
-        guide.href ? (
-          <ControlLink
-            href={guide.href}
-            variant="primary"
-            icon={<Icon size={iconSize.md} />}
-            data-guide-open
-          >
-            {`${L.open[lang]} · ${guide.name[lang]}`}
-          </ControlLink>
-        ) : null
-      }
-    >
-      {(lang, x) => (
-        <div className={s.guide} data-guide={guide.slug}>
-          {hasScene(guide.slug) ? (
-            <GuideScene slug={guide.slug} tone={guide.tone} lang={lang} />
-          ) : null}
-          <Surface
-            as="section"
-            material="panel"
-            className={s.card}
-            aria-labelledby="guide-what"
-          >
-            <SectionHeading icon={InfoIcon} tone={guide.tone}>
-              <span id="guide-what">{x(L.what)}</span>
-            </SectionHeading>
-            <p className={s.body}>{x(guide.what)}</p>
-          </Surface>
-
-          <Surface
-            as="section"
-            material="panel"
-            className={s.card}
-            aria-labelledby="guide-steps"
-          >
-            <SectionHeading icon={StageIcon} tone={guide.tone}>
-              <span id="guide-steps">{x(L.steps)}</span>
-            </SectionHeading>
-            <ol className={s.stepList} data-guide-steps>
-              {guide.steps.map((step, i) => (
-                <li key={i} className={s.stepItem}>
-                  <span className={s.stepNumber} aria-hidden="true">
-                    {i + 1}
-                  </span>
-                  <span className={s.body}>{x(step)}</span>
-                </li>
-              ))}
-            </ol>
-          </Surface>
-
-          {guide.tips.length ? (
-            <Surface
-              as="section"
-              material="panel"
-              className={s.card}
-              aria-labelledby="guide-tips"
-            >
-              <SectionHeading icon={HelpIcon} tone={guide.tone}>
-                <span id="guide-tips">{x(L.tips)}</span>
-              </SectionHeading>
-              <ul className={s.tipList}>
-                {guide.tips.map((tip, i) => (
-                  <li key={i} className={s.body}>
-                    {x(tip)}
-                  </li>
-                ))}
-              </ul>
-            </Surface>
-          ) : null}
-
-          {guide.problems.length ? (
-            <section className={s.block} aria-labelledby="guide-problems">
-              <SectionHeading icon={RescueIcon} tone={guide.tone}>
-                <span id="guide-problems">{x(L.problems)}</span>
-              </SectionHeading>
-              <Surface material="panel" padding="none" className={s.questions}>
-                {guide.problems.map((problem, i) => (
-                  <details key={i} className={s.question}>
-                    <summary className={s.questionHead}>
-                      <span>{x(problem.q)}</span>
-                      <DisclosureIcon
-                        size={iconSize.sm}
-                        className={s.questionChevron}
-                        aria-hidden="true"
-                      />
-                    </summary>
-                    <p className={s.answer}>{x(problem.a)}</p>
-                  </details>
-                ))}
-              </Surface>
-            </section>
-          ) : null}
-
-          {related.length ? (
-            <section className={s.block} aria-labelledby="guide-related">
-              <SectionHeading icon={NextIcon} tone={guide.tone}>
-                <span id="guide-related">{x(L.related)}</span>
-              </SectionHeading>
-              <GuideTiles guides={related} lang={lang} />
-            </section>
-          ) : null}
+    <div className={`${s.page} ${s.stack}`} lang={lang} style={toneOf(guide.tone)} data-guide={guide.slug}>
+      <header className={s.guideHead}>
+        <div>
+          <span className={s.sign}>
+            <ControlButton variant="icon" size="row" tooltip={x("Toute l’aide", "All help")} onClick={() => router.push(`/aide?room=${familyOf(slug)}`)}>
+              <BackIcon size={iconSize.md} aria-hidden="true" />
+            </ControlButton>
+            <Icon size={iconSize.md} aria-hidden="true" /> {guide.line[lang]}
+            <span className={s.push} />
+            <Lang lang={lang} onLang={setLang} />
+          </span>
+          <h1>{guide.name[lang]}</h1>
+          <p>
+            <QuotedText text={guide.what[lang]} />
+          </p>
+          {guide.href && (
+            <ControlLink href={guide.href} data-guide-open variant="primary" size="row" icon={<GoIcon size={iconSize.md} aria-hidden="true" />}>
+              {x("Y aller", "Go there")}
+            </ControlLink>
+          )}
         </div>
-      )}
-    </HelpFrame>
-  );
-}
-
-/** Guide tiles: mark, name and one line, each opening its guide. */
-export function GuideTiles({
-  guides,
-  lang,
-}: {
-  guides: Guide[];
-  lang: "fr" | "en";
-}) {
-  return (
-    <ul className={s.tiles}>
-      {guides.map((guide) => (
-        <li key={guide.slug}>
-          <SurfaceButton
-            href={`/aide/${guide.slug}`}
-            className={`material-panel ${s.tile}`}
-          >
-            <RowMark
-              icon={PLACE_ICONS[guide.mark] ?? GuideIcon}
-              tone={guide.tone}
-            />
-            <span className={s.tileText}>
-              <span className={s.tileName}>{guide.name[lang]}</span>
-              <span className={s.tileLine}>
-                <QuotedText text={guide.line[lang]} />
-              </span>
-            </span>
-          </SurfaceButton>
-        </li>
-      ))}
-    </ul>
+        <SceneFit guide={guide} lang={lang} />
+      </header>
+      <div className={s.guideBody}>
+        <section className={s.card}>
+          <h2>{x("Comment faire", "How to")}</h2>
+          <ol className={s.trail} data-guide-steps>
+            {guide.steps.map((step) => (
+              <li key={step.fr}>
+                <QuotedText text={step[lang]} />
+              </li>
+            ))}
+          </ol>
+        </section>
+        <div className={s.stack}>
+          {guide.tips.length > 0 && (
+            <section className={`${s.card} ${s.tinted}`}>
+              <h2>{x("Bon à savoir", "Good to know")}</h2>
+              {guide.tips.map((tip) => (
+                <p key={tip.fr}>
+                  <QuotedText text={tip[lang]} />
+                </p>
+              ))}
+            </section>
+          )}
+          {guide.problems.length > 0 && (
+            <section className={s.card}>
+              <h2>{x("Un souci ?", "A problem?")}</h2>
+              <Asked items={guide.problems.map((problem) => ({ id: problem.q.fr, ...problem }))} lang={lang} />
+            </section>
+          )}
+        </div>
+      </div>
+      <section>
+        <h2 className={s.over}>{x("À voir aussi", "See also")}</h2>
+        <ul className={s.wall}>
+          {guide.related.map(guideBySlug).map((near) => near && <Poster key={near.slug} guide={near} lang={lang} />)}
+        </ul>
+      </section>
+    </div>
   );
 }

@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
-// Compréhension orale (12.3). The Activités listening screen, rethought by the user as "the docked
-// bar": a slim player with its cast that stays at the top while the questions scroll, unfolding to the
-// scene, with the questions in the listening colour. And the listening side of the lesson desk, kept
+// Compréhension orale. The Activités listening screen as one card (22 Dec 2026): the recording and its
+// cast on top, the question under it, the conversation beside it on request. And the listening side of the lesson desk, kept
 // in its layout and restyled on the shared player. Both under the shared design rules, in light and
 // dark, at every width the language checks, with text contrast of at least 4.5 and no sideways scroll.
 import { db } from "../../src/lib/db";
@@ -130,7 +129,7 @@ async function activity(page: Page, { finished = false }: { finished?: boolean }
 const player = (page: Page) => page.getByRole("region", { name: "Document sonore" });
 
 for (const theme of ["light", "dark"] as const)
-  test(`the docked listening screen follows the language at every width, in ${theme}`, async ({ page }) => {
+  test(`the listening screen follows the language at every width, in ${theme}`, async ({ page }) => {
     await useTheme(page, theme);
     const exercise = await activity(page);
     for (const width of WIDTHS) {
@@ -138,36 +137,40 @@ for (const theme of ["light", "dark"] as const)
       await page.goto(URL);
       await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
       await expect(player(page).getByRole("button", { name: "Écouter le document", exact: true })).toBeEnabled();
-      // The cast stays in the folded bar.
       for (const speaker of exercise.speakers)
         await expect(player(page).getByRole("list", { name: "Personnages" })).toContainText(speaker.name);
       await page.mouse.move(0, 0);
       await expectConformance(page, [DESK], [
-        { name: `folded at ${width}` },
+        { name: `closed at ${width}` },
         {
-          name: `unfolded at ${width}`,
-          open: (page) => player(page).getByRole("button", { name: "Déplier le lecteur" }).click(),
-          close: (page) => player(page).getByRole("button", { name: "Replier le lecteur" }).click(),
+          name: `with the text at ${width}`,
+          open: (page) => player(page).getByRole("button", { name: "Afficher la transcription" }).click(),
         },
       ]);
-      await contrastIn(page, `folded at ${width}`, [DESK]);
+      await contrastIn(page, `with the text at ${width}`, [DESK]);
       await noSidewaysScroll(page);
     }
   });
 
-test("the folded bar stays at the top while answering, and the questions take the listening colour", async ({ page }) => {
+test("the recording, the question and the text share one card; the text opens beside the question and pushes nothing", async ({ page }) => {
   await activity(page);
-  await page.setViewportSize({ width: 1440, height: 700 });
+  await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto(URL);
   await expect(player(page).getByRole("button", { name: "Écouter le document", exact: true })).toBeEnabled();
   // An open listening activity has listening's wash, not the flags of the Activités list.
   await expect(page.locator('.page-wash[data-skill="listening"]')).toHaveCount(1);
-  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+  const question = page.locator("[data-choice-question] h2");
+  await page.waitForTimeout(800);
+  const before = (await question.boundingBox())!;
+  await player(page).getByRole("button", { name: "Afficher la transcription" }).click();
+  const text = page.locator("[data-listening-talk]");
+  await expect(text).toBeVisible();
   await page.waitForTimeout(300);
-  const box = (await player(page).boundingBox())!;
-  expect(box.y).toBeGreaterThanOrEqual(0);
-  expect(box.y).toBeLessThan(120);
-  // Never charcoal: the chosen answer and « Suivant » are listening blue.
+  const [after, beside] = [(await question.boundingBox())!, (await text.boundingBox())!];
+  expect(Math.abs(after.y - before.y)).toBeLessThan(2);
+  expect(beside.x).toBeGreaterThan(after.x + after.width);
+  // The chosen answer takes the listening colour.
+  await page.getByRole("radio").first().click();
   const listening = await page.evaluate(() => {
     const probe = document.createElement("span");
     probe.style.color = "var(--skill-listening)";
@@ -176,22 +179,59 @@ test("the folded bar stays at the top while answering, and the questions take th
     probe.remove();
     return colour;
   });
-  await page.getByRole("radio").first().click();
-  const key = page.locator('[data-state="picked"] span').first();
-  await expect(key).toHaveCSS("background-color", listening);
-  // Unfolded, the bar is taller and scrolls with the page instead.
-  await player(page).getByRole("button", { name: "Déplier le lecteur" }).click();
-  await expect(player(page).getByRole("group", { name: "Écoute ciblée" })).toBeVisible();
-  const position = await player(page).evaluate((el) => getComputedStyle(el.parentElement!).position);
-  expect(position).toBe("static");
+  await expect(page.locator('[data-state="picked"] span').first()).toHaveCSS("background-color", listening);
+  // The path marks it, and goes to any question; the ring follows.
+  const path = page.locator("[data-quiz-path]");
+  await expect(path.getByRole("button", { name: "Question 1, faite" })).toBeVisible();
+  await path.getByRole("button", { name: /^Question 3,/ }).click();
+  await expect(page.locator("[data-quiz-count]")).toContainText("Question 3");
 });
 
-test("on a finished activity the bar stays in its place above the results", async ({ page }) => {
-  await activity(page, { finished: true });
+test("the correction starts from who said the answer, plays only that, and marks it on the line", async ({ page }) => {
+  const exercise = await activity(page, { finished: true });
+  const question = exercise.questions.find((q) => q.responseType === "choice")!;
+  const turn = 1;
+  const quote = exercise.turns[turn].text;
+  const speaker = exercise.speakers.find((one) => one.id === exercise.turns[turn].speakerId)!;
+  await page.route(/\/api\/scheduled-activities\?/, (route) =>
+    route.fulfill({
+      json: {
+        task: { scheduleId: "player-plan", dateKey: "2026-10-22", activity: listeningActivity },
+        resources: null,
+        history: [{ id: "screen-test", format: "listening", status: "completed", createdAt: "2026-10-22T06:00:00Z" }],
+        attempt: {
+          id: "screen-test", requestId: "req-screen", scheduleId: "player-plan", activityId: listeningActivity.id, activity: listeningActivity,
+          status: "completed", provider: "gemini", responses: { [question.id]: question.options[1] }, revision: 1, helpUsed: false, error: null,
+          createdAt: "2026-10-22T06:00:00Z", writingPrompt: null, submissions: [],
+          feedback: { summary: "Bien.", nextStep: "Continuez." },
+          results: {
+            review: [{
+              id: question.id, number: 1, prompt: question.question, instruction: null, sourceText: null, errorRange: null, section: null, verdict: "incorrect",
+              body: { kind: "choice", options: question.options.map((text, index) => ({ text, number: index + 1, rationale: null, correct: index === 0, chosen: index === 1 })) },
+              explanation: "Le dialogue le dit clairement.", comment: null,
+              evidence: [{ quote, itemLabel: null, reasoning: null, location: { documentId: "d", blockId: "b", turnNumber: turn + 1, start: 0, end: quote.length } }],
+            }],
+            grades: { [question.id]: { verdict: "incorrect", correctIndex: 0, why: "Le dialogue le dit clairement.", whyEnglish: "The dialogue says so clearly." } },
+          },
+          exercise: { ...exercise, questions: [{ id: question.id, question: question.question, responseType: "choice", options: question.options, practiceFormat: question.practiceFormat }] },
+        },
+      },
+    }),
+  );
   await page.goto(URL);
-  await expect(player(page)).toBeVisible();
-  const position = await player(page).evaluate((el) => getComputedStyle(el.parentElement!).position);
-  expect(position).toBe("static");
+  const proof = page.locator("[data-listening-proof]");
+  await expect(proof).toContainText(speaker.name);
+  await expect(proof).toContainText(quote.slice(0, 30));
+  await expect(player(page)).toContainText("La réponse");
+  await proof.getByRole("button", { name: "Réécouter ce passage" }).click();
+  await expect(player(page).locator("[data-speaking]")).toContainText(speaker.name);
+  // It stops at the end of that reply.
+  await expect(player(page).getByRole("button", { name: "Continuer l’écoute" })).toBeVisible({ timeout: 4000 });
+  expect(Number(await player(page).getByRole("slider", { name: "Position d’écoute" }).inputValue())).toBeLessThanOrEqual(turn + 1.1);
+  const why = page.locator("[data-review-why]");
+  await why.getByRole("button", { name: "En anglais" }).click();
+  await expect(why).toContainText("The dialogue says so clearly.");
+  await contrastIn(page, "correction", [DESK]);
 });
 
 test("the speaking one is ringed in the bar while the audio plays, and nothing moves while idle", async ({ page }) => {
@@ -211,25 +251,27 @@ test("the speaking one is ringed in the bar while the audio plays, and nothing m
   await player(page).getByRole("button", { name: "Pause", exact: true }).click();
 });
 
-test("the settings dialog, the transcript and the notes follow the language", async ({ page }) => {
+test("the menu, the scene's dialog and the notes follow the language", async ({ page }) => {
   await activity(page);
   await page.goto(URL);
   await expect(player(page).getByRole("button", { name: "Écouter le document", exact: true })).toBeEnabled();
+  const menu = (page: Page) => player(page).getByRole("button", { name: "Réglages", exact: true }).click();
   await expectConformance(page, [DESK, "[role=dialog]"], [
+    { name: "menu", open: menu, close: (page) => page.keyboard.press("Escape") },
     {
-      name: "settings",
-      open: (page) => player(page).getByRole("button", { name: "Réglages de l’écoute", exact: true }).click(),
+      name: "scene",
+      open: async (page) => {
+        await menu(page);
+        await page.getByRole("button", { name: "Décor et ambiance", exact: true }).click();
+      },
       close: (page) => page.keyboard.press("Escape"),
     },
     {
-      name: "transcript",
-      open: (page) => player(page).getByRole("button", { name: "Afficher la transcription", exact: true }).click(),
-      close: (page) => player(page).getByRole("button", { name: "Masquer la transcription", exact: true }).click(),
-    },
-    {
       name: "notes",
-      open: (page) => player(page).getByRole("button", { name: "Mes notes d’écoute", exact: true }).click(),
-      close: (page) => player(page).getByRole("button", { name: "Mes notes d’écoute", exact: true }).click(),
+      open: async (page) => {
+        await menu(page);
+        await page.getByRole("button", { name: "Mes notes d’écoute", exact: true }).click();
+      },
     },
   ]);
 });

@@ -592,8 +592,8 @@ test("the shell's files follow the design rules", () => {
     const source = read(file);
     assert.doesNotMatch(source, /gradient/i, `${file}: gradient`);
     assert.doesNotMatch(source, /#[\da-f]{3,8}\b|\brgba?\(|\bhsla?\(/i, `${file}: colour literal`);
-    // Right answers are the one place green is allowed: the 10.3 formats paint them in this one file, and the results in theirs.
-    if (!file.endsWith("/FormatQuestion.module.css") && !file.endsWith("/QuizResults.module.css")) assert.doesNotMatch(source, /green|state-correct/i, `${file}: green`);
+    // Right answers are the one place green is allowed: the 10.3 formats paint them in this one file, the results in theirs, and the shell's path marks each right question.
+    if (!file.endsWith("/FormatQuestion.module.css") && !file.endsWith("/QuizResults.module.css") && !file.endsWith("/QuizShell.module.css")) assert.doesNotMatch(source, /green|state-correct/i, `${file}: green`);
     assert.doesNotMatch(source, /@keyframes/, `${file}: own animation`);
     assert.doesNotMatch(source, /transition:[^;]*\d+m?s/, `${file}: literal duration`);
     assert.doesNotMatch(source, /font-size:\s*\d|border-radius:\s*\d/, `${file}: size outside the scale`);

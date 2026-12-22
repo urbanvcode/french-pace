@@ -91,6 +91,7 @@ import { atelierResults, scoredSteps, publicAtelier, readProgress } from "@/lib/
 import { allSteps } from "@/lib/atelier/schema";
 import { ATELIER_MAX_ROUNDS } from "@/lib/atelier/write";
 import { atelierCall, atelierOn, finishAtelier, generateAtelier, missedIn } from "./ateliers";
+import { recordMistakes } from "./mistakes";
 import { recordWeakPoints } from "./weak-points";
 import { activityEngineOn, generateOnEngine } from "./activity-engine";
 import {
@@ -1674,6 +1675,7 @@ export async function evaluateActivityAttempt(
       // An older quiz feeds La Revanche like an atelier does.
       if (exercise.format === "interactive")
         await recordWeakPoints(tx, missedIn({ ...row, feedbackJson: JSON.stringify(feedback) }));
+      await recordMistakes(tx, { ...row, feedbackJson: JSON.stringify(feedback) });
     });
     return { attempt: await activityAttemptView(id) };
   } catch (error) {

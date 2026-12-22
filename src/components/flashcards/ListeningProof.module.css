@@ -1,0 +1,66 @@
+/* SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0 */
+.said {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-5);
+  margin: 0;
+  padding: var(--space-5);
+  border-radius: var(--r-lg);
+  background: color-mix(in srgb, var(--tone) 9%, var(--surface-card));
+}
+.face {
+  width: calc(var(--space-7) + var(--space-5));
+  color: var(--tone);
+}
+.face > svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+}
+.said figcaption {
+  font-size: var(--type-sm);
+  color: var(--ink-muted);
+}
+.said figcaption b {
+  font-weight: 650;
+  color: var(--tone);
+}
+.said blockquote {
+  margin: var(--space-1) 0 0;
+  font-size: var(--type-xl);
+  font-weight: 500;
+  line-height: 1.45;
+  text-wrap: pretty;
+}
+.play.play {
+  --control-tint: var(--tone);
+  border-color: transparent;
+  background: color-mix(in srgb, var(--tone) 20%, var(--surface-card));
+  box-shadow: none;
+}
+@media (max-width: 640px) {
+  .said {
+    gap: var(--space-3);
+    padding: var(--space-4);
+  }
+  .said > div {
+    display: contents;
+  }
+  .face {
+    width: var(--space-7);
+  }
+  .said figcaption {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .said blockquote {
+    grid-column: 1 / -1;
+    font-size: var(--type-lg);
+  }
+  .play {
+    grid-column: 3;
+    grid-row: 1;
+  }
+}

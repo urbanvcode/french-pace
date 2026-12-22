@@ -26,206 +26,158 @@ test("the welcome walks through the app, your own AI and the tour, in French or 
   page,
 }) => {
   await page.setViewportSize({ width: 1280, height: 860 });
-  await page.goto("/aide");
+  await page.goto("/aide?room=film");
   const replay = page.getByRole("button", {
-    name: /Revoir l'accueil|See the welcome again/,
+    name: /Revoir l’accueil|See the welcome again/,
   });
   await whenHydrated(replay);
   // The page's own language switch first, so the test reads French.
   await page.getByRole("tab", { name: "Français" }).first().click();
   await replay.click();
 
-  const dialog = page.getByRole("dialog", {
-    name: "Bienvenue dans FrenchPace",
-  });
-  await expect(dialog).toBeVisible();
-  await expect(dialog).toContainText("Gratuit pour un usage personnel");
-  // The name is the one Profil keeps: saved on leaving the field.
-  await dialog.locator("[data-welcome-name] input, input[data-welcome-name]").first().fill("Camille");
-  await dialog.locator("[data-welcome-name] input, input[data-welcome-name]").first().press("Enter");
-  await expect.poll(() => page.evaluate(() => fetch("/api/settings/profile").then((r) => r.json()).then((x) => x.name))).toBe("Camille");
-  // Six steps, each its own dot.
-  await expect(dialog.getByRole("button", { name: /^Étape / })).toHaveCount(6);
+  const ask = page.locator("[data-welcome-step]");
+  const title = (name: string | RegExp) => expect(ask.getByRole("heading", { level: 1, name })).toBeVisible();
+  const on = () => ask.getByRole("button", { name: "Continuer" }).click();
+  const pick = async (group: string, name: RegExp) => {
+    const tile = ask.getByRole("group", { name: group }).getByRole("button", { name });
+    await tile.click();
+    await expect(tile).toHaveAttribute("aria-pressed", "true");
+  };
+  const kept = (key: string) => page.evaluate((key) => JSON.parse(localStorage.getItem(key) || "{}"), key);
+  await title("Comment vous appelez-vous ?");
+  await expect(ask).toContainText("Gratuit pour un usage personnel");
+  await expect(ask.getByRole("list", { name: "Étapes" }).getByRole("button")).toHaveCount(8);
+  // The page behind can't be reached.
+  expect(await page.locator("main").first().evaluate((el) => !!el.closest("[inert]"))).toBe(true);
+  await ask.getByRole("tab", { name: "English" }).click();
+  await title("What’s your name?");
+  await ask.getByRole("tab", { name: "Français" }).click();
+  // The name is the one Profil keeps; Entrée goes on.
+  await ask.getByRole("textbox").fill("Camille");
+  await expect(ask).toContainText("Bonjour Camille");
   await shot(page, "1-welcome-fr");
+  await ask.getByRole("textbox").press("Enter");
+  await expect.poll(() => page.evaluate(() => fetch("/api/settings/profile").then((r) => r.json()).then((x) => x.name))).toBe("Camille");
 
-  await dialog.getByRole("tab", { name: "English" }).click();
-  await expect(
-    page.getByRole("dialog", { name: "Welcome to FrenchPace" }),
-  ).toBeVisible();
-  await shot(page, "2-welcome-en");
-  await page.getByRole("dialog").getByRole("tab", { name: "Français" }).click();
+  await title("Où en êtes-vous ?");
+  await pick("Votre niveau", /^A2/);
+  expect(await kept("frenchprep:learning-preferences")).toMatchObject({ defaultLevel: "A2" });
+  await on();
+  await title("Que visez-vous ?");
+  await pick("Votre but", /TEF Canada/);
+  await on();
+  await title("Combien de temps par jour ?");
+  await pick("Par jour", /^1 h$/);
+  await ask.getByRole("group", { name: "Vos jours" }).getByRole("button", { name: "samedi" }).click();
+  await expect(ask).toContainText("6 h");
+  expect(await kept("frenchprep:plan-draft")).toMatchObject({ track: "exam", examType: "tef", minutes: 60, weekdays: [1, 2, 3, 4, 5, 6] });
+  await on();
 
-  // Settings: theme and menu change at once, and stay changed.
-  await page.getByRole("button", { name: "Suivant" }).click();
-  const settings = page.getByRole("dialog", { name: "Vos réglages" });
-  await expect(settings).toBeVisible();
-  await settings.getByRole("tab", { name: "Sombre" }).click();
-  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
-  await page.waitForTimeout(800);
-  await shot(page, "2b-welcome-settings-dark");
-  await settings.getByRole("tab", { name: "Clair" }).click();
-  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
-  await settings.getByRole("tab", { name: "Compact" }).click();
-  await expect(page.locator("html")).toHaveAttribute(
-    "data-sidebar-hidden",
-    "true",
-  );
-  await settings.getByRole("tab", { name: "Complet" }).click();
-  await expect(page.locator("html")).toHaveAttribute(
-    "data-sidebar-hidden",
-    "false",
-  );
+  // The look changes at once, and stays changed.
+  await title("Quelle allure lui donner ?");
+  const html = page.locator("html");
+  await pick("Thème", /^Sombre/);
+  await expect(html).toHaveAttribute("data-theme", "dark");
+  await shot(page, "2-welcome-look-dark");
+  await pick("Thème", /^Clair/);
+  await expect(html).toHaveAttribute("data-theme", "light");
+  await pick("Menu", /compact/);
+  await expect(html).toHaveAttribute("data-sidebar-hidden", "true");
+  await pick("Menu", /complet/);
+  await expect(html).toHaveAttribute("data-sidebar-hidden", "false");
+  await pick("Taille du texte", /^Grand$/);
+  await expect(html).toHaveAttribute("data-text-size", "large");
+  await pick("Taille du texte", /^Texte normal$/);
+  await on();
 
-  // « Vos études »: the base level and study helps, saved at once, and where to change them later.
-  await page.getByRole("button", { name: "Suivant" }).click();
-  const study = page.getByRole("dialog", { name: "Vos études" });
-  await expect(study.locator("[data-welcome-level]")).toContainText("Autonome");
-  await study.getByRole("tab", { name: "A2" }).click();
-  await expect(study.locator("[data-welcome-level]")).toContainText("Au quotidien");
-  await study.locator("[data-welcome-text-size]").getByRole("tab", { name: "Grande", exact: true }).click();
-  await expect(page.locator("html")).toHaveAttribute("data-text-size", "large");
-  await study.locator("[data-welcome-autoplay]").getByRole("tab", { name: "Oui" }).click();
-  await study.locator("[data-welcome-address]").getByRole("tab", { name: "Au féminin" }).click();
-  await expect(study.locator("[data-welcome-study-later]")).toContainText("Réglages › Apprentissage");
-  await shot(page, "2c-welcome-study");
-  expect(await page.evaluate(() => JSON.parse(localStorage.getItem("frenchprep:learning-preferences") || "{}"))).toMatchObject({ defaultLevel: "A2", textSize: "large", audioAutoplay: true });
+  await title("Qu’est-ce qui vous aide ?");
+  await ask.locator("label", { hasText: "Audio automatique" }).click();
+  expect(await kept("frenchprep:learning-preferences")).toMatchObject({ audioAutoplay: true });
+  await pick("Vos phrases d’oral", /ravie/);
+  await expect(ask).toContainText("Je suis ravie de vous rencontrer.");
   await expect.poll(() => page.evaluate(() => fetch("/api/settings/learner-address").then((r) => r.json()).then((x) => x.address))).toBe("feminine");
-  await study.locator("[data-welcome-text-size]").getByRole("tab", { name: "Normale" }).click();
+  await on();
 
-  // « Votre programme »: a draft Planifier starts from.
-  await page.getByRole("button", { name: "Suivant" }).click();
-  const plan = page.getByRole("dialog", { name: "Votre programme" });
-  await plan.locator("[data-welcome-goal]").getByRole("tab", { name: "Un examen" }).click();
-  await plan.locator("[data-welcome-minutes]").getByRole("tab", { name: "1 h", exact: true }).click();
-  await shot(page, "2d-welcome-plan");
-  expect(await page.evaluate(() => JSON.parse(localStorage.getItem("frenchprep:plan-draft") || "{}"))).toMatchObject({ track: "exam", minutes: 60 });
+  // Which AI: whether it is connected, and the way to connect it.
+  await title("Quelle IA avez-vous ?");
+  await expect(ask.locator("[data-welcome-ai]")).toBeVisible();
+  await pick("Votre IA", /^Pas encore/);
+  await expect(ask.locator("[data-welcome-ai]")).toHaveCount(0);
+  await on();
 
-  await page.getByRole("button", { name: "Suivant" }).click();
-  const ai = page.getByRole("dialog", { name: "Connectez votre IA" });
-  await expect(ai).toContainText("ChatGPT · Codex (Luna)");
-  await expect(
-    ai.getByRole("link", { name: "Ouvrir IA et connexions" }),
-  ).toHaveAttribute("href", "/settings?tab=ai");
-  await shot(page, "3-welcome-ai");
+  await title("Tout est prêt, Camille.");
+  await expect(ask).toContainText("TEF Canada");
+  await expect(ask.getByRole("link", { name: /Essayer la démo/ })).toHaveAttribute("href", "/flashcards?tab=activities");
+  await expect(ask.getByRole("link", { name: /Créer mon programme/ })).toHaveAttribute("href", "/schedule");
+  await shot(page, "3-welcome-ready");
+  await ask.getByRole("button", { name: /Faire la visite/ }).click();
+  await expect(ask).toHaveCount(0);
 
+  // The tour: the card stands still, the light goes to each thing.
+  await expect(page.getByRole("dialog", { name: "Chaque matin, commencez ici." })).toBeVisible();
+  await expectLit(page, '[data-menu-row="/"]');
+  const card = await page.locator("[data-tour-layer] [role=dialog]").boundingBox();
+  await shot(page, "4-tour-home");
   await page.getByRole("button", { name: "Suivant" }).click();
-  const start = page.getByRole("dialog", { name: "Par où commencer ?" });
-  await expect(start.getByRole("link", { name: "Essayer la démo" })).toBeVisible();
-  await expect(start.getByRole("link", { name: "Créer mon programme" })).toHaveAttribute("href", "/schedule");
-  await shot(page, "3b-welcome-start");
-  await page.getByRole("button", { name: "Faire la visite" }).click();
-
-  const card = page.getByRole("dialog", { name: "Le menu" });
-  await expect(card).toBeVisible();
-  await expect(
-    page.getByRole("dialog", { name: "Une visite rapide ?" }),
-  ).toHaveCount(0);
-  await page.waitForTimeout(400);
-  await shot(page, "4-tour-menu");
-  for (let i = 0; i < 6; i++)
-    await page.getByRole("button", { name: "Suivant" }).click();
-  await expect(page.getByRole("dialog", { name: "Compétences" })).toBeVisible();
-  await page.waitForTimeout(400);
-  await shot(page, "4b-tour-skills");
-  for (let i = 0; i < 6; i++)
-    await page.getByRole("button", { name: /Précédent/ }).click();
-  await page.getByRole("button", { name: "Suivant" }).click();
-  await expect(
-    page.getByRole("dialog", { name: "Tableau de bord" }),
-  ).toBeVisible();
-  // The lit window sits over the menu row it explains.
-  const row = await page.locator('[data-menu-row="/"]').boundingBox();
-  await expect
-    .poll(async () => {
-      const lit = await page.locator("[data-tour-spotlight]").boundingBox();
-      return lit && row
-        ? Math.abs(lit.x + 6 - row.x) < 2 && Math.abs(lit.y + 6 - row.y) < 2
-        : false;
-    })
-    .toBe(true);
+  await expect(page.getByRole("dialog", { name: "Votre chemin, jour après jour." })).toBeVisible();
+  await expectLit(page, '[data-menu-row="/schedule"]');
+  expect(await page.locator("[data-tour-layer] [role=dialog]").boundingBox()).toEqual(card);
+  // A chapter's name goes to its first stop.
+  await page.locator("[data-tour-layer]").getByRole("button", { name: "L’application" }).click();
+  await expectLit(page, '[data-shelf-button="bell"]');
+  await page.keyboard.press("ArrowRight");
+  await expectLit(page, '[data-shelf-button="user"]');
+  await page.keyboard.press("ArrowRight");
+  await expect(page.getByRole("dialog", { name: "Et l’aide n’est jamais loin." })).toBeVisible();
   await expectCardOnScreen(page);
-  await shot(page, "5-tour-home");
-
-  // The bottom buttons, one by one: the bell is lit where it sits.
-  for (let i = 0; i < 10; i++) await page.keyboard.press("ArrowRight");
-  await expect(
-    page.getByRole("dialog", { name: "Notifications" }),
-  ).toBeVisible();
-  await expect
-    .poll(async () => {
-      const bell = await page
-        .locator('[data-shelf-button="bell"]')
-        .boundingBox();
-      const lit = await page.locator("[data-tour-spotlight]").boundingBox();
-      return (
-        !!bell &&
-        !!lit &&
-        Math.abs(lit.x + 6 - bell.x) < 3 &&
-        Math.abs(lit.y + 6 - bell.y) < 3
-      );
-    })
-    .toBe(true);
-  await expectCardOnScreen(page);
-  await shot(page, "5b-tour-bell");
-  // Réglages: the footer's link, brought into view.
-  for (let i = 0; i < 3; i++) await page.keyboard.press("ArrowRight");
-  await expect(page.getByRole("dialog", { name: "Réglages" })).toBeVisible();
-  await expect(page.locator("[data-tour-spotlight]")).toBeVisible();
-  await expectCardOnScreen(page);
-  await page.waitForTimeout(400);
-  await shot(page, "5c-tour-settings");
-  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: "À vous !" }).click();
   await expect(page.locator("[data-tour-layer]")).toHaveCount(0);
 });
 
-test("Aide explains the app, the licence and updates, and opens the problem report", async ({
+test("Aide explains the app, says where this version stands, and opens the problem report", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
-  await page.goto("/aide");
-  await whenHydrated(
-    page.getByRole("button", { name: /Commencer la visite|Start the tour/ }),
+  await page.route("**/api/app/update*", (route) =>
+    route.fulfill({ json: { current: "2.0.13", latest: "2.0.99", newer: true, url: "https://github.com/urbanvcode/french-pace/releases/tag/v2.0.99", enabled: route.request().method() !== "POST" } }),
   );
+  await page.goto("/aide");
+  await whenHydrated(page.getByRole("tab", { name: "Français" }).first());
   await page.getByRole("tab", { name: "Français" }).first().click();
-  await expect(
-    page.getByRole("heading", { name: "Aide", level: 1 }),
-  ).toBeVisible();
-  await expect(page.getByText("PolyForm Noncommercial 1.0.0")).toBeVisible();
-  await expect(
-    page.getByRole("link", { name: "Licences des autres" }),
-  ).toHaveAttribute("href", /THIRD-PARTY-NOTICES\.md$/);
-  await expect(
-    page.getByRole("switch", {
-      name: "Chercher une nouvelle version chaque jour",
-    }),
-  ).toBeVisible();
-  // Short questions open on a click.
-  const question = page.getByText("Est-ce que je dois payer ?");
-  await question.click();
-  await expect(
-    page.getByText("Non, FrenchPace est gratuit.", { exact: false }),
-  ).toBeVisible();
-  // Each space is a tile that opens its guide.
-  await expect(
-    page.locator('a[href="/aide/planifier"]', {
-      hasText: "Votre programme, jour par jour",
-    }),
-  ).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Que cherchez-vous ?", level: 1 })).toBeVisible();
+  // The sign on the first screen, then the page behind it.
+  const sign = page.locator("[data-help-version]");
+  await expect(sign).toHaveAttribute("data-help-version", "newer");
+  await expect(sign).toContainText("2.0.99");
+  await sign.click();
+  await expect(page.getByRole("link", { name: "Obtenir la mise à jour" })).toHaveAttribute("href", /v2\.0\.99$/);
+  const daily = page.getByRole("switch", { name: "Chercher une nouvelle version chaque jour" });
+  await expect(daily).toBeChecked();
+  await page.locator("label", { has: daily }).click();
+  await expect(daily).not.toBeChecked();
+  await expect(page.getByRole("link", { name: "Licences des autres" })).toHaveAttribute("href", "/aide/licences");
   await shot(page, "6-aide", true);
-  await page.getByRole("tab", { name: "English" }).first().click();
-  await expect(
-    page.getByRole("heading", { name: "Help", level: 1 }),
-  ).toBeVisible();
-  await shot(page, "6b-aide-en");
-  await page.getByRole("tab", { name: "Français" }).first().click();
+  await page.goto("/aide/questions#cost");
+  await expect(page.locator("details#cost")).toHaveAttribute("open", "");
 
-  await page.getByRole("button", { name: "Report a problem" }).first().click();
+  await page.goto("/aide");
+  await page.getByRole("button", { name: "Un problème ?" }).click();
   const report = page.getByRole("dialog", { name: "Report a problem" });
   await expect(report).toBeVisible();
   await expect(report.locator("pre")).toContainText("### Environment");
   await expect(report.locator("pre")).not.toContainText("@");
   await shot(page, "7-report");
 });
+
+/** The light has come to rest around the thing it explains. */
+async function expectLit(page: import("./fixtures").Page, selector: string) {
+  await expect
+    .poll(async () => {
+      const [thing, light] = [await page.locator(selector).first().boundingBox(), await page.locator("[data-tour-spotlight]").boundingBox()];
+      return !!thing && !!light && Math.abs(light.x + 6 - thing.x) < 3 && Math.abs(light.y + 6 - thing.y) < 3;
+    })
+    .toBe(true);
+}
 
 /** The tour's card sits wholly inside the window. */
 async function expectCardOnScreen(page: import("./fixtures").Page) {
@@ -253,52 +205,25 @@ test("the tour works with the compact menu: it opens the circle and lights each 
   await page.addInitScript(() =>
     localStorage.setItem("frenchprep:sidebar-hidden", "true"),
   );
-  await page.goto("/aide");
-  const start = page.getByRole("button", {
-    name: /Commencer la visite|Start the tour/,
-  });
-  await whenHydrated(start);
+  await page.goto("/aide?room=tour");
+  await whenHydrated(page.getByRole("tab", { name: "Français" }).first());
   await page.getByRole("tab", { name: "Français" }).first().click();
-  await start.click();
-
-  // The menu step lights the circle.
-  await expect(page.getByRole("dialog", { name: "Le menu" })).toBeVisible();
-  await expectCardOnScreen(page);
-  await expect(page.locator("[data-tour-spotlight]")).toBeVisible();
-  await page.waitForTimeout(300);
-  await shot(page, "8-compact-menu");
-
-  // Home lights its icon in the opened circle.
-  await page.getByRole("button", { name: "Suivant" }).click();
-  await expect(
-    page.getByRole("dialog", { name: "Tableau de bord" }),
-  ).toBeVisible();
-  await expect
-    .poll(async () => {
-      const icon = await page.locator('[data-menu-drop="/"]').boundingBox();
-      const lit = await page.locator("[data-tour-spotlight]").boundingBox();
-      return (
-        !!icon &&
-        !!lit &&
-        Math.abs(lit.x + 6 - icon.x) < 3 &&
-        Math.abs(lit.y + 6 - icon.y) < 3
-      );
-    })
-    .toBe(true);
-  await expectCardOnScreen(page);
-  await shot(page, "9-compact-home");
-
-  // Moving on with the card's buttons keeps the circle open; the end folds it.
-  await page.getByRole("button", { name: "Suivant" }).click();
-  await expect(page.getByRole("dialog", { name: "Planifier" })).toBeVisible();
-  await expect(page.locator("[data-menu-circle]")).toHaveAttribute(
-    "aria-expanded",
-    "true",
-  );
+  // One chapter only, from its own card.
+  await page.getByRole("button", { name: /^Apprendre/ }).click();
+  await expect(page.getByRole("dialog", { name: "Écouter, lire, écrire, parler." })).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(page.locator("[data-tour-layer]")).toHaveCount(0);
-  await expect(page.locator("[data-menu-circle]")).toHaveAttribute(
-    "aria-expanded",
-    "false",
-  );
+
+  await page.getByRole("button", { name: "Tout voir" }).click();
+  await expect(page.getByRole("dialog", { name: "Chaque matin, commencez ici." })).toBeVisible();
+  await expectLit(page, '[data-menu-drop="/"]');
+  await expectCardOnScreen(page);
+  await shot(page, "9-compact-home");
+  // Going on keeps the circle open; the end folds it.
+  await page.getByRole("button", { name: "Suivant" }).click();
+  await expectLit(page, '[data-menu-drop="/schedule"]');
+  await expect(page.locator("[data-menu-circle]")).toHaveAttribute("aria-expanded", "true");
+  await page.keyboard.press("Escape");
+  await expect(page.locator("[data-tour-layer]")).toHaveCount(0);
+  await expect(page.locator("[data-menu-circle]")).toHaveAttribute("aria-expanded", "false");
 });

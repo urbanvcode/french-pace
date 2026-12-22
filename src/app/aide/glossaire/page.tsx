@@ -1,17 +1,15 @@
 // SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
-import { GlossaryPage } from "@/components/help/ReferencePages";
+import HelpHome from "@/components/help/HelpHome";
 import PageWash from "@/components/ui/PageWash";
 
-export const metadata = {
-  title: "Glossaire et raccourcis · Aide · FrenchPace",
-};
+export const metadata = { title: "Glossaire et raccourcis · Aide · FrenchPace" };
 
-/** Aide › Glossaire et raccourcis: The app's words and keyboard keys. */
+/** The words the app uses, and the keys that do things. */
 export default function Page() {
   return (
     <>
       <PageWash />
-      <GlossaryPage />
+      <HelpHome room="terms" />
     </>
   );
 }

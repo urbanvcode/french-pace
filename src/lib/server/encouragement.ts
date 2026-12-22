@@ -140,12 +140,11 @@ export async function encouragementNotices(now = new Date()): Promise<ServerNoti
   notices.push(...(await realMilestones(today)));
   // Badge tiers won in the last two days (dated by Ma série, 8 Dec 2026).
   const { ALL_BADGES } = await import("../badges/catalogue");
-  const tierNames = ["", "Bronze", "Argent", "Or", "Platine", "Légende"];
   for (const badge of ALL_BADGES) {
     const dates = game.badges[badge.id] || [];
     dates.forEach((date, i) => {
       if (within(date, today, 2))
-        notices.push({ id: `badge:${badge.id}:${i + 1}`, kind: "milestone", title: `Nouveau badge : ${badge.name}`, line: `${tierNames[i + 1]} · ${badge.by}`, href: "/serie" });
+        notices.push({ id: `badge:${badge.id}:${i + 1}`, kind: "milestone", title: `Nouveau badge : ${badge.name}`, line: `Étape ${i + 1} · ${badge.by}`, href: "/serie" });
     });
   }
   return notices;

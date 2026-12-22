@@ -8,7 +8,6 @@ import DateRangePicker from "@/components/ui/DateRangePicker";
 import FilterGroup from "@/components/ui/FilterGroup";
 import SearchField from "@/components/ui/SearchField";
 import SkillMark from "@/components/ui/SkillMark";
-import Surface from "@/components/ui/Surface";
 import SurfaceButton from "@/components/ui/SurfaceButton";
 import { AllActivitiesIcon, AllCategoriesIcon, CloseIcon, CorrectIcon, LevelIcon, RestartIcon, StageIcon, StatusIcon, TodayIcon, iconSize } from "@/components/ui/icons";
 import SectionHeading from "@/components/ui/SectionHeading";
@@ -191,10 +190,7 @@ export default function ScheduleActivityList({
     [pending],
   );
   return (
-    <Surface
-      as="section"
-      material="panel"
-      padding="none"
+    <section
       className={s.panel}
       aria-label="Toutes les activités"
       data-part="activity-list"
@@ -304,6 +300,6 @@ export default function ScheduleActivityList({
           onToggle={(a) => onToggle(current.date, a)}
         />
       )}
-    </Surface>
+    </section>
   );
 }

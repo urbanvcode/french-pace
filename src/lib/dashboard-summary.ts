@@ -1,12 +1,8 @@
 // SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
+import { mistakesDueCount } from "./server/mistakes";
 import { db } from "@/lib/db";
 import { localDate } from "@/lib/schedule/planner";
-import {
-  dailyFrenchSchema,
-  dailyFrenchTurnCount,
-  parseDailyFrenchAnswers,
-} from "@/lib/daily-french";
-import { NON_PRACTICE_SPEAKING_KINDS } from "@/lib/learning-evidence";
+import { dailyFrenchTurnCount, parseDailyFrenchAnswers } from "@/lib/daily-french";
 
 const revisionReference = "revision";
 
@@ -52,29 +48,11 @@ export type HomePlanPreview = {
   remainingActivities?: number;
 };
 
-export type HomeActivity = {
-  id: string;
-  kind: "revision" | "conversation" | "quiz" | "writing" | "speaking";
-  label: string;
-  title: string;
-  detail: string;
-  href: string;
-  occurredAt: string;
-};
-
 export type DashboardSummary = {
-  dueWords: number;
-  savedWords: number;
-  grammarLessons: number;
-  completedTotal: number;
-  activityTotals: Array<{
-    kind: "activity" | "conversation" | "writing" | "speaking";
-    label: string;
-    count: number;
-  }>;
+  /** Questions missed before that come back today. */
+  dueMistakes: number;
   resumable: HomeResumeItem[];
   plan: HomePlanPreview;
-  recent: HomeActivity[];
 };
 
 function parseRevisionMeta(value: string | null) {
@@ -122,44 +100,8 @@ export async function getDashboardSummary(
 ): Promise<DashboardSummary> {
   // Align the plan preview with the date key used by Planifier.
   const todayKey = localDate(now);
-  // Conversation turns are grouped in their conversation or lesson history;
-  // they should not appear as separate activities in the global dashboard feed.
-  const speakingActivityWhere = {
-    kind: { notIn: ["conversation", ...NON_PRACTICE_SPEAKING_KINDS] },
-  };
-  const scheduled = await db.scheduledActivityAttempt.findMany({
-    where: { completedAt: { lte: now } },
-    select: { practiceSessionId: true, submissionId: true },
-  });
-  // A guided activity can also save a practice session or a production.
-  // Count that completion once, in the guided category.
-  const practiceIds = scheduled.flatMap((item) =>
-    item.practiceSessionId ? [item.practiceSessionId] : [],
-  );
-  const submissionIds = scheduled.flatMap((item) =>
-    item.submissionId ? [item.submissionId] : [],
-  );
-
-  const [
-    dueWords,
-    savedWords,
-    grammarLessons,
-    activeRevision,
-    activeConversations,
-    today,
-    scheduleActivityCount,
-    totalCounts,
-    revisions,
-    conversations,
-    quizzes,
-    writing,
-    speaking,
-  ] = await Promise.all([
-    db.vocabularyItem.count({
-      where: { saved: true, nextReviewDate: { lte: now } },
-    }),
-    db.vocabularyItem.count({ where: { saved: true } }),
-    db.grammarLesson.count(),
+  const [dueMistakes, activeRevision, activeConversations, today] = await Promise.all([
+    mistakesDueCount(todayKey),
     db.practiceSession.findFirst({
       where: { reference: revisionReference, status: "in_progress" },
       orderBy: [{ createdAt: "desc" }, { id: "desc" }],
@@ -196,96 +138,7 @@ export async function getDashboardSummary(
         activitiesJson: true,
       },
     }),
-    db.scheduleDay.count({
-      where: { dateKey: todayKey, schedule: { active: true } },
-    }),
-    Promise.all([
-      db.practiceSession.count({
-        where: {
-          reference: revisionReference,
-          status: "completed",
-          completedAt: { lte: now },
-          id: { notIn: practiceIds },
-        },
-      }),
-      db.dailyConversationAttempt.count({
-        where: { completedAt: { lte: now } },
-      }),
-      db.quizAttempt.count({ where: { createdAt: { lte: now } } }),
-      db.writingSubmission.count({
-        where: {
-          submittedAt: { lte: now },
-          id: { notIn: submissionIds },
-        },
-      }),
-      db.speakingSubmission.count({
-        where: {
-          ...speakingActivityWhere,
-          submittedAt: { lte: now },
-          id: { notIn: submissionIds },
-        },
-      }),
-      Promise.resolve(scheduled.length),
-      db.practiceSession.count({
-        where: {
-          grammarExerciseSetId: { not: null },
-          OR: [{ reference: null }, { reference: { not: revisionReference } }],
-          status: "completed",
-          completedAt: { lte: now },
-          id: { notIn: practiceIds },
-        },
-      }),
-    ]),
-    db.practiceSession.findMany({
-      where: {
-        reference: revisionReference,
-        status: "completed",
-        completedAt: { not: null },
-      },
-      orderBy: [{ completedAt: "desc" }, { id: "desc" }],
-      take: 6,
-      select: {
-        id: true,
-        kind: true,
-        completedAt: true,
-        score: true,
-        questionCount: true,
-        metaJson: true,
-      },
-    }),
-    db.dailyConversationAttempt.findMany({
-      where: { completedAt: { not: null } },
-      orderBy: [{ completedAt: "desc" }, { id: "desc" }],
-      take: 6,
-      include: {
-        conversation: {
-          select: { id: true, titleFrench: true, conversationJson: true },
-        },
-      },
-    }),
-    db.quizAttempt.findMany({
-      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
-      take: 6,
-    }),
-    db.writingSubmission.findMany({
-      orderBy: [{ submittedAt: "desc" }, { id: "desc" }],
-      take: 6,
-      include: { prompt: { select: { id: true, title: true } } },
-    }),
-    db.speakingSubmission.findMany({
-      where: speakingActivityWhere,
-      orderBy: [{ submittedAt: "desc" }, { id: "desc" }],
-      take: 6,
-      include: { prompt: { select: { id: true, title: true } } },
-    }),
   ]);
-  const quizLessons = quizzes.length
-    ? await db.lesson.findMany({
-        where: { id: { in: quizzes.map((item) => item.lessonId) } },
-        select: { id: true, title: true, primarySkill: true },
-      })
-    : [];
-  const lessonById = new Map(quizLessons.map((lesson) => [lesson.id, lesson]));
 
   const resumable: HomeResumeItem[] = [];
   if (activeRevision) {
@@ -318,7 +171,7 @@ export async function getDashboardSummary(
   resumable.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
 
   let plan: HomePlanPreview;
-  if (!scheduleActivityCount || !today) {
+  if (!today) {
     plan = {
       state: "none",
       title: "Aucun programme pour aujourd’hui",
@@ -398,128 +251,5 @@ export async function getDashboardSummary(
     }
   }
 
-  const recent: HomeActivity[] = [
-    ...revisions.flatMap((item): HomeActivity[] =>
-      item.completedAt
-        ? [
-            {
-              id: `revision-${item.id}`,
-              kind: "revision",
-              label: frenchKind(item.kind),
-              title:
-                parseRevisionMeta(item.metaJson)
-                  .topicTitles?.filter(Boolean)
-                  .join(" · ") ||
-                parseRevisionMeta(item.metaJson)
-                  .wordTitles?.filter(Boolean)
-                  .slice(0, 3)
-                  .join(" · ") ||
-                "Séance de révision",
-              detail: `${item.score}/${item.questionCount} bonnes réponses`,
-              href: "/flashcards?tab=revision",
-              occurredAt: activityDate(item.completedAt),
-            },
-          ]
-        : [],
-    ),
-    ...conversations.flatMap((item): HomeActivity[] =>
-      item.completedAt
-        ? [
-            {
-              id: `conversation-${item.id}`,
-              kind: "conversation",
-              label: "Daily French",
-              title: item.conversation.titleFrench,
-              detail: (() => {
-                let rawContent: unknown;
-                try {
-                  rawContent = JSON.parse(item.conversation.conversationJson);
-                } catch {
-                  rawContent = null;
-                }
-                const content = dailyFrenchSchema.safeParse(rawContent);
-                const answers = parseDailyFrenchAnswers(item.answersJson);
-                if (!content.success)
-                  return `${Object.keys(answers).length} réponses enregistrées`;
-                const correct = content.data.turns.reduce(
-                  (score, turn, index) =>
-                    score +
-                    (answers[String(index)] === turn.correctIndex ? 1 : 0),
-                  0,
-                );
-                return `${correct}/${content.data.turns.length} bonnes réponses`;
-              })(),
-              href: `/daily-french/${encodeURIComponent(item.conversation.id)}?attemptId=${encodeURIComponent(item.id)}`,
-              occurredAt: activityDate(item.completedAt),
-            },
-          ]
-        : [],
-    ),
-    ...quizzes.flatMap((item): HomeActivity[] => {
-      const lesson = lessonById.get(item.lessonId);
-      if (!lesson) return [];
-      return [
-        {
-          id: `quiz-${item.id}`,
-          kind: "quiz",
-          label:
-            lesson.primarySkill === "listening"
-              ? "Compréhension orale"
-              : lesson.primarySkill === "reading"
-                ? "Compréhension écrite"
-                : lesson.primarySkill === "writing"
-                  ? "Expression écrite"
-                  : lesson.primarySkill,
-          title: lesson.title,
-          detail: `${item.score}/${item.total} bonnes réponses`,
-          href: `/study/${encodeURIComponent(lesson.id)}?mode=${encodeURIComponent(lesson.primarySkill)}`,
-          occurredAt: activityDate(item.createdAt),
-        },
-      ];
-    }),
-    ...writing.map((item): HomeActivity => ({
-      id: `writing-${item.id}`,
-      kind: "writing",
-      label: "Expression écrite",
-      title: item.prompt.title,
-      detail: `Grammaire ${item.scoreGrammar}/100 · vocabulaire ${item.scoreVocabulary}/100 · cohérence ${item.scoreCoherence}/100`,
-      href: `/writing?prompt=${encodeURIComponent(item.prompt.id)}`,
-      occurredAt: activityDate(item.submittedAt),
-    })),
-    ...speaking.map((item): HomeActivity => ({
-      id: `speaking-${item.id}`,
-      kind: "speaking",
-      label: "Expression orale",
-      title: item.prompt?.title || "Entraînement oral",
-      // Speaking score scales vary between prompt types. Keep the recorded activity, not a misleading normalized score.
-      detail: "Réponse enregistrée",
-      href: item.prompt
-        ? `/speaking?mode=lesson&promptId=${encodeURIComponent(item.prompt.id)}`
-        : "/speaking",
-      occurredAt: activityDate(item.submittedAt),
-    })),
-  ]
-    .sort((a, b) => b.occurredAt.localeCompare(a.occurredAt))
-    .slice(0, 5);
-
-  return {
-    dueWords,
-    savedWords,
-    grammarLessons,
-    completedTotal: totalCounts.reduce((sum, count) => sum + count, 0),
-    activityTotals: [
-      {
-        kind: "activity",
-        label: "Activités & révisions",
-        count:
-          totalCounts[0] + totalCounts[2] + totalCounts[5] + totalCounts[6],
-      },
-      { kind: "conversation", label: "Conversations", count: totalCounts[1] },
-      { kind: "writing", label: "Expression écrite", count: totalCounts[3] },
-      { kind: "speaking", label: "Expression orale", count: totalCounts[4] },
-    ],
-    resumable: resumable.slice(0, 4),
-    plan,
-    recent,
-  };
+  return { dueMistakes, resumable: resumable.slice(0, 4), plan };
 }

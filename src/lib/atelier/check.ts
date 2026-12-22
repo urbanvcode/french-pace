@@ -94,7 +94,9 @@ export function stepIssues(step: AtelierStep, points: { id: string }[]) {
   for (const error of sentenceErrors(step.result)) at(`result : ${error}`);
   step.moves.forEach((move, index) => {
     const name = `moves[${index}]`;
-    for (const error of explanationContradictions(move.why)) at(`${name}.why : ${error}`);
+    for (const error of explanationContradictions(move.why))
+      // Several answers are right there: « on peut aussi dire » is what it has to explain.
+      if (move.kind !== "multi" || !/accepte/u.test(error)) at(`${name}.why : ${error}`);
     if (move.kind === "choice" || move.kind === "multi") {
       if (new Set(move.options.map((option) => option.trim().toLocaleLowerCase("fr"))).size !== move.options.length) at(`${name}.options a deux choix identiques`);
       const keys = move.kind === "multi" ? move.correct : [move.correct];

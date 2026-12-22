@@ -7,7 +7,7 @@ import { measureTextContrast } from "./text-contrast";
 /**
  * The shared wash and glass, the design standard from the home page, on the design system's sample
  * so no screen is needed. A skill's identity and the app-wide setting work through tokens, nothing
- * moves while idle, and every competence stays readable and away from green.
+ * moves while idle but the wash's slow drift, and every competence stays readable and away from green.
  * FRENCHPREP_WASH_REPORT=<file> and FRENCHPREP_WASH_SHOTS=<dir> write the measures and the shots.
  */
 const skills = ["listening", "speaking", "reading", "writing", "grammar", "vocabulary"];
@@ -28,7 +28,7 @@ async function open(page: Page, url: string, theme = "light", pageGlass = true, 
 }
 
 const blobs = (page: Page, scope = ".page-wash") =>
-  page.locator(`${scope} i`).evaluateAll((all) => all.map((el) => getComputedStyle(el).backgroundColor));
+  page.locator(`${scope} i`).evaluateAll((all) => all.map((el) => getComputedStyle(el).color));
 const colourOf = (page: Page, token: string) =>
   page.evaluate((token) => {
     const probe = document.createElement("i");
@@ -98,7 +98,7 @@ test("the setting turns any screen's wash and panels into white cards, with no c
 /** rgb(), rgba() and color(srgb r g b / a) alike: the fourth number, when there is one. */
 const alphaOf = (colour: string) => colour.match(/[\d.]+/g)!.map(Number)[3] ?? 1;
 
-for (const url of ["/", "/design/wash?skill=listening"])
+for (const url of ["/settings", "/design/wash?skill=listening"])
   test(`dark: the panels are glass over the wash, and white cards' dark twin with the setting off: ${url}`, async ({
     page,
   }) => {
@@ -222,13 +222,15 @@ test("at no wash the colour is gone and the glass stays; turned off, it is still
   await expect(page.getByRole("slider", { name: /Voile de couleur/ })).toBeDisabled();
 });
 
-for (const url of ["/", "/design/wash?skill=grammar"])
-  test(`nothing in the wash animates while idle: ${url}`, async ({ page }) => {
-    await open(page, url);
+for (const reducedMotion of ["no-preference", "reduce"] as const)
+  test(`the wash's colours drift, and only they; reduced motion keeps them still: ${reducedMotion}`, async ({ page }) => {
+    await page.emulateMedia({ reducedMotion });
+    await open(page, "/design/wash?skill=grammar");
     await page.waitForTimeout(1500);
-    expect(
-      await page.locator(".page-wash").evaluate((el) => el.getAnimations({ subtree: true }).length),
-    ).toBe(0);
+    const moving = await page.locator(".page-wash").evaluate((el) => el.getAnimations({ subtree: true }).map((a) => (a as CSSAnimation).animationName));
+    expect(moving).toEqual(reducedMotion === "reduce" ? [] : ["wash-drift", "wash-drift", "wash-drift"]);
+    // A blur would be worked out again for every frame.
+    expect(await page.locator(".page-wash i").first().evaluate((el) => getComputedStyle(el).filter)).toBe("none");
   });
 
 for (const theme of themes)

@@ -16,6 +16,7 @@ import { instructionsWithDocument } from "@/lib/schedule/student-copy";
 import type { Activity } from "@/lib/schedule/planner";
 import DialogueText from "./DialogueText";
 import s from "./ScheduledActivities.module.css";
+import b from "./ActivityBrief.module.css";
 import { useState, type ReactNode } from "react";
 
 export default function ActivityBrief({
@@ -45,17 +46,15 @@ export default function ActivityBrief({
   const brief = instructionsWithDocument(instructions);
   const [documentHidden, setDocumentHidden] = useState(false);
   return (
-    <div className={s.brief}>
-      <header className={s.briefHeader}>
-        <div>
-          <span className={t.label}>La pratique du jour</span>
-          <h3>La consigne</h3>
-        </div>
+    <div className={b.brief}>
+      <div className={b.task}>
+      <header className={b.head}>
+        <h3>La consigne</h3>
         {suggestedWords && (
           <span className={s.wordHint}>≈ {suggestedWords} mots</span>
         )}
       </header>
-      <div className={s.instructions}>
+      <div className={b.words}>
         {brief.task.map((paragraph, i) => (
           <p key={i}>
             <InteractiveText text={paragraph} />
@@ -85,31 +84,22 @@ export default function ActivityBrief({
           )}
         </section>
       )}
-      <details className={s.missionDetails}>
-        <summary>
-          <Target size={15} /> Objectif du programme
-        </summary>
-        <p>{activity.guidance || activity.objective}</p>
-        {plan.deliverable && (
-          <p>
-            <strong>Résultat attendu :</strong> {plan.deliverable}
-          </p>
-        )}
-        <ol>
-          {plan.steps.map((step, i) => (
-            <li key={i}>{step}</li>
-          ))}
-        </ol>
-      </details>
+      </div>
+      <div className={b.help}>
       {helpVisible ? (
         <>
-          <div className={s.focusChips}>
-            {activity.focusItems?.map((item) => (
-              <span key={item}>
-                <InteractiveText text={item} contextText={instructions} />
-              </span>
-            ))}
-          </div>
+          {!!activity.focusItems?.length && (
+            <section>
+              <h3>À réutiliser</h3>
+              <div className={s.focusChips}>
+                {activity.focusItems.map((item) => (
+                  <span key={item}>
+                    <InteractiveText text={item} contextText={instructions} />
+                  </span>
+                ))}
+              </div>
+            </section>
+          )}
           {vocabularySeries || grammarReference || (resource && (
             <div className={s.resourceRow}>
               <BookOpen size={18} />
@@ -169,6 +159,23 @@ export default function ActivityBrief({
           </ControlButton>
         </div>
       )}
+      <details className={s.missionDetails}>
+        <summary>
+          <Target size={15} /> Objectif du programme
+        </summary>
+        <p>{activity.guidance || activity.objective}</p>
+        {plan.deliverable && (
+          <p>
+            <strong>Résultat attendu :</strong> {plan.deliverable}
+          </p>
+        )}
+        <ol>
+          {plan.steps.map((step, i) => (
+            <li key={i}>{step}</li>
+          ))}
+        </ol>
+      </details>
+      </div>
     </div>
   );
 }

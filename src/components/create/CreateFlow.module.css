@@ -1,0 +1,213 @@
+/* SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0 */
+/* « Créer » (22 Dec 2026): one large question at a time. Tokens only. */
+.window.window {
+  width: min(62rem, 100vw - var(--space-6));
+  /* One size while questions change, so the window never jumps; clear of the row at the foot. */
+  height: min(46rem, 100dvh - 8rem);
+}
+.window [role="region"] {
+  flex: 1;
+  /* A question slides in from the side: never a sideways scroll while it does. */
+  overflow-x: hidden;
+}
+.flow {
+  --control-tint: var(--tone);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: var(--space-5);
+}
+.path {
+  display: flex;
+  align-items: center;
+  justify-self: center;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.path li {
+  display: flex;
+  align-items: center;
+}
+.path li + li::before {
+  content: "";
+  width: 4rem;
+  height: 3px;
+  background: var(--surface-strong);
+  transition: background var(--motion-slow) var(--motion-ease);
+}
+.path li:is([data-on], [data-done])::before {
+  background: var(--tone);
+}
+.path button {
+  display: grid;
+  place-items: center;
+  width: var(--space-5);
+  height: var(--space-5);
+  border: 3px solid var(--surface-strong);
+  border-radius: var(--r-circle);
+  background: var(--surface-card);
+}
+.path [data-on] button {
+  border-color: var(--tone);
+}
+.path [data-done] button {
+  border-color: var(--tone);
+  background: var(--tone);
+  color: var(--surface-card);
+}
+.ask {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  gap: var(--space-5);
+}
+.ask > h3 {
+  margin: 0;
+  outline: none;
+  font-size: var(--type-5xl);
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.04em;
+  text-align: center;
+  text-wrap: balance;
+}
+.pictures {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-4);
+  width: 100%;
+}
+.pictures:has(> :nth-child(4):last-child) {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.pictures button {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  border-radius: var(--r-xl);
+  background: color-mix(in srgb, var(--tone) 11%, var(--surface-card));
+  color: var(--ink);
+  transition: transform var(--motion-slow) var(--motion-ease-out);
+}
+.pictures button:hover {
+  transform: translateY(calc(var(--motion-lift) * -2));
+}
+.pictures svg {
+  width: min(60%, 11rem);
+}
+.pictures b {
+  font-size: var(--type-xl);
+  font-weight: 650;
+  letter-spacing: -0.02em;
+}
+.group {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+  width: min(100%, 48rem);
+}
+.group > h4,
+.line > h4 {
+  margin: 0;
+  font-size: var(--type-lg);
+  font-weight: 650;
+}
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+  width: min(100%, 48rem);
+}
+.tiles button {
+  display: grid;
+  align-content: center;
+  gap: 2px;
+  min-height: 4.4rem;
+  padding: var(--space-3) var(--space-5);
+  border-radius: var(--r-lg);
+  background: var(--surface-card);
+  box-shadow: var(--shadow-control);
+  color: var(--ink);
+  text-align: left;
+  transition: transform var(--motion-slow) var(--motion-ease-out);
+}
+.tiles button:hover:not(:disabled) {
+  transform: translateY(calc(var(--motion-lift) * -1));
+}
+.tiles button:disabled {
+  opacity: 0.6;
+}
+.pictures [aria-pressed="true"],
+.tiles [aria-pressed="true"] {
+  box-shadow: inset 0 0 0 2px var(--tone);
+}
+.tiles b {
+  font-size: var(--type-lg);
+  font-weight: 650;
+  line-height: 1.3;
+}
+.tiles small {
+  font-size: var(--type-sm);
+  line-height: 1.4;
+  color: var(--ink-muted);
+}
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+.line {
+  display: grid;
+  grid-template-columns: 6rem minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-3);
+}
+.note {
+  font-size: var(--type-sm);
+  line-height: 1.45;
+  color: var(--ink-muted);
+}
+.chosen {
+  font-size: var(--type-lg);
+  text-align: center;
+  color: var(--ink-muted);
+}
+.chosen b {
+  font-weight: 650;
+  color: var(--ink);
+}
+.foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+}
+.grow {
+  flex: 1;
+}
+.fields {
+  display: contents;
+}
+@media (max-width: 760px) {
+  .ask > h3 {
+    font-size: var(--type-3xl);
+  }
+  .pictures {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-3);
+  }
+  .tiles,
+  .line {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pictures button,
+  .tiles button {
+    transition: none;
+  }
+}

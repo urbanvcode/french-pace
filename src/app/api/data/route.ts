@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
+import { mistakeKinds } from "@/lib/server/mistakes";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { failure, jsonBody } from "@/lib/http";
@@ -54,7 +55,7 @@ export async function GET() {
     db.speakingPrompt.count(),
     db.speakingSubmission.count(),
     db.quizAttempt.count(),
-    db.practiceSession.count({ where: { kind: { notIn: examSessionKinds } } }),
+    db.practiceSession.count({ where: { kind: { notIn: [...examSessionKinds, ...mistakeKinds] } } }),
     db.practiceAnswer.count(),
     db.reviewLog.count(),
     db.vocabularyEssentialProgress.count(),
@@ -250,6 +251,7 @@ export async function DELETE(request: Request) {
         await tx.atelierPlay.deleteMany();
         await tx.revancheSession.deleteMany();
         await tx.weakPoint.deleteMany();
+        await tx.practiceSession.deleteMany({ where: { kind: { in: mistakeKinds } } });
         await tx.studyStreak.deleteMany();
       }
       if (easyNews) {

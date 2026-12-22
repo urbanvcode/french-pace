@@ -20,7 +20,7 @@ const taskIcons: Record<string, LucideIcon> = {
 };
 
 /** How long the text is: a range, or a minimum when the exam sets only that. */
-function words(exam: string, task: string) {
+export function wordsOf(exam: string, task: string) {
   const bounds = writingBounds(exam, task);
   const range = bounds.max ? `${bounds.min}–${bounds.max} mots` : `${bounds.min} mots minimum`;
   // Without an exam, the range is a guide to practise with, not a rule.
@@ -41,7 +41,7 @@ export function writingSetup(ctx: SetupContext): Question[] {
       title: "Quel type d’écrit ?",
       name: "Épreuve choisie",
       answer: chosen ? `${chosen.label} · ${chosen.name}` : d.task,
-      detail: words(d.exam, d.task),
+      detail: wordsOf(d.exam, d.task),
       mark: <Icon size={iconSize.md} aria-hidden="true" />,
       body: (
         <Options label="Type d’exercice d’écriture">
@@ -50,7 +50,7 @@ export function writingSetup(ctx: SetupContext): Question[] {
               key={task.id}
               icon={taskIcons[`${d.exam}:${task.id}`]}
               name={`${task.label} · ${task.name}`}
-              hint={`${words(d.exam, task.id)}${task.minutes ? ` · ${task.minutes} min` : ""} · ${task.hint}`}
+              hint={`${wordsOf(d.exam, task.id)}${task.minutes ? ` · ${task.minutes} min` : ""} · ${task.hint}`}
               selected={d.task === task.id}
               onClick={() => ctx.pick({ task: task.id })}
             />

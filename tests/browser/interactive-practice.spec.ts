@@ -222,41 +222,14 @@ test("revision sends the selected format and precise focus to its generator", as
     });
   });
   await page.goto("/flashcards?tab=revision");
-  await page.locator("[data-revision-extra] > summary").click();
-  const formats = page.getByRole("group", {
-    name: "Type de réponse",
-    exact: true,
-  });
-  await formats
-    .getByRole("checkbox", { name: "Formats variés", exact: true })
-    .focus();
-  await formats
-    .getByRole("checkbox", { name: "Formats variés", exact: true })
-    .press("End");
-  await expect(
-    formats.getByRole("checkbox", {
-      name: "Construire la conversation",
-      exact: true,
-    }),
-  ).toBeFocused();
-  await formats
-    .getByRole("checkbox", { name: "Construire la phrase", exact: true })
-    .click();
-  await formats
-    .getByRole("checkbox", { name: "Associer les paires", exact: true })
-    .click();
-  await expect(
-    formats.getByRole("checkbox", { name: "Construire la phrase", exact: true }),
-  ).toBeChecked();
-  await expect(
-    formats.getByRole("checkbox", { name: "Associer les paires", exact: true }),
-  ).toBeChecked();
-  const heights = await formats
-    .getByRole("checkbox")
-    .evaluateAll((items) =>
-      items.map((item) => Math.round(item.getBoundingClientRect().height)),
-    );
-  expect(new Set(heights).size).toBe(1);
+  // The formats are chips you tick; « Formats variés » gives way to the ones you choose.
+  const formats = page.getByRole("group", { name: "Type de réponse", exact: true });
+  await expect(formats.getByRole("button", { name: "Formats variés", exact: true })).toHaveAttribute("aria-pressed", "true");
+  for (const name of ["Construire la phrase", "Associer les paires"]) {
+    await formats.getByRole("button", { name, exact: true }).click();
+    await expect(formats.getByRole("button", { name, exact: true })).toHaveAttribute("aria-pressed", "true");
+  }
+  await expect(formats.getByRole("button", { name: "Formats variés", exact: true })).toHaveAttribute("aria-pressed", "false");
   await expect(page.locator("select")).toHaveCount(0);
   await page.screenshot({
     path: "test-results/practice-visible-options.png",
@@ -266,7 +239,7 @@ test("revision sends the selected format and precise focus to its generator", as
     .getByLabel("Point précis à travailler", { exact: true })
     .fill("négation avec jamais et plus");
   await page
-    .getByRole("button", { name: "Générer ma révision avec l’IA", exact: true })
+    .getByRole("button", { name: "Préparer ma révision", exact: true })
     .click();
   await expect
     .poll(() => generated?.practiceFormat)

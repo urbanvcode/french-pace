@@ -1,12 +1,7 @@
 // SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
-import type { Metadata } from "next";
-import { connection } from "next/server";
-import RevancheStudio from "@/components/atelier/RevancheStudio";
-import { revancheOverview } from "@/lib/server/revanche";
+import { redirect } from "next/navigation";
 
-export const metadata: Metadata = { title: "La Revanche" };
-
-export default async function Revanche() {
-  await connection();
-  return <RevancheStudio initial={await revancheOverview()} />;
+/** La Revanche became « Mes erreurs » on 22 Dec 2026: old links and bookmarks still arrive. */
+export default function Revanche() {
+  redirect("/mes-erreurs");
 }
