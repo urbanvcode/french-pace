@@ -149,7 +149,7 @@ test.describe("design 9.1c", () => {
           route.fulfill({ json: { jobs: [job], words: [], settings: { paused: false, autoClose: false } } }),
         );
         await page.goto("/schedule");
-        const bar = page.locator(".ai-job-bar");
+        const bar = page.locator("[data-shelf-button='queue']");
         await expect(bar).toBeVisible();
         await ready(page, theme);
         for (const frost of [0, 1]) {

@@ -50,6 +50,7 @@ import Tabs from "@/components/ui/Tabs";
 import { ControlGroup } from "@/components/ui/ControlButton";
 import { NextIcon, PreviousIcon } from "@/components/ui/icons";
 import { useQuizLook } from "./quiz-look";
+import StageResults from "./StageResults";
 import s from "./QuizResults.module.css";
 
 const looks: Record<VerdictLook, { tone: "correct" | "partial" | "incorrect" | "neutral"; icon: typeof CorrectIcon; word: string }> = {
@@ -320,7 +321,12 @@ export default function QuizResults({
   views,
   skill,
   summary: ownSummary,
+  open,
+  onOpen,
 }: {
+  /** The activities' wide card: which correction is open, when the screen around it follows it. */
+  open?: string | null;
+  onOpen?: (id: string | null) => void;
   items: ReviewItem[];
   /**
    * A screen's own score panel in place of the shared one (13.9: an exam's bilan, with its CECR and
@@ -353,7 +359,8 @@ export default function QuizResults({
   /** A format's own view, in place of the shared one. */
   views?: Partial<ReviewViews>;
 }) {
-  const deckLook = useQuizLook() === "deck";
+  const look = useQuizLook();
+  const deckLook = look === "deck";
   const [filter, setFilter] = useState<ResultsFilter>(() => startingFilter(items, controls.resultsView));
   // The « results » mark plays once when the results first open, not on coming back from the questions.
   const [moment] = useState(() => (controls.resultsView === null ? 1 : 0));
@@ -371,6 +378,38 @@ export default function QuizResults({
   const analysis =
     analysisAction ??
     (analysisAttempt && <ResultsAnalyseAction attempt={analysisAttempt} saved={saved} />);
+
+  const actionFor = (item: ReviewItem) =>
+    itemActions?.(item) ??
+    (analysisAttempt && item.verdict !== "not_recorded" && (
+      <ResultsQuestionAction attempt={analysisAttempt} questionId={item.id} number={item.number} saved={saved} />
+    ));
+  if (look === "stage" && !ownSummary)
+    return (
+      <StageResults
+        items={items}
+        questions={controls.questions}
+        nextStep={nextStep}
+        wording={wording}
+        views={allViews}
+        proofFor={proofFor}
+        englishFor={englishFor}
+        actionsFor={actionFor}
+        open={open}
+        onOpen={onOpen}
+        actions={
+          <>
+            {actions}
+            {analysisAttempt && !analysisAction && (
+              <ControlLink size="row" icon={<RecurringIcon size={iconSize.md} aria-hidden="true" />} href="/analyser/tendances" data-results-patterns>
+                Mes tendances
+              </ControlLink>
+            )}
+            {analysis && <span data-results-analysis>{analysis}</span>}
+          </>
+        }
+      />
+    );
 
   return (
     <section className={s.results} aria-labelledby={ownSummary ? undefined : "quiz-results-title"} aria-label={ownSummary ? "Résultats" : undefined}>

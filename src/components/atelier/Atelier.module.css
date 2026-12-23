@@ -398,7 +398,6 @@
   padding: 0 var(--space-1);
   border-radius: var(--r-xs);
   background: color-mix(in srgb, var(--screen-tint) 14%, transparent);
-  box-shadow: inset 0 -2px 0 color-mix(in srgb, var(--screen-tint) 55%, transparent);
   color: inherit;
 }
 .filling {

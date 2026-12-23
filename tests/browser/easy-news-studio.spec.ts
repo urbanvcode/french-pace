@@ -605,9 +605,9 @@ test("U.7: the digest is one sound in the popup, its parts crossed by seeking an
   const dialog = page.getByRole("dialog");
   await dialog.getByRole("button", { name: "Écouter le résumé en français", exact: true }).click();
   await expect(dialog.getByRole("button", { name: "Mettre en pause le résumé", exact: true })).toBeVisible();
-  await expect(page.locator(".global-audio-pill")).toBeVisible();
+  await expect(page.locator("[data-sound]")).toBeVisible();
   await page.locator("[data-sound-entry]:visible").click();
-  const panel = page.locator("[data-panel=sound]");
+  const panel = page.locator("[data-shelf-panel=sound]");
   await expect(panel.locator("[data-sound-title]")).toHaveText("Journal du jour");
   const bar = panel.getByRole("slider", { name: /Position/ });
   await expect.poll(async () => Number(await bar.getAttribute("max"))).toBeGreaterThan(20);
@@ -622,9 +622,11 @@ test("U.7: the digest is one sound in the popup, its parts crossed by seeking an
   await panel.getByRole("button", { name: "Mettre en pause la lecture audio" }).click();
   await expect(dialog.getByRole("button", { name: "Reprendre la lecture du résumé", exact: true })).toBeVisible();
   await dialog.getByRole("button", { name: "Reprendre la lecture du résumé", exact: true }).click();
-  await expect(panel).toContainText("Lecture en cours");
+  // A press on the page puts the window away: it opens again on the same sound.
+  await page.locator("[data-sound-entry]:visible").click();
+  await expect(panel.getByRole("button", { name: "Mettre en pause la lecture audio" })).toBeVisible();
   await panel.getByRole("button", { name: /Arrêter/ }).click();
-  await expect(page.locator(".global-audio-pill")).toHaveCount(0);
+  await expect(page.locator("[data-sound]")).toHaveCount(0);
   await expect(dialog.getByRole("button", { name: "Écouter le résumé en français", exact: true })).toBeVisible();
 });
 
@@ -1433,9 +1435,9 @@ test("broadcast recordings follow timestamps, switch presenter gender, seek and 
     }),
   ).toBeVisible();
   // U.7: the sound popup moves this recording, and the journal's own bar follows.
-  await expect(page.locator(".global-audio-pill")).toBeVisible();
+  await expect(page.locator("[data-sound]")).toBeVisible();
   await page.locator("[data-sound-entry]:visible").click();
-  const soundPanel = page.locator("[data-panel=sound]");
+  const soundPanel = page.locator("[data-shelf-panel=sound]");
   await expect(soundPanel.locator("[data-sound-title]")).toHaveText("Journal du jour");
   await expect(soundPanel.locator("[data-sentence]")).toHaveCount(0);
   const ownBar = broadcast.getByRole("slider", { name: "Position dans le journal télévisé" });
@@ -1447,7 +1449,7 @@ test("broadcast recordings follow timestamps, switch presenter gender, seek and 
   expect(
     await page.locator('audio[aria-label^="Journal enregistré"]').evaluate((element: HTMLAudioElement) => element.playbackRate),
   ).toBe(1.25);
-  await soundPanel.getByRole("button", { name: "Réduire" }).click();
+  await soundPanel.getByRole("button", { name: "Fermer" }).click();
   await setPlaybackTime(before);
   await broadcast
     .getByRole("button", { name: "Mettre le journal en pause", exact: true })
@@ -1738,7 +1740,7 @@ test("12.17: le journal parlé opens centred at every width and stays inside the
     await dialog.evaluate(async (element) => {
       await Promise.allSettled(element.getAnimations().map((animation) => animation.finished));
     });
-    const box = await dialog.evaluate((element) => {
+    const measure = () => dialog.evaluate((element) => {
       const rect = element.getBoundingClientRect();
       const style = getComputedStyle(element);
       const top = parseFloat(style.top) || 0;
@@ -1746,6 +1748,9 @@ test("12.17: le journal parlé opens centred at every width and stays inside the
       return { above: rect.top - top, below: bottom - rect.bottom };
     });
     const label = `${size.width}×${size.height}`;
+    // The room is measured again once the row at the foot is in place.
+    await expect.poll(async () => { const { above, below } = await measure(); return Math.abs(above - below); }, { message: label }).toBeLessThanOrEqual(2);
+    const box = await measure();
     // Inside the room the floating layer leaves, and centred in it (±2 px).
     expect(box.above, label).toBeGreaterThanOrEqual(-1);
     expect(box.below, label).toBeGreaterThanOrEqual(-1);

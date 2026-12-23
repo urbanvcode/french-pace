@@ -31,6 +31,7 @@ export const CONTROL_ROWS_SOURCE = `(() => {
           if (seen.has(b) || cap.contains(b) || !visible(b)) continue;
           if (isCapsule(b.closest('[role="group"]'))) continue;
           if (b.closest("form")) continue; // a button inside a field belongs to the field
+          if (b.closest("[data-quiz-path]")) continue; // a stop is a point on the path, sized by how many there are
           // A tab sits inside its bar (12.17): the bar is what stands in the row, so measure it.
           const r = (b.getAttribute("role") === "tab" && b.closest('[role="tablist"]') || b).getBoundingClientRect();
           if (Math.abs(r.top + r.height / 2 - (cr.top + cr.height / 2)) > 24) continue;

@@ -103,11 +103,11 @@ test("free writing preserves drafts, inserts accents and shows tailored feedback
     .getByRole("button", { name: "Évaluer mon texte", exact: true })
     .click();
   await expect(
-    page.getByRole("heading", { name: "Niveau estimé A2" }),
+    page.getByRole("group", { name: /niveau estimé A2$/ }),
   ).toBeVisible();
-  await expect(
-    page.getByRole("heading", { name: "Clarté de votre intention" }),
-  ).toBeVisible();
+  const report = page.getByRole("complementary", { name: "Votre bilan" });
+  await report.getByRole("button", { name: "Conseils", exact: true }).click();
+  await expect(report.getByRole("heading", { name: "Votre intention" })).toBeVisible();
   await expect(page.getByText("Ancien barème", { exact: true })).toHaveCount(0);
   await page
     .getByRole("button", { name: "Afficher ou masquer l’historique" })
@@ -127,17 +127,13 @@ test("free writing preserves drafts, inserts accents and shows tailored feedback
     path: "test-results/free-writing-desktop.png",
     fullPage: true,
   });
-  await page.getByRole("tab", { name: "Version améliorée" }).click();
+  await report.getByRole("button", { name: "Mieux dit", exact: true }).click();
   await page
-    .getByRole("button", { name: "Retravailler cette version" })
+    .getByRole("button", { name: "Partir de ce texte" })
     .click();
   await expect(editor).toHaveValue(result.rewrite);
   await page.setViewportSize({ width: 390, height: 844 });
-  expect(
-    await page.evaluate(
-      () => document.documentElement.scrollWidth <= innerWidth,
-    ),
-  ).toBe(true);
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await page.screenshot({
     path: "test-results/free-writing-mobile.png",
     fullPage: true,

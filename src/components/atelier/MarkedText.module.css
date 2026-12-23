@@ -1,0 +1,15 @@
+/* SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0 */
+.marked del {
+  color: var(--state-incorrect-ink);
+  text-decoration-thickness: 1.5px;
+}
+.marked ins {
+  padding: 0.05em 0.3em;
+  border-radius: var(--r-xs);
+  background: var(--state-correct-soft);
+  color: var(--state-correct-ink);
+  font-weight: 600;
+  text-decoration: none;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}

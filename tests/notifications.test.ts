@@ -172,8 +172,8 @@ test("the plan, a missed day, words due and the update, from real rows", async (
 test("the profile is kept and only a real picture is accepted", async () => {
   const before = await savedLearnerProfile();
   try {
-    await saveLearnerProfile({ name: "Aïcha", picture: "data:image/jpeg;base64,AAAA" });
-    assert.deepEqual(await savedLearnerProfile(), { name: "Aïcha", picture: "data:image/jpeg;base64,AAAA" });
+    await saveLearnerProfile({ name: "Aïcha", picture: "data:image/jpeg;base64,AAAA", art: "gouache-renard-echarpe", backdrop: null });
+    assert.deepEqual(await savedLearnerProfile(), { name: "Aïcha", picture: "data:image/jpeg;base64,AAAA", art: "gouache-renard-echarpe", backdrop: null });
     for (const picture of ["https://example.com/a.png", "data:image/svg+xml;base64,AAAA", "javascript:alert(1)"])
       assert.equal(learnerProfileSchema.safeParse({ name: "", picture }).success, false, picture);
   } finally {

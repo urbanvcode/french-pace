@@ -77,6 +77,21 @@ export async function shelfCoversAnyInReach(page: Page, selector: string) {
   return { touching, seen };
 }
 
+/** The row's preparations: the row itself, their button and their window. */
+export const queueOf = (page: Page) => page.locator("[data-shelf]");
+export const queueButton = (page: Page) => queueOf(page).locator('[data-shelf-button="queue"]');
+export const queueWindow = (page: Page) => page.locator('[data-shelf-panel="queue"]');
+export const openQueue = async (page: Page) => {
+  await queueButton(page).click();
+  await expect(queueWindow(page)).toBeVisible();
+};
+export const closeQueue = async (page: Page) => {
+  await queueWindow(page).getByRole("button", { name: "Fermer", exact: true }).click();
+  await expect(queueWindow(page)).toHaveCount(0);
+};
+export const queueHistory = (page: Page) => queueWindow(page).getByRole("button", { name: "Historique", exact: true }).click();
+export const queueRules = (page: Page) => queueWindow(page).getByRole("button", { name: "Régler cette liste", exact: true }).click();
+
 /** Says sound is playing, again until the player has loaded and heard it. */
 export const showSound = (page: Page) =>
   expect(async () => {
@@ -87,7 +102,7 @@ export const showSound = (page: Page) =>
         }),
       ),
     );
-    await expect(page.locator(".global-audio-pill")).toBeVisible({ timeout: 800 });
+    await expect(page.locator("[data-sound-entry]")).toBeVisible({ timeout: 800 });
   }).toPass();
 
 /** A job in the bar, whatever the spec's own queue answers. */
@@ -101,5 +116,5 @@ export const showJob = async (page: Page) => {
       },
     }),
   );
-  await expect(page.locator(".ai-job-bar")).toBeVisible({ timeout: 8000 });
+  await expect(queueButton(page)).toBeVisible({ timeout: 8000 });
 };

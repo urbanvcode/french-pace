@@ -268,9 +268,10 @@ export function resolveLanguageVoice(
   const voice = AVAILABLE_VOICES.find((item) => item.id === voiceId);
   const languageCode = language.toLowerCase().split(/[-_]/)[0];
   const isVoiceForLanguage = (item: VoiceOption) => {
-    const metadata = `${item.id} ${item.name} ${item.accent} ${item.description}`;
+    // « en » as a language code only stands in an id: in a description it is the French word, and
+    // « lus en français » used to put Rémy Studio and Vivienne Studio aside for Denise.
     if (languageCode === "fr")
-      return !/(english|anglais|\ben\b)/i.test(metadata);
+      return !/(english|anglais)/i.test(`${item.name} ${item.accent} ${item.description}`) && !/(^|-)en(-|$)/i.test(item.id);
     return true;
   };
 

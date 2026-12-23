@@ -288,16 +288,22 @@ test("soft green means a right answer, so only right-answer styles may read it",
     "src/components/answer-analysis/AnswerAnalysis.module.css",
     "src/components/answer-analysis/ResultsChart.module.css",
     "src/components/atelier/Atelier.module.css",
+    // The corrected words in the learner's own text (21 Dec 2026).
+    "src/components/atelier/MarkedText.module.css",
     // The right words put in the message, in Réparer mon texte (21 Dec 2026).
     "src/components/atelier/RepairCard.module.css",
-    // The corrected words in the learner's own text (21 Dec 2026).
-    "src/components/atelier/WritingHelp.module.css",
+    // The redesigned workshop: its path, its marking and its results (23 Dec 2026).
+    "src/components/atelier/WorkshopPath.module.css",
+    "src/components/atelier/WorkshopQuestion.module.css",
+    "src/components/atelier/WorkshopScreens.module.css",
     // 12.17: a Daily French reply marked natural (the conversation's right answer).
     "src/components/daily-french/ConversationScene.module.css",
     // 13.7: an exam's right picture and the right answer's letter in its correction.
     "src/components/exams/ExamPlayer.module.css",
     // Where the answer was said, marked on the recording once it is corrected.
     "src/components/flashcards/ListeningScene.module.css",
+    // The words of a reading that prove a right answer (23 Dec 2026).
+    "src/components/flashcards/ReadingDesk.module.css",
     // The Défi's right pairs and sentence (8 Dec 2026).
     "src/components/game/serie/DefiGame.module.css",
     // The Aide scenes show a right answer being found (16 Dec 2026).
@@ -310,6 +316,8 @@ test("soft green means a right answer, so only right-answer styles may read it",
     "src/components/quiz-system/QuizResults.module.css",
     // The path of questions marks each right one (22 Dec 2026).
     "src/components/quiz-system/QuizShell.module.css",
+    // The wide card's corrections: the tick on the right answer (23 Dec 2026).
+    "src/components/quiz-system/StageBody.module.css",
     // The tutor's word order and matching pairs, once right.
     "src/components/tutor/parts/parts.module.css",
     "src/components/ui/AnswerRow.module.css",
@@ -317,7 +325,6 @@ test("soft green means a right answer, so only right-answer styles may read it",
     // The large word card's correction: the right form, inserted.
     "src/components/vocabulary/WordCardNext.module.css",
     // An example copied without a mistake (21 Dec 2026).
-    "src/components/writing/WritingCopy.module.css",
     "src/styles/tokens.css",
   ]);
 });

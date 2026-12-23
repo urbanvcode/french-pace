@@ -17,9 +17,9 @@ export async function resetGranularData(
   const sessions = async (kinds: string[]) =>
     tx.practiceSession.deleteMany({ where: { kind: { in: kinds } } });
   async function scheduledPracticeData() {
-    const attempts = await tx.scheduledActivityAttempt.findMany({ select: { writingPromptId: true, practiceSessionId: true } });
+    const attempts = await tx.scheduledActivityAttempt.findMany({ select: { id: true, writingPromptId: true, practiceSessionId: true } });
     await tx.scheduledActivityAttempt.deleteMany();
-    await tx.writingPrompt.deleteMany({ where: { id: { in: attempts.flatMap(a => a.writingPromptId ? [a.writingPromptId] : []) } } });
+    await tx.writingPrompt.deleteMany({ where: { id: { in: attempts.flatMap(a => [`atelier-${a.id}`, ...(a.writingPromptId ? [a.writingPromptId] : [])]) } } });
     await tx.practiceSession.deleteMany({ where: { id: { in: attempts.flatMap(a => a.practiceSessionId ? [a.practiceSessionId] : []) } } });
   }
   async function scheduledSpeakingData(resultsOnly = false) {

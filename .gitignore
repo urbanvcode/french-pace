@@ -33,3 +33,4 @@ __pycache__/
 
 # Release builds made with FRENCHPREP_NEXT_DIST (scripts/build-release.mjs)
 /.next-*/
+/test-results-lanes/

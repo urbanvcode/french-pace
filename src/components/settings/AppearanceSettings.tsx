@@ -16,6 +16,8 @@ import {
 import { readWordHoverStyle, saveWordHoverStyle, type WordHoverStyle } from "@/lib/word-hover-style";
 import FrostSetting from "./FrostSetting";
 import MenuLayoutSetting from "./MenuLayoutSetting";
+import PopupLookSetting from "./PopupLookSetting";
+import WonLookSetting from "./WonLookSetting";
 import DeckMoveSetting from "./DeckMoveSetting";
 import { QueueSettingsSection } from "@/components/QueueSettings";
 import { useSettingsLanguage } from "./useSettingsLanguage";
@@ -120,6 +122,8 @@ export default function AppearanceSettings() {
       </SettingsPanel>
       <FrostSetting en={en} />
       <MenuLayoutSetting en={en} />
+      <PopupLookSetting en={en} />
+      <WonLookSetting en={en} />
       <DeckMoveSetting en={en} />
       <SettingsPanel
       icon={<WordIcon size={iconSize.md} />}

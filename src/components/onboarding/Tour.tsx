@@ -7,7 +7,7 @@ import ControlButton from "@/components/ui/ControlButton";
 import QuotedText from "@/components/ui/QuotedText";
 import SurfaceButton from "@/components/ui/SurfaceButton";
 import { BackIcon, CloseIcon, CorrectIcon, NextIcon, PlayIcon, iconSize } from "@/components/ui/icons";
-import { findTarget, litBox, setCompactMenuOpen, shown, type Box } from "./tour-target";
+import { findTarget, litBox, setTourMenuOpen, shown, type Box } from "./tour-target";
 import type { HelpLang } from "@/lib/help-content";
 import { guideBySlug, type Text } from "@/lib/help-guides";
 import SceneFit from "@/components/help/SceneFit";
@@ -22,7 +22,7 @@ const STOPS: { chapter: number; slug: string; target?: string; title: Text }[] =
   { chapter: 0, slug: "planifier", target: menu("/schedule"), title: T("Votre chemin, jour après jour.", "Your path, day after day.") },
   { chapter: 0, slug: "activites", target: menu("/flashcards"), title: T("Une envie ? Créez l’activité.", "In the mood? Make the activity.") },
   { chapter: 0, slug: "progres", target: menu("/progress"), title: T("Et regardez-vous avancer.", "And watch yourself move forward.") },
-  { chapter: 1, slug: "ecoute", target: "[data-menu-group]", title: T("Écouter, lire, écrire, parler.", "Listen, read, write, speak.") },
+  { chapter: 1, slug: "ecoute", target: "[data-menu-skills]", title: T("Écouter, lire, écrire, parler.", "Listen, read, write, speak.") },
   { chapter: 1, slug: "vocabulaire", target: menu("/vocabulary"), title: T("Vos mots reviennent au bon moment.", "Your words come back at the right time.") },
   { chapter: 1, slug: "grammaire", target: menu("/grammar"), title: T("Une règle, enfin claire.", "A rule, clear at last.") },
   { chapter: 2, slug: "survol-des-mots", title: T("Un mot inconnu ? Survolez-le.", "An unknown word? Point at it.") },
@@ -76,17 +76,19 @@ export default function Tour({ lang, from, onEnd }: { lang: HelpLang; from: numb
     node?.showPopover();
     return () => {
       node?.hidePopover();
-      setCompactMenuOpen(false);
+      setTourMenuOpen(false);
     };
   }, []);
   useLayoutEffect(() => {
     // Nothing in the menu to show: it folds away.
-    if (!stop.target?.includes("menu")) setCompactMenuOpen(false);
-    // A short window scrolls its menu: the place comes into view first.
-    findTarget(stop.target)?.scrollIntoView({ block: "nearest" });
+    if (!stop.target?.includes("menu")) setTourMenuOpen(false);
     let before = "";
+    let reached: Element | null = null;
     const look = () => {
       const target = findTarget(stop.target);
+      // A short window scrolls its menu: the place comes into view first, once the menu is open.
+      if (target && target !== reached) target.scrollIntoView({ block: "nearest" });
+      reached = target;
       const next = shown(target) ? litBox(target) : null;
       const seen = JSON.stringify(next);
       // The menu's buttons slide into place: the light leaves for one only once it has stopped.

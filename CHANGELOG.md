@@ -2,142 +2,49 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
-## 2.0.14+1 — 2026-12-23
+## 2.0.14 — 2026-12-23
 
-- **« Aide » is redesigned.** You ask in one large field and the answer appears under it, or you take one of eight picture doors: your day, learning, the small tools, the app, your questions, a good start, the guided tour, the words and the keys. A door's room takes the place of the doors, so the page is never a long scroll.
-- Each guide is a card whose small film plays when you point at it. An open guide has its drawing whole, its steps on one thread, what is good to know and its problems side by side.
-- Every question and every fix is on one card, by subject. A link to one question still opens it.
-- The film stays beside the search until you have watched it or put it away, then waits in « Bien commencer ».
-- **A sign says where your version stands:** up to date, an update ready, not checked, or checks off. Its page lists what is new in yours and holds the daily check.
-- **The licence, the terms, the privacy page and others' licences are four pages of one place,** read one part at a time or all at once. The licence says in three cards what you may do; the privacy page shows what stays on your computer and what goes out, and when. You can search the names in others' licences.
-- The drawings in Aide are never cut, and quoted words in them stay whole.
-- **The way to Planifier is back** at the top of « Activités » and of every open activity.
-- « Démo », « Voix premium » and « À la demande » show on the front of an activity's card, not only on its back.
-- **The welcome is redesigned.** One large question at a time, with a picture beside it that answers as you choose: your name, level, goal, time, look, helps and AI. Each answer is kept at once. It ends with your card and three ways to start.
-- The welcome says whether your AI is already connected, and no longer offers a Claude account the app couldn't use; Claude works with an API key.
-- **The guided tour is redesigned.** Its card stands still and only the light moves, over 12 stops in four chapters. You can take all of it or one chapter.
-- **The home page opens in the French colours,** then a ring rolls along your day to the next activity and the page takes its colour.
-- **The colours behind every page now drift slowly.** They stay still if you have asked for less motion.
-- **A badge or a stamp stays face down until you win it.** Each collection has its own painted back. As you come closer, the real picture rises over it from the bottom.
+A new look for almost every page, and activities rebuilt around one clear card: a new home, Planifier, Activités, Mes erreurs, Mes progrès, Ma série and Aide, corrections that stay in place, writing and workshops redesigned, and preparations that go on while you do something else.
 
-## 2.0.13+11 — 2026-12-22
+### New pages
 
-- **« Activités & révision » is redesigned.** Its first card says where you are in one sentence (« Encore 4 activités, 2 h 40 ») and holds the tabs, the search and « Filtrer ». Then each day is a row of equal cards.
-- « Filtrer » is one panel: the skills as pictures, then the stage, the level, the dates, the order, and cards or list. It only offers what finds something.
-- **The list is the same cards laid flat**, with their drawing and their colours, in place of the spreadsheet.
-- **The top of an open activity is a white card like the page's first one:** its name in large, a named « Valider » and « Consigne », and its drawing in a coloured panel that fills once every answer is in. The consigne opens inside it, in large words, with what to reuse beside it.
-- Tabs that are almost too wide for their place no longer make a page fail.
-- « Enregistrées » is now a tab beside the others.
-- **A card's colour is what you have done:** white to do, half coloured once begun, fully coloured when every answer is in, with a tick when it is finished. Answers in but not validated yet read « À valider », and the card's button validates them. The next one to do has an outline.
-- Touch a card and it flips where it is: what you will do, its level and stage, and everything you can do with it.
-- The long lists go one week at a time.
-- A skill or a word with nothing here no longer says « Aucune activité » : it shows the nearest ones in your programme.
-- **Révision** is four equal cards (Vocabulaire, Grammaire, Un mélange, Cartes mémoire) and a few plain questions, with your session in one line beside the button. Themes, series and notions are words you tick.
-- **« Créer » is one window for an activity or a lesson, one large question at a time:** what to work on, which exercise, then a subject. A lesson asked up to seven questions; it now asks three, and the rest are lines that already hold an answer.
-- « Créer » on the home page opens that window directly.
+- **Accueil** is one screen about today: your day as a path, the activity in front of you, the word of the day and « Cinq minutes ? ».
+- **Planifier** is rebuilt with every function kept: the path to your goal, the week and the day you picked, and a « Grille » of your six skills.
+- **Activités & révision**: cards coloured by what you have done, which flip to show what is inside, one « Filtrer » panel, and « Créer » in one large question at a time.
+- **Mes erreurs** replaces La Revanche. Your wrong answers are sorted into decks by theme, with your answer, the right one and why. The old address still works.
+- **Mes progrès** answers three questions: am I on time, what is improving, what to do next.
+- **Ma série**: a streak drawn as a trail of fire, a new flame, a new Défi du jour, five redrawn badge collections and 32 stamps for small victories.
+- **Aide**, the welcome and the guided tour are redesigned. Aide also says when a newer version is ready.
+- **The menu and the row at the foot of the page** each come in three styles, with new windows for the tutor, preparations, notifications and your profile.
 
-## 2.0.13+10 — 2026-12-22
+### Activities
 
-- **« Ma série » is redesigned.** Your streak is a trail of fire that joins up as long as nothing cuts it. Touch a day to protect or book it. Every week is a flame, as tall as the time it held.
-- **A new flame** that really burns, with tongues, sparks and a glow. It replaces the old one everywhere in the app.
-- Ma série: the badges always open on « L’histoire », and the month names in the calendar sit inside their day instead of being cut off.
-- Two requests that reach the streak game at the same moment no longer undo each other.
-- **« Ma série » has its own place in the menu**, under Planifier, and a round button on the page goes back to the Planifier.
-- **The Défi du jour is a new game**, in its own window. The flame plays with you: it burns down as the time runs out, changes colour with your combo and worries on your last life. Each round opens on its name, a right answer goes on by itself, and a wrong one waits for you.
-- Past défis open as a month: see a result again, or play any day for practice.
-- **All the badges are redrawn**, in five collections with their own style: stained glass, embroidery, Art Deco posters, comic and tarot. A badge grows in five stages with a drawing for each, and it's named after what it shows. Everything already won is kept.
-- Badges show as a story, with their five stages across the page, or all together on a wall. Each collection is a small cover in its own colour, with its drawings fanned out. A badge on the wall or a stamp opens full size.
-- Four new badges: listening, reading, mistakes beaten and Français libre.
-- **« Les petites victoires »**: 32 stamps for small things, each won once, such as a first word, a Sunday morning activity or a word with œ. Five are secret.
-- **What you win pops up where you win it**, on any page, instead of waiting for you in « Ma série ». It never interrupts an exercise or your typing, and nothing is lost if you close the window. A badge grows out of its stage before; when there is a lot, everything shows together.
-- Mending a missed day shows at once what it won.
-- Streak badges count today's streak, not your best one.
-- Fixed: Escape could close a window that should stay open.
+- **One wide question card** in the skill's colour, with a path of stops and a very large number.
+- **Corrections stay in place**: the right answer comes forward, yours is crossed out where it was, and the reason is under it.
+- **Reading** starts with its text across the page. Once corrected, the words that prove each answer are lit in it. New readings can ask whether something is true, false or not said.
+- **Listening** has its recording and its question on one screen, with the conversation beside it and the exact words that give the answer.
+- **Writing**: your text alone on the page, and one panel for the consigne, ideas, plan, example, formulas, evaluation and your tries, inside the activities too.
+- **Grammar and vocabulary workshops** are new from the first press to the results. « Revoir » shows every question, « Reprendre » brings back only the missed ones, and the last step is the writing page itself.
+- **« Vos pratiques »** shows where each try stands, with a ring, the score and the whole title.
+- « Recopier pour m’entraîner » lets you write an example again from memory.
 
-## 2.0.13+9 — 2026-12-22
+### Popups and preparations
 
-- **The Planifier is rebuilt**, with every function kept. The path to your goal is on top, and one card holds the week and the day you picked.
-- The path shows your weeks as glasses that fill as you practise, from blue to the red of your goal. The palette button offers two other looks, « La fleur » and « En mots ». Your choice is remembered, and the path folds to one line.
-- « Programme » gathers recalculating, a new programme, your past programmes, your progress, stopping open-ended practice and deleting.
-- **« Grille »** is the new first view: your six skills across the week, a circle for each activity, larger when it is longer. Click a circle to start it, tick it or read its method in a small window beside it. « Semaine » and « Mois » are redrawn too.
-- The day sits right under its column. Its activities are tiles as wide as they are long, and a click anywhere opens one, finished or not. Finished work is in colour everywhere; what is left is white.
-- Finishing a day now plays over its activities, not on the button.
-- **An activity's window is redesigned**: what it is and how to start it on one side, what you will do on the other, from the mission to the result. The home page and the lists use it too.
-- **« Français libre »** is redesigned: the flame in its 20-minute ring, and covers you click anywhere on.
-- **The Planifier is one click from today's card** on the home page: a round button beside the information one opens it.
-- The word of the day shows its English meaning under the word.
-- Fixed: Escape did not close a small window after ticking something in it.
+- Popups open in one of three ways, chosen in Réglages, and can all be put aside with « Réduire ».
+- What is being prepared follows you at the foot of every page until it is ready, with « Mettre en pause » and « Arrêter ».
+- When something doesn't work, the app says what happened, what is safe and what to do next.
+- Activities are ready sooner: a correction rewrites only what was wrong, and every quality check is kept.
 
-## 2.0.13+8 — 2026-12-22
+### Fixed
 
-- **Listening activities are redesigned** as one card: the recording on top, the question right under it, on one screen.
-- The sound is drawn as it really is, on one fine line, in the colour of whoever speaks. Click or drag to go anywhere.
-- The speakers are larger, in the colour of their voice, and the one talking is ringed. Play sits in the centre, with 5 seconds back and forward.
-- « Texte » opens the whole conversation beside the question, each person on their side. It follows the voice, and a click on a reply plays from there.
-- The questions are a path of numbers to go through, and the answers are larger.
-- The correction starts from who said the answer and their exact words, with a button to hear just that part. The answer is also marked on the sound line, and the explanation can be read in English.
-- « Réglages » gathers the speed, the loop, your notes and the background sound. The view of one reply alone and the folding player are gone.
-- Menus near the bottom of a short window stay whole on screen.
+- French sentences are read by the voice you chose. Rémy Studio, the default, and Vivienne Studio were replaced by Denise.
+- A finished activity opens on its result again, even when an earlier preparation of it was cut short.
+- Listening, reading and writing activities no longer fail for a wrong label, a missing bracket or a check that refused its own instructions.
+- The word of the day stays the same all day.
+- A backup made after changing the round buttons in Réglages can be restored.
+- Escape no longer closes a window that should stay open.
 
-## 2.0.13+7 — 2026-12-22
-
-- **A new home page**, on one screen about today. It greets you, says how much time is left, and shows your streak and the days to your goal.
-- Your day is a path: finished steps are ticked and the current one is ringed. The activity in front of you is large, with what you will do and one button to start or resume it. Select another step to see it instead.
-- Tick an activity from the card and the next one comes forward. The information button still opens the method.
-- The page takes the colour of the activity in front, and each skill has its own small drawing, which draws itself once.
-- The word of the day has its own card. The day's three other words can take its place.
-- « Cinq minutes ? » offers your missed questions, a session to finish or a few words, and one news story. The count of words to review, the totals, the recent sessions and the links at the foot are gone.
-- Fixed: the word of the day changed whenever a word was saved. It now stays the same all day.
-
-## 2.0.13+6 — 2026-12-22
-
-- **« Mes progrès »** is rebuilt around three questions. *Am I on time?* A road from your level to your goal, with the time done, the date and how much to study a day. *Am I getting better?* Your share of right answers in each skill over 30 days, against the two months before. *What should I work on?* One priority, with the mistakes behind it, then the skill you left aside.
-- Touch a skill to see its months as a curve and what keeps coming back in your mistakes; each theme opens its deck in « Mes erreurs ».
-- With fewer than 20 answers, the page says so instead of giving a verdict. The totals and the list of recent sessions are gone.
-
-## 2.0.13+5 — 2026-12-22
-
-- **« Mes erreurs »** replaces La Revanche. Every wrong answer in grammar, vocabulary, reading and listening arrives there when you finish an activity, and comes back until you get it right on three different days.
-- The review starts at once with up to five of your real questions, with their text or the passage to hear again. Round marks show where you are, and the end says when each question returns.
-- Mistakes are sorted into decks by theme. A deck opens on one card at a time, with your answer, the right one, why, and a link to the activity. A search finds a mistake by a word.
-- « Je l’ai compris » clears a mistake, « Question injuste » puts a bad question aside, and « M’entraîner » writes new sentences on one point.
-- Home and the end of an activity say when mistakes wait. The old address still works.
-- Workshop cards: the word placed in a sentence no longer has a coloured line under it.
-
-## 2.0.13+4 — 2026-12-22
-
-- « Les mots qui vont ensemble »: the game asked the AI for something its own check refused, so a new version could fail after four tries. The missing word is now the word being practised, and its pairs come after it.
-
-## 2.0.13+3 — 2026-12-22
-
-- Workshop question cards: the space between the parts is back. « À retenir » no longer touches the explanation above it or the « Continuer » button.
-- Workshop question cards are easier to read: the sentence stands large and centred on its own soft panel, the instruction is one short question, and the words to choose sit in an even grid. Once answered, only your word and the right one stay above the reason. It applies to every game and to La Revanche.
-- « De mémoire »: when only some words had an article, that told which gap they went in. The article now shows only once the word is in the sentence.
-
-## 2.0.13+2 — 2026-12-22
-
-- Activities are ready sooner, with every quality check kept. Grammar and vocabulary workshops: a draft that only misses a closing bracket, or has one label too long, is no longer thrown away and written again, and the two checks of its questions run at the same time.
-- Writing activities: the check no longer refuses them for asking you to write. Each one used to be rewritten up to six times for nothing. The instructions now also give the facts you need to answer.
-- Listening, reading and workshops: a correction rewrites only what was wrong, and the whole activity is checked again.
-- « La dictée à trous »: its check now knows you hear the sentence, and its choices should sound alike.
-- Grammar workshops: the choices of « Utiliser » must be rival forms, such as two tenses, never one form with another agreement, unless agreement is the point studied.
-- Listening: a dialogue that is slightly too formal at the last try no longer fails the whole activity, and a story game with one question left to correct gets one more try.
-- When the AI answers that it can't do something, the app asks again plainly instead of trying to repair the refusal.
-- Word cards: a new card no longer sends your whole word list to the AI, only the words that could be its family.
-- Queue: a second try says so (« Correction · version 2 ») instead of a long « Vérification ».
-
-## 2.0.13+1 — 2026-12-22
-
-- Listening activities: an AI that uses an unknown label for how a line is said, or for what a question practises, no longer makes the whole activity fail after six tries. The app puts the label right and keeps the dialogue.
-- Queue: when a preparation fails its checks, the reason is now one short sentence. The technical details stay in Réglages › Diagnostic.
-
-## 2.0.12+1 — 2026-12-21
-
-- Writing: a round « Un autre exemple » button in the Exemple tab writes a new example with other ideas. The earlier ones stay in « Aide enregistrée ».
-- Writing: « Recopier pour m’entraîner », under the example, lets you write it again. Choose freely between the text faded under your typing, some words hidden, or only the start of each sentence. Wrong words are underlined, « Montrer le mot » helps when you are stuck, and each way keeps what you typed. Your draft is put aside untouched, and a copy is never evaluated.
-- Grammar and vocabulary workshops: the steps at the top are now a path of round icons, as wide as the card. A finished step has a check, the current one has a ring that fills as you answer, and the next ones wait. On a phone, only the current step shows its name.
-- Question cards: they now move like a real deck. The top card slides off and the next one was waiting under it; going back lays the card on top again. **Réglages › Apparence › Cartes de questions** offers two other ways, « Sous le paquet » and « Sur place », with a small deck to try them on. Cards of different lengths change size smoothly, with the page under them, and going from any step to another (Écrire to Découvrir, for example) no longer makes a card jump or vanish.
-- Backups: a backup made after changing the round buttons in Réglages can be restored. It was refused with « invalid preferences ».
+The dated notes of the 2.0.14 development builds (2.0.12+1 to 2.0.14+2) are in the [2.0 development history](docs/development-history/2.0.md).
 
 ## 2.0.11 — 2026-12-21
 

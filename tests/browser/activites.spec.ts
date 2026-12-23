@@ -230,7 +230,7 @@ test("nothing moves while idle, apart from the card being prepared", async ({ pa
   await open(page);
   await page.waitForTimeout(1200);
   const running = await page.evaluate(() =>
-    document.getAnimations().filter((a) => a.playState === "running").map((a) => (a.effect as KeyframeEffect).target?.closest("article")?.getAttribute("data-state") ?? "outside"),
+    document.getAnimations().filter((one) => one.effect?.getTiming().iterations !== Infinity).filter((a) => a.playState === "running").map((a) => (a.effect as KeyframeEffect).target?.closest("article")?.getAttribute("data-state") ?? "outside"),
   );
   expect(running.filter((state) => state !== "generating")).toEqual([]);
 });

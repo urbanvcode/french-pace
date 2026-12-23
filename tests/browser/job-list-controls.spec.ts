@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
+import { queueOf, queueButton, queueWindow, openQueue, closeQueue } from "./shelf-helpers";
 import { randomUUID } from "node:crypto";
 import { test, expect, type Page } from "./fixtures";
 import { db } from "../../src/lib/db";
@@ -35,8 +36,6 @@ const stored = (id: string) => db.generationJob.findUniqueOrThrow({ where: { id 
 const statusOf = async (id: string) => (await stored(id)).status;
 const telemetryOf = async (id: string) => JSON.parse((await stored(id)).telemetryJson);
 const oldRows = () => db.practiceSession.count({ where: { kind: { in: ["ai_request_queue", "ai_queue_checkpoint"] } } });
-const queueOf = (page: Page) => page.getByRole("region", { name: "File des générations IA" });
-const open = (page: Page) => queueOf(page).getByRole("button", { name: "Afficher la file", exact: true }).click();
 
 test.afterEach(async ({ request }) => {
   await request.patch("/api/ai/queue", { data: { action: "resume" } });
@@ -54,29 +53,28 @@ test("a request through a real route makes one job with one part and no old queu
   expect(await oldRows()).toBe(before);
 
   await page.goto("/schedule");
-  await expect(queueOf(page)).toHaveAttribute("data-queue-state", "failed");
-  await expect(queueOf(page)).toContainText("1 n’a pas abouti");
+  await expect(queueButton(page)).toHaveAccessibleName("Préparations : une n’a pas abouti");
 });
 
 test("Stop: one click from the list ends the job, and the pill says it can be resumed", async ({ page }) => {
   const id = await seedJob("Leçon à arrêter", "paused");
   await page.goto("/schedule");
   const queue = queueOf(page);
-  await open(page);
+  await openQueue(page);
   await queue.getByRole("button", { name: "Actions pour Leçon à arrêter", exact: true }).click();
   await queue.getByRole("button", { name: "Arrêter Leçon à arrêter", exact: true }).click();
   await expect.poll(() => statusOf(id)).toBe("stopped");
   await expect(queue.getByRole("button", { name: "Réessayer Leçon à arrêter", exact: true })).toBeVisible();
-  await queue.getByRole("button", { name: "Réduire la file", exact: true }).click();
-  await expect(queue).toContainText("1 à reprendre");
+  await closeQueue(page);
+  await expect(queueButton(page).locator("[data-work]")).toHaveAttribute("data-work", "stopped");
 });
 
 test("Retry: the job reaches its route again, and its history grows", async ({ page }) => {
   const id = await seedJob("Série à relancer", "failed", { error: { code: "x", message: "Panne d’essai." }, responseStatus: 500 });
   await page.goto("/schedule");
   const queue = queueOf(page);
-  await expect(queue).toContainText("1 n’a pas abouti");
-  await open(page);
+  await expect(queueButton(page)).toHaveAccessibleName(/n’a pas abouti/);
+  await openQueue(page);
   await queue.getByRole("button", { name: "Réessayer Série à relancer", exact: true }).click();
   // It ran: the route answered this time, so the saved status is no longer the seeded 500.
   await expect
@@ -95,8 +93,8 @@ test("Pause and resume: one job, then the whole list", async ({ page }) => {
   const id = await seedJob("Quiz à suspendre", "queued");
   await page.goto("/schedule");
   const queue = queueOf(page);
-  await expect(queue).toContainText("File en pause");
-  await open(page);
+  await expect(queueButton(page).locator("[data-work]")).toHaveAttribute("data-work", "paused");
+  await openQueue(page);
   await queue.getByRole("button", { name: "Mettre en pause Quiz à suspendre", exact: true }).click();
   await expect.poll(() => statusOf(id)).toBe("paused");
   await queue.getByRole("button", { name: "Reprendre Quiz à suspendre", exact: true }).click();
@@ -115,9 +113,9 @@ test("Pause all and stop all reach request jobs from the list's own menu", async
   const second = await seedJob("Autre tâche", "paused");
   await page.goto("/schedule");
   const queue = queueOf(page);
-  await open(page);
+  await openQueue(page);
   await queue.getByRole("button", { name: "Tout mettre en pause", exact: true }).click();
-  await expect(queue).toContainText("File en pause");
+  await expect(queue.getByRole("button", { name: "Tout reprendre", exact: true })).toBeVisible();
   await queue.getByRole("button", { name: "Tout arrêter", exact: true }).click();
   await expect.poll(() => statusOf(paused)).toBe("stopped");
   await expect.poll(() => statusOf(second)).toBe("stopped");
@@ -127,32 +125,31 @@ test("Reload: the bar stays a pill, keeps the learner's choice, and its controls
   const id = await seedJob("Lecture en cours", "paused");
   await page.goto("/schedule");
   const queue = queueOf(page);
-  await expect(queue).toHaveAttribute("data-expanded", "false");
+  await expect(queueWindow(page)).toHaveCount(0);
   await page.reload();
   await expect(queue).toBeVisible();
-  await expect(queue).toHaveAttribute("data-expanded", "false");
+  await expect(queueWindow(page)).toHaveCount(0);
 
-  await open(page);
+  await openQueue(page);
   await page.reload();
-  await expect(queue.getByRole("button", { name: "Réduire la file", exact: true })).toBeVisible();
+  await expect(queueWindow(page)).toBeVisible();
   await queue.getByRole("button", { name: "Actions pour Lecture en cours", exact: true }).click();
   await queue.getByRole("button", { name: "Arrêter Lecture en cours", exact: true }).click();
   await expect.poll(() => statusOf(id)).toBe("stopped");
 
-  await queue.getByRole("button", { name: "Réduire la file", exact: true }).click();
+  await closeQueue(page);
   await page.reload();
-  await expect(queue).toHaveAttribute("data-expanded", "false");
-  await expect(queue).toContainText("1 à reprendre");
+  await expect(queueWindow(page)).toHaveCount(0);
+  await expect(queueButton(page).locator("[data-work]")).toHaveAttribute("data-work", "stopped");
 });
 
 test("Clear hides a job from the list and keeps what it was", async ({ page }) => {
   const id = await seedJob("Tâche à retirer", "failed", { error: { code: "x", message: "Panne." } });
   await page.goto("/schedule");
   const queue = queueOf(page);
-  await open(page);
-  await queue.getByRole("button", { name: "Actions pour Tâche à retirer", exact: true }).click();
+  await openQueue(page);
   await queue.getByRole("button", { name: "Retirer Tâche à retirer", exact: true }).click();
-  await expect(queue).toHaveCount(0);
+  await expect(queueButton(page)).toHaveCount(0);
   expect(await statusOf(id)).toBe("deleted");
   expect((await telemetryOf(id)).clearedFrom).toBe("failed");
 });
@@ -165,7 +162,7 @@ test("The bar reads one answer: staged jobs arrive with the rest, and their Stop
   const { id } = await started.json();
   const queue = queueOf(page);
   await expect(queue).toBeVisible();
-  await open(page);
+  await openQueue(page);
   await expect(queue).toContainText("Texte par étapes");
   await queue.getByRole("button", { name: "Actions pour Texte par étapes", exact: true }).click();
   const change = page.waitForRequest((request) => request.method() === "PATCH" && new URL(request.url()).pathname === "/api/ai/queue");
@@ -189,12 +186,11 @@ test("An old queue row stays readable beside new jobs, offers no retry, and can 
   await seedJob("Nouvelle génération", "paused");
   await page.goto("/schedule");
   const queue = queueOf(page);
-  await open(page);
+  await openQueue(page);
   await expect(queue).toContainText("Ancienne génération");
   await expect(queue).toContainText("Panne d’avant.");
   await expect(queue).toContainText("Nouvelle génération");
   await expect(queue.getByRole("button", { name: "Réessayer Ancienne génération", exact: true })).toHaveCount(0);
-  await queue.getByRole("button", { name: "Actions pour Ancienne génération", exact: true }).click();
   await queue.getByRole("button", { name: "Retirer Ancienne génération", exact: true }).click();
   await expect(queue).not.toContainText("Ancienne génération");
   expect((await db.practiceSession.findUniqueOrThrow({ where: { id: old.id } })).status).toBe("deleted");

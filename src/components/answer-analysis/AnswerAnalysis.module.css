@@ -415,8 +415,7 @@
 .diffMark[data-tone="right"] {
   background: var(--state-correct-soft);
   color: var(--state-correct-ink);
-  text-decoration: underline;
-  text-underline-offset: 3px;
+  font-weight: 650;
 }
 
 /* Order comparison */

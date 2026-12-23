@@ -355,14 +355,14 @@ button:hover > .drawing > :nth-child(3n) {
 .mini > div i:first-child {
   background: var(--tone);
 }
-.mini[data-menu="compact"] > div {
+.mini:not([data-menu="full"]) > div {
   width: 1.8rem;
 }
-.mini[data-menu="compact"] > div i {
+.mini:not([data-menu="full"]) > div i {
   height: auto;
   aspect-ratio: 1;
 }
-.mini[data-menu="compact"] > div i:not(:first-child) {
+.mini[data-menu="grid"] > div i:not(:first-child) {
   opacity: 0;
 }
 .mini > section {

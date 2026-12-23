@@ -1025,7 +1025,6 @@
   padding: 0 3px;
   border-radius: var(--r-xs);
   background: color-mix(in srgb, var(--oral-accent) 13%, transparent);
-  border-bottom: 1.5px solid color-mix(in srgb, var(--oral-accent) 60%, transparent);
 }
 .sampleGrammar {
   border-bottom: 2px dashed var(--grammar-mark);
@@ -1167,7 +1166,6 @@
   font-weight: inherit !important;
   padding: 0 2px !important;
   border-radius: var(--r-xs) !important;
-  border-bottom: 1.5px solid color-mix(in srgb, var(--oral-accent) 60%, transparent) !important;
   box-decoration-break: clone;
   -webkit-box-decoration-break: clone;
 }

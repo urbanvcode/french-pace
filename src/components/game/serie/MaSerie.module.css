@@ -561,80 +561,6 @@
   letter-spacing: 0;
   color: var(--ink-muted);
 }
-/* ---- a badge, full size ---- */
-.view.view {
-  padding: var(--space-6);
-  border: 0;
-  border-radius: var(--r-xl);
-  background: var(--surface-card);
-}
-.view.view > div:not([role="tooltip"]) {
-  margin: 0;
-}
-.viewIn {
-  display: grid;
-  gap: var(--space-4);
-}
-.viewStage {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: center;
-  gap: var(--space-3);
-}
-.viewPicture {
-  display: grid;
-  justify-items: center;
-  animation: pop var(--motion-emphasis) var(--motion-ease-out);
-}
-.viewSay {
-  text-align: center;
-}
-.viewSay :is(h2, p) {
-  margin: 0;
-}
-.viewSay h2 {
-  font-size: var(--type-4xl);
-  font-weight: 700;
-  line-height: 1.15;
-  letter-spacing: -0.035em;
-}
-.viewSay p {
-  margin-top: var(--space-1);
-  font-size: var(--type-lg);
-}
-.viewSay p b {
-  font-weight: 650;
-}
-.film {
-  display: flex;
-  justify-content: center;
-  gap: var(--space-2);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.frame {
-  display: grid;
-  justify-items: center;
-  gap: var(--space-1);
-  padding: var(--space-2) var(--space-3);
-  border-radius: var(--r-lg);
-  background: none;
-  color: var(--ink-muted);
-}
-.frame:hover {
-  background: var(--surface-soft);
-}
-.frame[aria-pressed="true"] {
-  background: color-mix(in srgb, var(--streak-ember) 10%, var(--surface-card));
-  color: var(--ink);
-}
-.frame small {
-  font-size: var(--type-sm);
-  white-space: nowrap;
-}
-
-
 .stamps h3 {
   margin: var(--space-6) 0 0;
   font-size: var(--type-lg);
@@ -861,98 +787,6 @@
   scale: 1.07;
   rotate: -2deg;
 }
-/* Full size, the unwon one a little clearer than in the list. */
-.viewStamp .viewStamp 
-/* ================ something is won ================ */
-.won.won {
-  padding: var(--space-6);
-  border: 0;
-  border-radius: var(--r-xl);
-  background: var(--surface-card);
-}
-.wonIn {
-  position: relative;
-  display: grid;
-  justify-items: center;
-  gap: var(--space-2);
-  text-align: center;
-}
-.wonIn > small {
-  font-size: var(--type-lg);
-  color: color-mix(in srgb, var(--ink) 72%, var(--streak-ember));
-}
-.wonIn > :is(h2, p) {
-  margin: 0;
-}
-.wonIn > h2 {
-  font-size: var(--type-4xl);
-  font-weight: 700;
-  line-height: 1.15;
-  letter-spacing: -0.035em;
-}
-.wonIn > p {
-  font-size: var(--type-lg);
-}
-.wonIn > button {
-  margin-top: var(--space-4);
-}
-.wonPicture {
-  display: grid;
-  margin-block: var(--space-3);
-}
-.wonPicture > span {
-  grid-area: 1 / 1;
-  animation: win var(--motion-slow-reveal) var(--motion-ease-out);
-}
-/* It grows out of the stage before it. */
-.wonPicture[data-grows] > span:first-child {
-  opacity: 0;
-  animation: before var(--motion-moment) var(--motion-ease);
-}
-.wonPicture[data-grows] > span:last-child {
-  animation-delay: calc(var(--motion-moment) * 0.5);
-  animation-fill-mode: backwards;
-}
-@keyframes before {
-  0%,
-  45% {
-    opacity: 1;
-    scale: 1;
-  }
-  60%,
-  100% {
-    opacity: 0;
-    scale: 0.7;
-  }
-}
-@keyframes win {
-  from {
-    opacity: 0;
-    scale: 1.5;
-    rotate: -12deg;
-  }
-}
-.wonAll {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: var(--space-3) var(--space-2);
-  margin: var(--space-3) 0;
-  padding: 0;
-  list-style: none;
-}
-.wonAll li {
-  display: grid;
-  align-content: start;
-  justify-items: center;
-  width: 6.5rem;
-  animation: pop var(--motion-emphasis) var(--motion-ease-out) calc(var(--motion-stagger) * var(--motion-order) * 2) backwards;
-}
-.wonAll small {
-  font-size: var(--type-sm);
-  line-height: 1.25;
-}
-
 /* ================ the past défis, the first moment ================ */
 .month {
   display: grid;
@@ -1053,15 +887,6 @@
     right: 1rem;
     left: 1rem;
   }
-  .view.view {
-    padding: var(--space-6) var(--space-3) var(--space-4);
-  }
-  .viewStage {
-    gap: 0;
-  }
-  .viewPicture > span {
-    --size: 58vw !important;
-  }
   .collections {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -1089,18 +914,6 @@
   .picks {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
-  .film {
-    gap: 0;
-  }
-  .frame {
-    padding: var(--space-1);
-  }
-  .frame > span {
-    --size: 3.4rem !important;
-  }
-  .frame small {
-    font-size: var(--type-xxs);
-  }
   .cell {
     height: 2.6rem;
   }
@@ -1118,15 +931,11 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .page *,
-  .wonPicture > span,
-  .wonAll li {
+  .page * {
     animation: none !important;
   }
 }
-:global(html[data-reduced-motion="true"]) .page *,
-:global(html[data-reduced-motion="true"]) .wonPicture > span,
-:global(html[data-reduced-motion="true"]) .wonAll li {
+:global(html[data-reduced-motion="true"]) .page * {
   animation: none !important;
 }
 

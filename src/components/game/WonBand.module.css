@@ -1,0 +1,331 @@
+/* SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0 */
+:is(.band, .field) {
+  --tone: var(--streak-ember);
+}
+:is(.band, .field)[data-family="mots"] {
+  --tone: var(--skill-grammar);
+}
+:is(.band, .field)[data-family="travail"] {
+  --tone: var(--tint-flag-a);
+}
+:is(.band, .field)[data-family="defis"] {
+  --tone: var(--skill-reading);
+}
+:is(.band, .field)[data-family="oral"] {
+  --tone: var(--medal-gold);
+}
+:is(.band, .field)[data-family="stamp"] {
+  --tone: var(--skill-listening);
+}
+/* Beside the menu and clear of the bottom row: both stay in use. */
+.band {
+  --strong: color-mix(in srgb, var(--tone) 62%, var(--ink));
+  position: fixed;
+  z-index: 75;
+  right: var(--space-4);
+  bottom: calc(5.75rem + env(safe-area-inset-bottom));
+  left: max(var(--space-4), var(--page-gutter));
+  container-type: inline-size;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--space-5);
+  min-height: 15rem;
+  padding: var(--space-4) var(--space-6);
+  border-radius: var(--r-xl);
+  box-shadow: var(--shadow-3);
+  color: var(--ink);
+  visibility: hidden;
+  transform: translateY(200%);
+  transition:
+    transform calc(var(--motion-slow-reveal) * 1.2) var(--motion-ease-out),
+    left var(--motion-emphasis) var(--motion-ease-out),
+    visibility 0s var(--motion-emphasis);
+}
+.band[data-on] {
+  visibility: visible;
+  transform: none;
+  transition:
+    transform calc(var(--motion-slow-reveal) * 1.2) var(--motion-ease-out),
+    visibility 0s;
+}
+.band :is(h2, p, ul) {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.band img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: contain;
+}
+.band small {
+  color: color-mix(in srgb, var(--ink) 72%, var(--tone));
+  font-size: var(--type-lg);
+  font-weight: 650;
+}
+/* One plain colour for each collection; they cross when the next win comes. */
+.field {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  opacity: 0;
+  background: color-mix(in srgb, var(--tone) 24%, var(--surface-card));
+  transition: opacity var(--motion-slow-reveal) var(--motion-ease);
+}
+.field[data-on] {
+  opacity: 1;
+}
+
+/* ---- every win stands in the same place, so the height never changes ---- */
+.panels {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+.panel {
+  position: relative;
+  display: grid;
+  grid-area: 1 / 1;
+  grid-template-columns: 18rem minmax(0, 1fr) minmax(16rem, 20rem);
+  align-items: center;
+  gap: var(--space-6);
+  transition:
+    transform var(--motion-slow-reveal) var(--motion-ease-out),
+    opacity var(--motion-emphasis) var(--motion-ease),
+    visibility 0s;
+}
+.panel:not([data-place="now"]) {
+  visibility: hidden;
+  opacity: 0;
+  transform: translateX(6rem);
+  transition-delay: 0s, 0s, var(--motion-emphasis);
+}
+.panel[data-place="gone"] {
+  transform: translateX(-6rem);
+}
+/* The picture stands on the band and rises above its edge. */
+.picture {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  display: grid;
+  justify-items: center;
+  width: 18rem;
+}
+.picture > * {
+  grid-area: 1 / 1;
+  align-self: end;
+}
+/* The new drawing opens over the old one, from its middle. */
+.drawn {
+  clip-path: circle(0 at 50% 50%);
+}
+[data-open] .drawn {
+  clip-path: circle(75% at 50% 50%);
+  transition: clip-path calc(var(--motion-slow-reveal) * 1.3) var(--motion-ease-glide);
+}
+.say {
+  grid-column: 2;
+}
+.say h2 {
+  color: var(--strong);
+  font-size: var(--type-6xl);
+  font-weight: 750;
+  line-height: 1;
+  letter-spacing: -0.055em;
+  text-wrap: balance;
+}
+.say p {
+  margin-top: var(--space-2);
+  font-size: var(--type-xl);
+}
+.number {
+  color: var(--strong);
+  font-size: var(--type-8xl);
+  font-weight: 750;
+  line-height: 0.76;
+  letter-spacing: -0.07em;
+}
+.count {
+  display: grid;
+  gap: var(--space-3);
+}
+.count p {
+  display: flex;
+  align-items: end;
+  gap: var(--space-3);
+  color: var(--strong);
+  font-size: var(--type-2xl);
+  font-weight: 700;
+  line-height: 1.1;
+}
+.count i {
+  height: 14px;
+  overflow: hidden;
+  border-radius: var(--r-pill);
+  background: var(--surface-card);
+}
+.count i::before {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--tone);
+  transform: translateX(calc((var(--share) - 1) * 100%));
+  transition: transform calc(var(--motion-slow-reveal) * 2) var(--motion-ease-glide);
+  content: "";
+}
+
+/* ---- many at once ---- */
+.many {
+  grid-template-columns: auto minmax(0, 1fr);
+}
+.many .number {
+  font-size: calc(var(--type-8xl) * 1.5);
+}
+.many h2 {
+  font-size: var(--type-3xl);
+  letter-spacing: -0.035em;
+}
+.many ul {
+  display: flex;
+  gap: var(--space-3);
+  margin-top: var(--space-3);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.many li {
+  flex: none;
+  width: 6.25rem;
+  opacity: 0;
+  text-align: center;
+  transform: translateY(2rem) scale(0.7);
+  transition:
+    transform var(--motion-slow-reveal) var(--motion-ease-out) calc(var(--motion-stagger) * var(--motion-order)),
+    opacity var(--motion-slow) var(--motion-ease) calc(var(--motion-stagger) * var(--motion-order));
+}
+.many[data-open] li {
+  opacity: 1;
+  transform: none;
+}
+.many li small {
+  display: block;
+  margin-top: var(--space-1);
+  font-size: var(--type-sm);
+  line-height: 1.2;
+}
+
+.go {
+  --control-tint: var(--tone);
+  position: relative;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: var(--space-2);
+}
+.go small {
+  font-size: var(--type-base);
+}
+.go button.next.next.next {
+  width: 4.5rem;
+  min-width: 0;
+  height: 4.5rem;
+  border-radius: var(--r-circle);
+}
+
+@container (max-width: 1180px) {
+  .panel:not(.many) {
+    grid-template-columns: 13rem minmax(0, 1fr) minmax(11rem, 15rem);
+    gap: var(--space-5);
+  }
+  .picture {
+    width: 13rem;
+  }
+  .say h2 {
+    font-size: var(--type-5xl);
+  }
+  .many h2 {
+    font-size: var(--type-3xl);
+  }
+  .count .number {
+    font-size: var(--type-7xl);
+  }
+  .count p {
+    font-size: var(--type-xl);
+  }
+  .panels small {
+    font-size: var(--type-base);
+  }
+}
+@media (max-width: 700px) {
+  .band {
+    right: var(--space-3);
+    left: var(--space-3);
+    gap: var(--space-3);
+    min-height: 0;
+    padding: var(--space-4);
+  }
+}
+@container (max-width: 700px) {
+  .panel:not(.many) {
+    grid-template-columns: 6rem minmax(0, 1fr);
+    gap: var(--space-2) var(--space-4);
+  }
+  .picture {
+    position: static;
+    width: 6rem;
+  }
+  .picture > :only-child {
+    width: 5rem;
+    height: auto;
+  }
+  .say h2 {
+    font-size: var(--type-3xl);
+    letter-spacing: -0.04em;
+  }
+  .say p {
+    margin-top: 2px;
+    font-size: var(--type-base);
+  }
+  .panels small {
+    font-size: var(--type-base);
+  }
+  .count {
+    grid-column: 1 / -1;
+    gap: var(--space-2);
+  }
+  .count p {
+    font-size: var(--type-xl);
+  }
+  .count .number {
+    font-size: var(--type-5xl);
+  }
+  .many {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-3);
+  }
+  .many .say {
+    grid-column: auto;
+  }
+  .many .number {
+    font-size: var(--type-6xl);
+  }
+  .go button.next.next.next {
+    width: 3.25rem;
+    height: 3.25rem;
+  }
+}
+/* Without motion: the same pictures, one after the other. */
+@media (prefers-reduced-motion: reduce) {
+  .band :is(.panel, .drawn, .field, li, i::before),
+  .band[data-on],
+  .band {
+    transition: none;
+  }
+}
+:global(html[data-reduced-motion="true"]) .band,
+:global(html[data-reduced-motion="true"]) .band :is(.panel, .drawn, .field, li),
+:global(html[data-reduced-motion="true"]) .count i::before {
+  transition: none;
+}

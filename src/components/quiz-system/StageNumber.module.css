@@ -1,0 +1,25 @@
+/* SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0 */
+.number {
+  display: flex;
+  align-items: end;
+  gap: var(--space-3);
+  margin: 0;
+}
+.number strong {
+  color: color-mix(in srgb, var(--screen-tint) 88%, var(--ink));
+  font-size: var(--type-7xl);
+  font-weight: 750;
+  line-height: 0.8;
+  letter-spacing: -0.06em;
+}
+.number span {
+  color: color-mix(in srgb, var(--screen-tint) 76%, var(--ink));
+  font-size: var(--type-lg);
+  font-weight: 650;
+  line-height: 1.2;
+}
+@media (max-width: 640px) {
+  .number strong {
+    font-size: var(--type-6xl);
+  }
+}

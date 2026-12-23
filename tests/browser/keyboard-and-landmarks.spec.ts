@@ -24,12 +24,12 @@ test("the shelf's bell, messages and profile open into their panel and Tab back 
     await page.keyboard.press("Enter");
     await expect(panel(page, kind)).toBeVisible();
     await expect.poll(() => focusedIn(page, `[data-shelf-panel="${kind}"]`)).toBe(true);
-    // Shift+Tab off the first control leaves the panel for its button.
-    await page.keyboard.press("Shift+Tab");
+    // Shift+Tab goes back through its head, then off its first control to its button.
+    for (let step = 0; step < 4 && (await panel(page, kind).count()); step++) await page.keyboard.press("Shift+Tab");
     await expect(panel(page, kind)).toHaveCount(0);
     await expect(button(page, kind)).toBeFocused();
   }
-  // Tab past the last control of the messages panel (only « Fermer ») comes back too.
+  // Tab past the last control of the messages window (only « Fermer ») comes back too.
   await button(page, "mail").focus();
   await page.keyboard.press("Enter");
   await expect.poll(() => focusedIn(page, `[data-shelf-panel="mail"]`)).toBe(true);
@@ -50,19 +50,19 @@ test("the queue closes to its summary, by its « Fermer » and by Escape", async
   );
   await page.setViewportSize(desk);
   await page.goto("/");
-  const bar = page.getByRole("region", { name: "File des générations IA" });
-  const summary = bar.getByRole("button", { name: "Afficher la file", exact: true });
+  const bar = page.locator("[data-shelf]");
+  const summary = button(page, "queue");
   await whenHydrated(summary);
   await summary.click();
-  await expect(bar).toHaveAttribute("data-expanded", "true");
-  await bar.getByRole("button", { name: "Fermer la file" }).click();
-  await expect(bar).toHaveAttribute("data-expanded", "false");
+  await expect(panel(page, "queue")).toBeVisible();
+  await panel(page, "queue").getByRole("button", { name: "Fermer", exact: true }).click();
+  await expect(panel(page, "queue")).toHaveCount(0);
   await expect(summary).toBeFocused();
   await summary.press("Enter");
-  await expect(bar).toHaveAttribute("data-expanded", "true");
+  await expect(panel(page, "queue")).toBeVisible();
   await page.keyboard.press("Tab");
   await page.keyboard.press("Escape");
-  await expect(bar).toHaveAttribute("data-expanded", "false");
+  await expect(panel(page, "queue")).toHaveCount(0);
   await expect(summary).toBeFocused();
   // A row's details fold first: the first Escape closes them, the next one the queue.
   await summary.press("Enter");
@@ -72,9 +72,9 @@ test("the queue closes to its summary, by its « Fermer » and by Escape", async
   await page.keyboard.press("Escape");
   await expect(actions).toHaveAttribute("aria-expanded", "false");
   await expect(actions).toBeFocused();
-  await expect(bar).toHaveAttribute("data-expanded", "true");
+  await expect(panel(page, "queue")).toBeVisible();
   await page.keyboard.press("Escape");
-  await expect(bar).toHaveAttribute("data-expanded", "false");
+  await expect(panel(page, "queue")).toHaveCount(0);
   await expect(summary).toBeFocused();
 });
 

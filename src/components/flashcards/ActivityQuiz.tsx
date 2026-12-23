@@ -173,6 +173,12 @@ function localStorageWrite(key: string, value: string) {
   }
 }
 
+/** Tells the screen around the quiz what was corrected, once it shows. */
+function Tell({ review, to }: { review: ReviewItem[]; to?: (review: ReviewItem[]) => void }) {
+  useEffect(() => to?.(review), [review, to]);
+  return null;
+}
+
 /**
  * The questions of a reading, listening or interactive activity on the shared quiz shell, and their
  * results. Give it a new `key` to start again from the attempt it is given. Its answers stay as
@@ -188,8 +194,16 @@ export default function ActivityQuiz({
   onNotice,
   onView,
   proofFor,
+  open,
+  onOpen,
+  onReviewed,
 }: {
-  /** A listening: who said the answer, to hear again. It also makes the quiz part of the listening's card. */
+  /** Which correction is open, when the screen follows it: a reading lights its proof in the text. */
+  open?: string | null;
+  onOpen?: (id: string | null) => void;
+  /** The corrected questions, once there are any. */
+  onReviewed?: (review: ReviewItem[]) => void;
+  /** What proves an answer: who said it in a listening, the words of the text in a reading. */
   proofFor?: (evidence: ReviewItem["evidence"]) => ReactNode;
   attempt: ActivityQuizAttempt;
   skill: SkillId;
@@ -234,8 +248,7 @@ export default function ActivityQuiz({
       mode="practice-batch"
       adapter={adapter}
       label="Votre pratique"
-      look="deck"
-      inCard={!!proofFor}
+      look="stage"
       skill={skill}
       finishLabel="Corriger mon quiz"
       isAnswered={(question, answer) =>
@@ -272,6 +285,7 @@ export default function ActivityQuiz({
         const missed = (context.result.results?.review ?? []).filter((item) => context.result.results?.grades[item.id]?.verdict === "incorrect").length;
         return (
         <>
+        <Tell review={reviewed.current} to={onReviewed} />
         <QuizResults
           items={context.result.results?.review ?? []}
           controls={context}
@@ -279,12 +293,14 @@ export default function ActivityQuiz({
           proofFor={proofFor && ((item) => proofFor(item.evidence))}
           englishFor={(item) => context.result.results?.grades[item.id]?.whyEnglish}
           analysisAttempt={analysis ? { source: "activity", id: attempt.id } : undefined}
-        />
-        {missed > 0 && (
-          <ControlLink className={s.mistakes} size="row" href="/mes-erreurs" icon={<TrainTaskIcon size={iconSize.md} aria-hidden="true" />}>
+          open={open}
+          onOpen={onOpen}
+          actions={missed > 0 && (
+          <ControlLink size="row" href="/mes-erreurs" icon={<TrainTaskIcon size={iconSize.md} aria-hidden="true" />}>
             {missed === 1 ? "Mon erreur revient demain" : `Mes ${missed} erreurs reviennent demain`}
           </ControlLink>
-        )}
+          )}
+        />
         </>
         );
       }}

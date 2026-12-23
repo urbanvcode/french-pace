@@ -6,7 +6,8 @@ import ControlButton from "@/components/ui/ControlButton";
 import Popover from "@/components/ui/Popover";
 import SurfaceButton from "@/components/ui/SurfaceButton";
 import Tooltip from "@/components/ui/Tooltip";
-import { BossIcon, HistoryIcon, LifeIcon, PlayIcon, RatingIcon, RestartIcon, StreakIcon, iconSize } from "@/components/ui/icons";
+import { BossIcon, HistoryIcon, LifeIcon, PlayIcon, RatingIcon, RestartIcon, iconSize } from "@/components/ui/icons";
+import FlameMascot from "@/components/game/FlameMascot";
 import { DEFI_LIVES } from "@/lib/defi-rules";
 import { WEEKDAYS, addDays, weekStart } from "@/lib/schedule/planner";
 import type { Defi } from "@/lib/server/defi";
@@ -164,7 +165,7 @@ export default function SerieDefi({ overview, onScored }: { overview: GameOvervi
             </Tooltip>
             <Tooltip text="Les bonnes réponses d’affilée multiplient les points. Le boss compte double.">
               <span tabIndex={0}>
-                <StreakIcon size={iconSize.md} aria-hidden="true" /> jusqu’à × 3
+                <FlameMascot days={7} size={22} /> jusqu’à × 3
               </span>
             </Tooltip>
           </span>

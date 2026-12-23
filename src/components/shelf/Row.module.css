@@ -1,0 +1,635 @@
+/* SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0 */
+/* Where the row really is: the foot of every page, at the left. */
+.place {
+  position: fixed;
+  bottom: var(--space-4);
+  left: max(var(--space-4), var(--page-gutter));
+  display: grid;
+  gap: var(--space-3);
+  width: min(29rem, 100vw - 2 * var(--space-4));
+  pointer-events: none;
+  transition:
+    width var(--motion-emphasis) var(--motion-ease-out),
+    left var(--motion-emphasis) var(--motion-ease-out);
+}
+.place > * {
+  pointer-events: auto;
+}
+.place :where(h2, h3, p, ul, ol) {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+/* ---- the row ---- */
+.dock {
+  display: flex;
+  justify-self: start;
+  gap: 2px;
+  padding: var(--space-1);
+  border-radius: var(--r-pill);
+  background: var(--surface-card);
+  box-shadow: var(--shadow-3);
+}
+.dock button {
+  display: flex;
+  align-items: center;
+  border-radius: var(--r-pill);
+  color: var(--tone);
+  transition: background var(--motion-slow) var(--motion-ease);
+}
+.dock button:hover {
+  background: color-mix(in srgb, var(--tone) 9%, var(--surface-card));
+}
+.dock [aria-expanded="true"] {
+  background: color-mix(in srgb, var(--tone) 15%, var(--surface-card));
+}
+.dock i {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  aspect-ratio: 1;
+  font-style: normal;
+}
+.dock button:hover svg {
+  transform: scale(1.12);
+}
+.dock svg {
+  transition: transform var(--motion-slow) var(--motion-ease-out);
+}
+.dock em {
+  position: absolute;
+  top: 2px;
+  right: 0;
+  display: grid;
+  place-items: center;
+  min-width: 1.25rem;
+  height: 1.25rem;
+  padding-inline: 4px;
+  border-radius: var(--r-pill);
+  background: var(--tint-flag-b);
+  color: var(--surface-card);
+  font-size: var(--type-xs);
+  font-style: normal;
+  font-weight: 700;
+}
+/* The open one says its name. */
+.dock span {
+  display: grid;
+  grid-template-columns: 0fr;
+  overflow: hidden;
+  transition: grid-template-columns var(--motion-emphasis) var(--motion-ease-out);
+}
+.dock b {
+  min-width: 0;
+  overflow: hidden;
+  font-weight: 650;
+  white-space: nowrap;
+}
+.dock [aria-expanded="true"] span {
+  grid-template-columns: 1fr;
+}
+.dock [aria-expanded="true"] b {
+  padding-right: var(--space-4);
+}
+/* While something is made, its ring turns around the mark. */
+.dock [data-work="working"] i::after {
+  content: "";
+  position: absolute;
+  inset: 3px;
+  border: 3px solid color-mix(in srgb, var(--tone) 22%, transparent);
+  border-top-color: var(--tone);
+  border-radius: var(--r-circle);
+  animation: around 1.4s linear infinite;
+}
+.dock [data-work="failed"] i::after {
+  content: "";
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 0.65rem;
+  aspect-ratio: 1;
+  border-radius: var(--r-circle);
+  background: var(--tint-flag-b);
+}
+@keyframes around {
+  to {
+    transform: rotate(1turn);
+  }
+}
+/* ---- the sound, wherever the row puts it ---- */
+.mini {
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  border-radius: var(--r-pill);
+  background: color-mix(in srgb, var(--tone) 13%, var(--surface-card));
+  color: var(--tone);
+  animation: in var(--motion-emphasis) var(--motion-ease-out);
+}
+.dock .mini,
+.bar .mini {
+  display: flex;
+  flex: none;
+  overflow: hidden;
+}
+.mini button {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  height: 2.75rem;
+  padding-inline: var(--space-3);
+  border-radius: var(--r-pill);
+  color: var(--tone);
+}
+.mini button:hover,
+.mini [aria-expanded="true"] {
+  background: color-mix(in srgb, var(--tone) 12%, transparent) !important;
+}
+.mini b {
+  min-width: 2.2rem;
+  padding: 0 !important;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+.dock .bars,
+.bars {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  width: 1.4rem;
+  height: 1.4rem;
+  overflow: visible;
+}
+.bars i {
+  width: 4px !important;
+  height: 100%;
+  aspect-ratio: auto !important;
+  border-radius: var(--r-pill);
+  background: currentColor;
+}
+.bars i:nth-child(1) {
+  height: 55%;
+}
+.bars i:nth-child(3) {
+  height: 70%;
+  animation-delay: calc(-2 * var(--motion-slow));
+}
+.bars i:nth-child(4) {
+  height: 40%;
+  animation-delay: calc(-1 * var(--motion-slow));
+}
+.bars[data-still] i {
+  animation: none;
+}
+/* ---- 2, a single button ---- */
+.one {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.one > button:first-child {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 4rem;
+  aspect-ratio: 1;
+  border-radius: var(--r-circle);
+  background: var(--surface-card);
+  box-shadow: var(--shadow-3);
+  color: var(--tone);
+  transition: transform var(--motion-slow) var(--motion-ease-out);
+}
+.one > button:first-child:hover {
+  transform: scale(1.06);
+}
+.one [data-work="working"]:not([aria-expanded="true"])::after {
+  content: "";
+  position: absolute;
+  inset: 4px;
+  border: 3px solid color-mix(in srgb, var(--tone) 18%, transparent);
+  border-top-color: var(--tone);
+  border-radius: var(--r-circle);
+  animation: around 1.4s linear infinite;
+}
+.one em,
+.fan em,
+.bar em {
+  position: absolute;
+  top: -2px;
+  right: -2px;
+  display: grid;
+  place-items: center;
+  min-width: 1.4rem;
+  height: 1.4rem;
+  padding-inline: 4px;
+  border-radius: var(--r-pill);
+  background: var(--tint-flag-b);
+  color: var(--surface-card);
+  font-size: var(--type-xs);
+  font-style: normal;
+  font-weight: 700;
+}
+.one .mini,
+.says {
+  box-shadow: var(--shadow-2);
+}
+.says {
+  display: grid;
+  padding: var(--space-2) var(--space-5);
+  border-radius: var(--r-pill);
+  background: var(--surface-card);
+  color: var(--ink);
+  line-height: 1.25;
+  text-align: left;
+  animation: in var(--motion-emphasis) var(--motion-ease-out);
+}
+.says small,
+.told small {
+  color: var(--tone);
+}
+/* Pressed, the five marks rise out of it, each with its name. */
+.fan {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-2);
+}
+.fan li {
+  animation: up var(--motion-emphasis) var(--motion-ease-out) backwards;
+  animation-delay: calc(var(--i) * var(--motion-fast) / 4);
+}
+@keyframes up {
+  from {
+    opacity: 0;
+    transform: translateY(1.5rem) scale(0.9);
+  }
+}
+.fan button {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-5) var(--space-2) var(--space-2);
+  border-radius: var(--r-pill);
+  background: var(--surface-card);
+  box-shadow: var(--shadow-2);
+  color: var(--ink);
+  font-size: var(--type-lg);
+  font-weight: 650;
+  transition: transform var(--motion-slow) var(--motion-ease-out);
+}
+.fan button:hover {
+  transform: translateX(5px);
+}
+.fan i {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 3rem;
+  aspect-ratio: 1;
+  border-radius: var(--r-circle);
+  background: color-mix(in srgb, var(--tone) 14%, var(--surface-card));
+  color: var(--tone);
+}
+/* ---- 3, a bar in words ---- */
+.place[data-row="bar"] {
+  left: 50%;
+  justify-items: center;
+  width: min(62rem, 100vw - 2 * var(--space-4));
+  transform: translateX(-50%);
+}
+.place[data-row="bar"] .drawer {
+  width: min(29rem, 100%);
+}
+.place[data-row="bar"][data-wide] .drawer {
+  width: min(52rem, 100%);
+}
+.bar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  width: 100%;
+  padding: var(--space-2);
+  border-radius: var(--r-pill);
+  background: var(--surface-card);
+  box-shadow: var(--shadow-3);
+}
+/* On the tutor's own page the question field is the page: the bar is only as wide as its marks. */
+.bar:not(:has(form)) {
+  justify-self: center;
+  width: fit-content;
+  gap: var(--space-2);
+}
+.bar > button:not(.told),
+.bar form button {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2.75rem;
+  aspect-ratio: 1;
+  border-radius: var(--r-circle);
+  color: var(--tone, var(--tint-flag-a));
+}
+.bar > button:hover {
+  background: color-mix(in srgb, var(--tone) 9%, var(--surface-card));
+}
+.bar > [aria-expanded="true"] {
+  background: color-mix(in srgb, var(--tone) 15%, var(--surface-card));
+}
+.bar form {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  min-width: 0;
+  border-radius: var(--r-pill);
+  background: var(--surface-soft);
+}
+.bar form:focus-within {
+  box-shadow: inset 0 0 0 2px var(--tint-flag-a);
+}
+.bar input {
+  flex: 1;
+  min-width: 0;
+  height: 2.75rem;
+  padding-right: var(--space-4);
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--ink);
+  font-size: var(--type-lg);
+}
+.told {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-2);
+  height: 2.75rem;
+  padding: 0 var(--space-4) 0 var(--space-1);
+  border-radius: var(--r-pill);
+  color: var(--ink);
+  line-height: 1.2;
+  text-align: left;
+}
+.told i {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 2.3rem;
+  aspect-ratio: 1;
+  border-radius: var(--r-circle);
+  background: color-mix(in srgb, var(--tone) 13%, var(--surface-card));
+  color: var(--tone);
+}
+.told[data-work="working"] i::after {
+  content: "";
+  position: absolute;
+  inset: -2px;
+  border: 2px solid transparent;
+  border-top-color: var(--tone);
+  border-radius: var(--r-circle);
+  animation: around 1.4s linear infinite;
+}
+.told > span {
+  display: grid;
+}
+.told b {
+  font-weight: 650;
+  white-space: nowrap;
+}
+/* ---- the drawer ---- */
+.drawer {
+  position: relative;
+  display: grid;
+  grid-template: auto minmax(0, 1fr) / minmax(0, 1fr);
+  max-height: min(54rem, 100dvh - 6.5rem);
+  animation: in var(--motion-emphasis) var(--motion-ease-out);
+  overflow: hidden;
+  border-radius: var(--r-xl);
+  background: var(--surface-card);
+  box-shadow: var(--shadow-3);
+}
+.drawer > header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-5) var(--space-5) var(--space-4) var(--space-6);
+}
+.drawer h2 {
+  flex: 1;
+  font-size: var(--type-3xl);
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.035em;
+}
+.drawer h3 {
+  margin-bottom: var(--space-2);
+  font-size: var(--type-lg);
+  font-weight: 650;
+}
+.inside {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: var(--space-3);
+  overflow-y: auto;
+  /* No bar: what goes on fades at the foot, and the padding keeps the last line clear of the fade. */
+  scrollbar-width: none;
+  mask-image: linear-gradient(to top, transparent, currentColor 1.6rem);
+  padding: 0 var(--space-5) var(--space-6);
+  animation: in var(--motion-emphasis) var(--motion-ease-out);
+}
+@keyframes in {
+  from {
+    opacity: 0;
+    transform: translateY(var(--motion-shift));
+  }
+}
+@media (max-width: 760px) {
+  .told {
+    padding-right: var(--space-1);
+  }
+  .told > span {
+    display: none;
+  }
+}
+@media (max-width: 560px) {
+  .dock i {
+    width: 2.45rem;
+  }
+  .bar {
+    justify-content: space-between;
+  }
+  .bar form {
+    flex: none;
+  }
+  .bar input {
+    display: none;
+  }
+  .one .mini b {
+    display: none;
+  }
+  .bar .mini button:first-child b {
+    display: none;
+  }
+  .larger,
+.dock [aria-expanded="true"] span {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dock [data-work="working"] i::after,
+.one [data-work]::after,
+.told i::after {
+    animation: none;
+  }
+}
+
+/* ---- where it stands: beside the menu, in the middle of the page, or at the right ---- */
+.place[data-side="center"] {
+  left: calc(var(--page-gutter) + (100vw - var(--page-gutter)) / 2);
+  justify-items: center;
+  transform: translateX(-50%);
+}
+.place[data-side="right"] {
+  right: var(--space-4);
+  left: auto;
+  justify-items: end;
+}
+.place[data-side="center"] > .dock,
+.place[data-side="center"] > .one {
+  justify-self: center;
+}
+.place[data-side="right"] > .dock,
+.place[data-side="right"] > .one {
+  justify-self: end;
+}
+.place > .drawer {
+  width: 100%;
+}
+.place[data-row="bar"] {
+  width: min(62rem, 100vw - var(--page-gutter) - 2 * var(--space-4));
+}
+/* The learner's picture is round in every style of the row. */
+.place [data-sign="user"] .face {
+  display: grid;
+  grid-template: 100% / 100%;
+  width: 2.2rem;
+  height: 2.2rem;
+  overflow: hidden;
+  border-radius: var(--r-circle);
+}
+.place [data-sign="user"] .face > * {
+  width: 100%;
+  height: 100%;
+}
+.face > * {
+  object-fit: cover;
+}
+.announce {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.dock button:disabled {
+  cursor: default;
+}
+/* Above a popup the window takes the lower half at most, and the popup moves up. */
+:global(dialog:modal) .drawer {
+  max-height: 50dvh;
+}
+.drawer:focus {
+  outline: none;
+}
+/* The tutor's window: tall, and the page makes room beside it, so the lesson stays readable. */
+.place[data-window="tutor"] .drawer {
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  height: min(54rem, 100dvh - 6.5rem);
+}
+@media (min-width: 1100px) {
+  :global(body):has(.place:not([data-side="right"])[data-window="tutor"]) :global(.main) {
+    padding-left: 29rem;
+  }
+  :global(body):has(.place[data-side="right"][data-window="tutor"]) :global(.main) {
+    padding-right: 29rem;
+  }
+  .place[data-side="center"][data-window="tutor"] .drawer {
+    position: fixed;
+    bottom: calc(100% + var(--space-3));
+    left: 0;
+    width: min(28rem, 100%);
+  }
+}
+/* A phone: the row fits the width, and its window takes the width too. */
+@media (max-width: 780px) {
+  .place.place {
+    right: var(--space-2);
+    bottom: var(--space-2);
+    left: var(--space-2);
+    justify-items: center;
+    width: auto;
+    transform: none;
+  }
+  .place > .dock,
+  .place > .one {
+    justify-self: center;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .place [data-work]::after,
+  .place i::after {
+    animation: none !important;
+  }
+}
+/* The marks move a little when pointed at, each in its own way; the bell also when something arrives. */
+.place button:hover [data-sign="bell"] > svg,
+.place [data-sign="bell"] > svg[data-arrived] {
+  transform-origin: 50% 12%;
+  animation: swing calc(var(--motion-slow) * 2) var(--motion-ease) 1;
+}
+.place button:hover [data-sign="mail"] > svg {
+  transform: translateY(-2px);
+}
+.place button:hover [data-sign="user"] > svg {
+  transform: translateY(-1px) scale(1.08);
+}
+@keyframes swing {
+  25% {
+    rotate: 12deg;
+  }
+  55% {
+    rotate: -9deg;
+  }
+  80% {
+    rotate: 4deg;
+  }
+}
+/* The circle of the compact menu stays in sight above a tall window. */
+:global(html[data-sidebar-hidden="true"]) .place:not([data-side="right"]) .drawer {
+  max-height: min(54rem, 100dvh - 10rem);
+}
+@media (max-width: 780px) {
+  :global(html[data-sidebar-hidden="true"]) .place.place .drawer {
+    max-height: calc(100dvh - 5.5rem);
+  }
+}
+/* Asked for less motion: nothing in the row moves, on hover either. */
+@media (prefers-reduced-motion: reduce) {
+  .place svg,
+  .place button {
+    transform: none !important;
+    animation: none !important;
+    transition: none !important;
+  }
+}
+:global(html[data-reduced-motion="true"]) .place :is(svg, button, i) {
+  transform: none !important;
+  transition: none !important;
+  animation: none !important;
+}
+:global(html[data-reduced-motion="true"]) .place i::after,
+:global(html[data-reduced-motion="true"]) .place [data-work]::after {
+  animation: none !important;
+}

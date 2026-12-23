@@ -27,7 +27,7 @@ export const topics: Topic[] = [
         id: "first-day",
         q: T("Par où commencer ?", "Where do I start?"),
         a: T(
-          "Trois étapes : connectez votre IA (Réglages › IA et connexions), créez votre programme dans Planifier, puis faites les activités du jour depuis le Tableau de bord. La visite guidée montre chaque espace en une minute.",
+          "Trois étapes : connectez votre IA (Réglages › IA et connexions), créez votre programme dans Planifier, puis faites les activités du jour depuis l’Accueil. La visite guidée montre chaque espace en une minute.",
           "Three steps: connect your AI (Réglages › IA et connexions), create your plan in Planifier, then do today's activities from the Dashboard. The guided tour shows each space in a minute.",
         ),
       },
@@ -73,8 +73,8 @@ export const topics: Topic[] = [
           "How do I change the theme or the menu?",
         ),
         a: T(
-          "Le rond Profil en bas garde les réglages rapides : thème clair, sombre ou système, et menu complet ou compact. Tout le reste est dans Réglages › Apparence.",
-          "The Profil circle at the bottom keeps the quick settings: light, dark or system theme, and full or compact menu. Everything else is in Réglages › Apparence.",
+          "« Vous », en bas, garde les réglages rapides : thème clair, sombre ou système, menu complet, grille ou rail, et la rangée du bas. Tout le reste est dans Réglages › Apparence.",
+          "« Vous » (you), at the bottom, keeps the quick settings: light, dark or system theme, full, grid or rail menu, and the bottom row. Everything else is in Réglages › Apparence.",
         ),
       },
       {
@@ -287,7 +287,7 @@ export const topics: Topic[] = [
           "Can I do an activity outside the plan?",
         ),
         a: T(
-          "Oui. « Créer » sur le Tableau de bord, « Créer » dans Activités & révision, ou le bouton de création de chaque compétence. Ces activités sont indépendantes du programme.",
+          "Oui. « Créer » sur l’Accueil, « Créer » dans Activités & révision, ou le bouton de création de chaque compétence. Ces activités sont indépendantes du programme.",
           "Yes. « Créer » on the Dashboard, « Créer » in Activities & review, or each skill's create button. These activities are independent of the plan.",
         ),
       },
@@ -689,8 +689,8 @@ export const topics: Topic[] = [
           "How do I suggest a feature or an improvement?",
         ),
         a: T(
-          "Dans Profil ou en haut de l'Aide, « Suggest an idea » ouvre un formulaire GitHub avec la version déjà remplie. Décrivez une idée par formulaire et ce qu'elle vous aiderait à faire. Un 👍 sur une idée déjà proposée compte aussi.",
-          "In Profil or at the top of Aide, « Suggest an idea » opens a GitHub form with the version already filled in. Describe one idea per form and what it would help you do. A 👍 on an idea already posted counts too.",
+          "Dans « Vous » ou en bas de l'Aide, « Une idée ? » ouvre un formulaire GitHub avec la version déjà remplie. Décrivez une idée par formulaire et ce qu'elle vous aiderait à faire. Un 👍 sur une idée déjà proposée compte aussi.",
+          "In « Vous » or at the foot of Aide, « Une idée ? » opens a GitHub form with the version already filled in. Describe one idea per form and what it would help you do. A 👍 on an idea already posted counts too.",
         ),
       },
       {

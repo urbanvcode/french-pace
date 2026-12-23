@@ -1,89 +1,102 @@
 /* SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0 */
-/* « Recopier »: the example faded under what is typed. */
-.modes {
+.copy {
   display: grid;
-  gap: var(--space-2);
-  min-width: 0;
-  padding: 0 var(--space-5) var(--space-4);
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
 }
-.top {
+.copy > header {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
+  align-items: start;
   justify-content: space-between;
-  gap: var(--space-2) var(--space-3);
-  min-width: 0;
+  gap: var(--space-4);
 }
-.modes p {
-  margin: 0;
+.copy h2 {
+  color: color-mix(in srgb, var(--tone) 78%, var(--ink));
+  font-size: var(--type-3xl);
+  font-weight: 750;
+  line-height: 1.1;
+  letter-spacing: -0.045em;
 }
-/* On a phone the three choices stay side by side, with nothing to scroll. */
-@media (max-width: 640px) {
-  .ways.ways [role="tab"] {
-    padding-inline: var(--space-2);
-  }
+.copy header p {
+  margin-top: var(--space-1);
+  color: var(--ink-muted);
+  font-size: var(--type-lg);
+}
+.copy small {
+  color: var(--ink-muted);
+  font-size: var(--type-md);
 }
 .rest {
-  color: var(--ink-faint);
+  color: color-mix(in srgb, var(--ink) 34%, var(--surface-card));
 }
 /* A word to find: its place and its length, never its letters. */
 .hidden {
+  border-radius: var(--r-xs);
+  background: color-mix(in srgb, var(--tone) 20%, var(--surface-card));
   color: transparent;
-  text-decoration: underline;
-  text-decoration-color: var(--ink-faint);
-  text-decoration-thickness: 2px;
-  text-underline-offset: 0.2em;
 }
 .wrong {
   text-decoration: underline wavy var(--state-incorrect-ink);
   text-underline-offset: 0.2em;
 }
-.after {
-  display: grid;
-  justify-items: start;
+.progress {
+  display: flex;
+  flex: 1 1 14rem;
+  align-items: center;
   gap: var(--space-3);
-  padding: var(--space-4) var(--space-5) var(--space-5);
 }
-.outcome:empty {
-  display: none;
+.progress strong {
+  min-width: 3.2rem;
+  color: color-mix(in srgb, var(--tone) 78%, var(--ink));
+  font-size: var(--type-2xl);
+  font-weight: 750;
+  letter-spacing: -0.03em;
 }
-.outcome p {
-  margin: 0;
+.progress span {
+  flex: 0 1 12rem;
+  height: 8px;
+  overflow: hidden;
+  border-radius: var(--r-pill);
+  background: color-mix(in srgb, var(--tone) 16%, var(--surface-card));
 }
-.right {
+.progress i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--tone);
+  transform-origin: left;
+  transition: transform var(--motion-slow) var(--motion-ease-out);
+}
+.told {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  border-radius: var(--r-lg);
+  background: color-mix(in srgb, var(--tone) 12%, var(--surface-card));
+  font-size: var(--type-lg);
+}
+.told p {
   display: flex;
   align-items: center;
   gap: var(--space-2);
 }
-.right svg {
-  flex: none;
-  color: var(--state-correct-ink);
-}
-.toCheck {
-  display: grid;
-  gap: var(--space-2);
-}
-.toCheck ul {
+.told ul {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-2) var(--space-5);
+  gap: var(--space-1) var(--space-5);
+}
+.told del {
+  color: var(--ink-muted);
+}
+.told[data-empty] {
+  display: none;
+}
+.told ins {
+  font-weight: 700;
+  text-decoration: none;
+}
+.copy :is(h2, p, ul) {
   margin: 0;
   padding: 0;
   list-style: none;
-}
-.toCheck del {
-  color: var(--state-incorrect-ink);
-}
-.toCheck ins {
-  font-weight: 600;
-  text-decoration: none;
-}
-.away {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--space-2);
-  margin: 0;
-}
-.away svg {
-  flex: none;
 }

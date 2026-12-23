@@ -1,368 +1,305 @@
 // SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 "use client";
+
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
-import {
-  CalendarCheck,
-  ChevronDown,
-  ChevronLeft,
-  ChevronRight,
-  LayoutDashboard,
-  Library,
-  MessageCircleMore,
-} from "lucide-react";
 import Brand from "@/components/ui/Brand";
-import LiquidGlass from "@/components/ui/LiquidGlass";
-import ControlButton from "@/components/ui/ControlButton";
-import { AnalyseIcon, ChartIcon, CloseIcon, GuideIcon, NewsIcon, RevisionIcon, StreakIcon, TrainTaskIcon, TutorNavIcon, WordIcon, iconSize } from "@/components/ui/icons";
-import { skillIcons } from "@/components/ui/skill-icons";
+import SkillDrawing from "@/components/ui/SkillDrawing";
 import SurfaceButton from "@/components/ui/SurfaceButton";
-import { MENU_NARROW, readMenuCompact, subscribeMenuLayout } from "@/lib/menu-layout";
+import ControlButton from "@/components/ui/ControlButton";
+import LiquidGlass from "@/components/ui/LiquidGlass";
+import TooltipButton from "@/components/ui/TooltipButton";
+import { AddIcon, CloseIcon, ExploreIcon, GuideIcon, HomeIcon, ProfileIcon, WordIcon, iconSize } from "@/components/ui/icons";
+import { PLACE_ICONS } from "@/components/help/space-icons";
+import { openCreator } from "@/components/create/events";
 import { TOUR_MENU_EVENT } from "@/lib/onboarding";
 import { skillColors, skills, type SkillId } from "@/lib/skill-appearance";
+import { UPDATE_WAITS } from "@/lib/notifications";
+import { MENU_NARROW, MENU_PHONE, readMenuKind, subscribeMenuLayout, type MenuKind } from "@/lib/menu-layout";
 import "./Navbar.css";
+import m from "./Navbar.module.css";
 
-type Item = { href: string; name: string; icon: React.ComponentType<{ size?: number | string }>; colour: string; skill?: SkillId };
-
-/** A place with no one competence takes the flag's colours; a competence, its own. */
-const FLAG_A = "var(--menu-flag-a)";
-const FLAG_B = "var(--menu-flag-b)";
-
-const skillItem = (skill: SkillId, href: string): Item => ({
-  href,
-  name: skills[skill].label,
-  icon: skillIcons[skill],
-  colour: skillColors[skill],
-  skill,
-});
-
-const home: Item = { href: "/", name: "Tableau de bord", icon: LayoutDashboard, colour: FLAG_A };
-const learn: Item[] = [
-  { href: "/easy-news", name: "Actualités faciles", icon: NewsIcon, colour: FLAG_B },
-  { href: "/tutor", name: "Tuteur IA", icon: TutorNavIcon, colour: FLAG_A },
-  { href: "/daily-french", name: "Daily French", icon: MessageCircleMore, colour: FLAG_B },
-  skillItem("vocabulary", "/vocabulary"),
-  skillItem("grammar", "/grammar"),
-  { href: "/text-analysis", name: "Analyse de texte", icon: AnalyseIcon, colour: FLAG_A },
-];
-const competences: Item[] = [
-  skillItem("listening", "/listening"),
-  skillItem("reading", "/reading"),
-  skillItem("writing", "/writing"),
-  skillItem("speaking", "/speaking"),
-];
-const own: Item[] = [
-  { href: "/lessons", name: "Mes leçons", icon: Library, colour: FLAG_B },
-  { href: "/flashcards", name: "Activités & révision", icon: RevisionIcon, colour: FLAG_A },
-  { href: "/mes-erreurs", name: "Mes erreurs", icon: TrainTaskIcon, colour: FLAG_B },
-  { href: "/schedule", name: "Planifier", icon: CalendarCheck, colour: FLAG_B },
-  { href: "/serie", name: "Ma série", icon: StreakIcon, colour: FLAG_B },
-  { href: "/progress", name: "Mes progrès", icon: ChartIcon, colour: FLAG_A },
-  { href: "/aide", name: "Aide", icon: GuideIcon, colour: FLAG_B },
-];
-const everything = [home, ...learn, ...competences, ...own];
-
-const isCurrent = (item: Item, path: string) =>
-  item.href === "/" ? path === "/" : path === item.href || path.startsWith(`${item.href}/`);
-const rowColour = (item: Item) => ({ "--row": item.colour }) as CSSProperties;
-
-function Row({ item, path }: { item: Item; path: string }) {
-  const Glyph = item.icon;
-  const current = isCurrent(item, path);
-  return (
-    <SurfaceButton
-      href={item.href}
-      className="menu-row"
-      style={rowColour(item)}
-      data-menu-row={item.href}
-      data-current={current || undefined}
-      aria-current={current ? "page" : undefined}
-    >
-      <span key={String(current)} className={`menu-mark ${current ? "motion-mark" : ""}`}>
-        <Glyph size={iconSize.md} />
-      </span>
-      <span className="menu-row-name">{item.name}</span>
-    </SurfaceButton>
-  );
-}
-
-/** One moving piece under the current row: it glides on a change of page and rests still. */
-function CurrentPill({ host, path }: { host: React.RefObject<HTMLElement | null>; path: string }) {
-  const current = everything.find((item) => isCurrent(item, path));
-  const [box, setBox] = useState<{ top: number; left: number; width: number; height: number } | null>(null);
-  // A plain effect: the parent's ref isn't attached yet during a child's layout effect.
-  useEffect(() => {
-    const root = host.current;
-    if (!root || !current) return setBox(null);
-    const measure = () => {
-      const row = root.querySelector<HTMLElement>(`[data-menu-row="${current.href}"]`);
-      if (!row || row.closest("[inert]") || !row.offsetParent) return setBox(null);
-      const a = row.getBoundingClientRect();
-      const b = root.getBoundingClientRect();
-      setBox({ top: a.top - b.top + root.scrollTop, left: a.left - b.left, width: a.width, height: a.height });
-    };
-    measure();
-    const observer = new ResizeObserver(measure);
-    observer.observe(root);
-    for (const child of root.children) observer.observe(child);
-    return () => observer.disconnect();
-  }, [host, current]);
-  if (!box || !current) return null;
-  return (
-    <span
-      className="menu-pill"
-      aria-hidden="true"
-      style={{
-        ...rowColour(current),
-        transform: `translate(${box.left}px, ${box.top}px)`,
-        width: box.width,
-        height: box.height,
-      }}
-    />
-  );
-}
-
-/** The full menu: the home's own glass, one list, and the one group that folds. */
-function FullMenu({ path, hidden, phone, ready }: { path: string; hidden: boolean; phone: boolean; ready: boolean }) {
-  const list = useRef<HTMLElement>(null);
-  const inCompetences = competences.some((item) => isCurrent(item, path));
-  const [open, setOpen] = useState(inCompetences);
-  useEffect(() => {
-    if (inCompetences) setOpen(true);
-  }, [inCompetences]);
-  return (
-    <aside
-      id="app-sidebar"
-      // Over a phone's reading text it is frost; on a computer it is the same panel as the page's.
-      className={`app-menu ${phone ? "material-frost" : "material-panel"}`}
-      aria-label="Navigation principale"
-      aria-hidden={hidden}
-      inert={hidden}
-    >
-      <header className="app-menu-head">
-        <SurfaceButton href="/" className="menu-logo" aria-label="FrenchPace, accueil">
-          <Brand variant="logo" size="md" reveal active={ready && !hidden} />
-        </SurfaceButton>
-      </header>
-      <nav ref={list} className="app-menu-list" aria-label="Parcourir FrenchPace">
-        <CurrentPill host={list} path={path} />
-        <Row item={home} path={path} />
-        <p className="menu-label">Apprendre</p>
-        {learn.map((item) => (
-          <Row key={item.href} item={item} path={path} />
-        ))}
-        <SurfaceButton className="menu-row" data-menu-group aria-expanded={open} onClick={() => setOpen((now) => !now)}>
-          <span className="menu-mark">
-            <WordIcon size={iconSize.md} />
-          </span>
-          <span className="menu-row-name">Compétences</span>
-          <ChevronDown className="menu-chevron" size={iconSize.sm} data-open={open || undefined} />
-        </SurfaceButton>
-        <div className="menu-reveal" data-open={open || undefined} inert={!open}>
-          <div className="menu-reveal-inner" aria-label="Compétences">
-            {competences.map((item) => (
-              <Row key={item.href} item={item} path={path} />
-            ))}
-          </div>
-        </div>
-        <p className="menu-label">Votre espace</p>
-        {own.map((item) => (
-          <Row key={item.href} item={item} path={path} />
-        ))}
-      </nav>
-    </aside>
-  );
-}
+type Place = { href: string; name: string; tone: string; skill?: SkillId };
+const BLUE = "var(--tint-flag-a)";
+const RED = "var(--tint-flag-b)";
+const skill = (id: SkillId, href: string): Place => ({ href, name: skills[id].shortLabel, tone: skillColors[id], skill: id });
 
 /**
- * The compact menu: one circle in the corner with FrenchPace's own mark. Pressed, the icons come down
- * out of it one after another and go back up the same way. Hovering or focusing one slides its name
- * out beside it. On a computer only: a phone has its drawer.
+ * Home, then the two the app is built around: the planner and its activities. The skills'
+ * own spaces are a supplement, another way to learn, so they come after and stay quiet. Making an
+ * activity of your own belongs to Activités, so its button is there and nowhere else.
  */
-function CompactMenu({ path, active }: { path: string; active: boolean }) {
+const HOME: Place = { href: "/", name: "Accueil", tone: BLUE };
+const CORE: Place[] = [
+  { href: "/schedule", name: "Planifier", tone: RED },
+  { href: "/flashcards", name: "Activités", tone: BLUE },
+];
+const SKILLS: Place[] = [skill("listening", "/listening"), skill("speaking", "/speaking"), skill("reading", "/reading"), skill("writing", "/writing"), skill("vocabulary", "/vocabulary"), skill("grammar", "/grammar")];
+const EXPLORE: Place[] = [
+  { href: "/easy-news", name: "Actualités faciles", tone: RED },
+  { href: "/daily-french", name: "Daily French", tone: BLUE },
+  { href: "/text-analysis", name: "Analyse de texte", tone: RED },
+  { href: "/tutor", name: "Tuteur IA", tone: BLUE },
+];
+const YOURS: Place[] = [
+  { href: "/progress", name: "Mes progrès", tone: BLUE },
+  { href: "/serie", name: "Ma série", tone: RED },
+  { href: "/mes-erreurs", name: "Mes erreurs", tone: BLUE },
+  { href: "/lessons", name: "Mes leçons", tone: RED },
+];
+const HELP: Place = { href: "/aide", name: "Aide", tone: BLUE };
+const isCurrent = (place: Place, path: string) => (place.href === "/" ? path === "/" : path === place.href || path.startsWith(`${place.href}/`));
+
+const tint = (tone: string) => ({ "--tone": tone }) as CSSProperties;
+const iconOf = (place: Place) => PLACE_ICONS[place.href === "/serie" ? "serie" : place.href] ?? GuideIcon;
+
+type Mark = "data-menu-row" | "data-menu-drop";
+type Look = "lead" | "door" | "skill" | "row";
+type Seen = { path: string; mark: Mark; /** A newer version waits: Aide says so. */ update: boolean };
+
+const Picture = ({ planner }: { planner: boolean }) => (
+  <svg className={m.cards} viewBox="0 0 120 80" aria-hidden="true">
+    {planner ? (
+      [2, 1, 2, 0, -1].flatMap((done, day) => [0, 1, 2].map((row) => <circle key={`${day}${row}`} data-front={row >= 2 - done || undefined} cx={12 + day * 24} cy={14 + row * 26} r={9} />))
+    ) : (
+      <>
+        <rect x={8} y={14} width={44} height={58} rx={11} transform="rotate(-10 30 43)" />
+        <rect x={66} y={14} width={44} height={58} rx={11} transform="rotate(10 88 43)" />
+        <rect data-front x={36} y={8} width={48} height={64} rx={12} />
+        <path d="m50 40 8 8 14-16" />
+      </>
+    )}
+  </svg>
+);
+
+const UpdateDot = () => (
+  <em className={m.dot} data-update-waits>
+    <span className="visually-hidden-text">, une mise à jour vous attend</span>
+  </em>
+);
+
+function Item({ place, look, path, mark, update }: Seen & { place: Place; look: Look }) {
+  const Icon = iconOf(place);
+  return (
+    <li>
+      <SurfaceButton href={place.href} className={m[look]} style={tint(place.tone)} aria-current={isCurrent(place, path) ? "page" : undefined} {...{ [mark]: place.href }}>
+        {look === "lead" ? <Picture planner={place.href === "/schedule"} /> : look === "skill" && place.skill ? <SkillDrawing skill={place.skill} /> : <Icon size={iconSize.lg} aria-hidden="true" />}
+        <span>{place.name}</span>
+        {update && place === HELP && <UpdateDot />}
+      </SurfaceButton>
+      {look === "lead" && place.href === "/flashcards" && (
+        <TooltipButton className={m.create} style={tint(place.tone)} tooltip="Créer une activité" aria-label="Créer une activité" onClick={() => openCreator("activity")} data-menu-create>
+          <AddIcon size={iconSize.lg} aria-hidden="true" />
+        </TooltipButton>
+      )}
+    </li>
+  );
+}
+
+/** The menu's whole content, the same in the full panel and in the grid. */
+function Places(seen: Seen) {
+  const items = (places: Place[], look: Look = "row") => places.map((place) => <Item key={place.href} place={place} look={look} {...seen} />);
+  return (
+    <>
+      <ul className={m.doors}>
+        {items([HOME], "door")}
+        {items(CORE, "lead")}
+      </ul>
+      <h2>Compétences</h2>
+      <ul className={m.twos} data-menu-skills>
+        {items(SKILLS)}
+      </ul>
+      <h2>Explorer</h2>
+      <ul className={m.rows}>{items(EXPLORE)}</ul>
+      <h2>À vous</h2>
+      <ul className={m.rows}>{items([...YOURS, HELP])}</ul>
+    </>
+  );
+}
+
+type TourAsks = { open?: boolean; place?: string };
+/** Folds on a press elsewhere, on Escape and on a change of page, and follows the guided tour. */
+function useFold(path: string, onTour?: (place: string) => boolean) {
   const [open, setOpen] = useState(false);
   const host = useRef<HTMLElement>(null);
-  useEffect(() => setOpen(false), [path, active]);
-  // The guided tour opens the circle to show each place, and folds it at the end.
+  const tour = useRef(onTour);
+  tour.current = onTour;
+  useEffect(() => setOpen(false), [path]);
   useEffect(() => {
-    const fromTour = (event: Event) => setOpen(Boolean((event as CustomEvent<{ open?: boolean }>).detail?.open));
+    const fromTour = (event: Event) => {
+      const { open = false, place = "" } = (event as CustomEvent<TourAsks>).detail ?? {};
+      setOpen(open && (tour.current?.(place) ?? true));
+    };
     window.addEventListener(TOUR_MENU_EVENT, fromTour);
     return () => window.removeEventListener(TOUR_MENU_EVENT, fromTour);
   }, []);
   useEffect(() => {
     if (!open) return;
-    const outside = (event: PointerEvent) => {
-      // A press on the tour's card belongs to the tour, not outside the menu.
-      if (event.target instanceof Element && event.target.closest("[data-tour-layer]")) return;
-      if (event.target instanceof Node && !host.current?.contains(event.target)) setOpen(false);
+    // On the click, not the press: the page moves back when the rail folds, and what was pressed must still be there.
+    const outside = (event: MouseEvent) => {
+      if (event.target instanceof Element && !host.current?.contains(event.target) && !event.target.closest("[popover]")) setOpen(false);
     };
     const escape = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setOpen(false);
+      if (event.key !== "Escape") return;
+      if (host.current?.contains(document.activeElement)) host.current.querySelector<HTMLElement>('[aria-expanded="true"]')?.focus();
+      setOpen(false);
     };
-    document.addEventListener("pointerdown", outside, true);
+    document.addEventListener("click", outside, true);
     document.addEventListener("keydown", escape);
     return () => {
-      document.removeEventListener("pointerdown", outside, true);
+      document.removeEventListener("click", outside, true);
       document.removeEventListener("keydown", escape);
     };
   }, [open]);
+  return { open, setOpen, host };
+}
+
+type Shared = { path: string; update: boolean };
+
+function Full({ showing, ...shared }: Shared & { showing: boolean }) {
   return (
-    <aside ref={host} className="compact-menu" data-open={open || undefined} aria-label="Navigation principale" inert={!active}>
-      {/* Liquid glass with the logo's initial: the user kept it over a tint (icons pass, 11 Nov). */}
-      <LiquidGlass guardReading className="compact-glass" data-menu-glass>
-        <ControlButton
-          variant="icon"
-          size="row"
-          className="compact-circle"
-          tooltip={open ? "Fermer le menu" : "Ouvrir le menu"}
-          aria-expanded={open}
-          data-menu-circle
-          onClick={() => setOpen((now) => !now)}
-        >
-          <span key={String(open)} className="compact-face motion-mark">
-            {open ? <CloseIcon size={iconSize.md} /> : <Brand variant="initial" size="md" />}
-          </span>
-        </ControlButton>
-      </LiquidGlass>
-      <nav className="compact-drop" aria-label="Parcourir FrenchPace" inert={!open}>
-        {everything.map((item, index) => {
-          const Glyph = item.icon;
-          const current = isCurrent(item, path);
-          return (
-            <SurfaceButton
-              key={item.href}
-              href={item.href}
-              className="compact-item"
-              style={{ ...rowColour(item), "--drop-order": index, "--drop-rest": everything.length - 1 - index } as CSSProperties}
-              data-menu-drop={item.href}
-              data-current={current || undefined}
-              data-section-start={item === learn[0] || item === competences[0] || item === own[0] || undefined}
-              aria-label={item.name}
-              aria-current={current ? "page" : undefined}
-              onClick={() => setOpen(false)}
-            >
-              <span className="compact-mark">
-                <Glyph size={iconSize.md} />
-              </span>
-              <span className="compact-name material-frost" aria-hidden="true">
-                {item.name}
-              </span>
-            </SurfaceButton>
-          );
-        })}
+    <aside id="app-sidebar" className={m.full} aria-label="Navigation principale" data-app-menu="full">
+      <SurfaceButton href="/" className={`${m.logo} menu-logo`} aria-label="FrenchPace, accueil">
+        <Brand variant="logo" size="md" reveal active={showing} />
+      </SurfaceButton>
+      <nav aria-label="Parcourir FrenchPace">
+        <Places {...shared} mark="data-menu-row" />
       </nav>
     </aside>
   );
 }
 
-const PHONE = "(max-width: 780px)";
+/** One circle with FrenchPace's own mark; pressed, the whole menu opens from it, every place with its name. */
+function Grid(shared: Shared) {
+  const { open, setOpen, host } = useFold(shared.path);
+  return (
+    <aside ref={host} className={m.grid} aria-label="Navigation principale" data-app-menu="grid">
+      <LiquidGlass guardReading className={m.glass} data-menu-glass>
+        <ControlButton variant="icon" size="row" className={m.circle} tooltip={open ? "Fermer le menu" : "Ouvrir le menu"} aria-expanded={open} data-menu-circle onClick={() => setOpen(!open)}>
+          {open ? <CloseIcon size={iconSize.md} aria-hidden="true" /> : <Brand variant="initial" size="md" />}
+        </ControlButton>
+      </LiquidGlass>
+      {shared.update && !open && <UpdateDot />}
+      {open && (
+        <div className={m.sheet}>
+          <nav aria-label="Parcourir FrenchPace">
+            <Places {...shared} mark="data-menu-drop" />
+          </nav>
+        </div>
+      )}
+    </aside>
+  );
+}
 
+const GROUPS = [
+  { id: "skills", name: "Compétences", Icon: WordIcon, tone: skillColors.listening, places: SKILLS },
+  { id: "explore", name: "Explorer", Icon: ExploreIcon, tone: RED, places: EXPLORE },
+  { id: "yours", name: "À vous", Icon: ProfileIcon, tone: BLUE, places: YOURS },
+];
+
+/**
+ * A slim rail that is always there, each mark with its name. Four go straight to their place; three
+ * open a second column beside the rail, and the page moves over to make room, so nothing is ever
+ * hidden. It closes on the same mark, on a choice, on Escape or on the page.
+ */
+function Rail({ path, update }: Shared) {
+  const [group, setGroup] = useState("skills");
+  const { open, setOpen, host } = useFold(path, (place) => {
+    const holder = GROUPS.find((item) => item.places.some((one) => one.href === place));
+    if (holder) setGroup(holder.id);
+    return !!holder;
+  });
+  useEffect(() => {
+    document.documentElement.toggleAttribute("data-menu-open", open);
+    return () => document.documentElement.removeAttribute("data-menu-open");
+  }, [open]);
+  const shown = open ? GROUPS.find((item) => item.id === group) : undefined;
+  const straight = (place: Place) => {
+    const Icon = place === HOME ? HomeIcon : iconOf(place);
+    return (
+      <li key={place.href} data-core={CORE.includes(place) || undefined}>
+        <SurfaceButton href={place.href} style={tint(place.tone)} aria-current={isCurrent(place, path) ? "page" : undefined} data-menu-row={place.href}>
+          <Icon size={iconSize.lg} aria-hidden="true" />
+          <small>{place.name}</small>
+          {update && place === HELP && <UpdateDot />}
+        </SurfaceButton>
+      </li>
+    );
+  };
+  return (
+    <aside ref={host} className={m.rail} aria-label="Navigation principale" data-app-menu="rail">
+      <nav className={m.strip} aria-label="Parcourir FrenchPace">
+        <SurfaceButton href="/" className={m.initial} aria-label="FrenchPace, accueil">
+          <Brand variant="initial" size="md" />
+        </SurfaceButton>
+        <ul>
+          {[HOME, ...CORE].map(straight)}
+          {GROUPS.map(({ id, name, Icon, tone, places }) => (
+            <li key={id}>
+              <SurfaceButton
+                style={tint(tone)}
+                aria-expanded={shown?.id === id}
+                data-here={places.some((place) => isCurrent(place, path)) || undefined}
+                data-menu-group={id}
+                onClick={() => {
+                  setOpen(shown?.id !== id);
+                  setGroup(id);
+                }}
+              >
+                <Icon size={iconSize.lg} aria-hidden="true" />
+                <small>{name}</small>
+              </SurfaceButton>
+            </li>
+          ))}
+          {straight(HELP)}
+        </ul>
+      </nav>
+      {shown && (
+        <nav className={m.flyout} aria-label={shown.name}>
+          <h2>{shown.name}</h2>
+          <ul key={shown.id} className={`${shown.id === "skills" ? m.pairs : m.rows} ${m.fresh}`} data-menu-skills={shown.id === "skills" ? "" : undefined}>
+            {shown.places.map((place) => (
+              <Item key={place.href} place={place} look={shown.id === "skills" ? "skill" : "row"} path={path} mark="data-menu-row" update={update} />
+            ))}
+          </ul>
+        </nav>
+      )}
+    </aside>
+  );
+}
+
+/** The chosen menu; a phone has room for the circle only, and a small window folds the full one to it. */
 export default function Navbar() {
   const path = usePathname();
-  const [ready, setReady] = useState(false);
-  const [phone, setPhone] = useState(false);
-  const [chosenCompact, setChosenCompact] = useState(false);
-  const [narrow, setNarrow] = useState(false);
-  const [drawerOpen, setDrawerOpen] = useState(false);
-  const hideButton = useRef<HTMLButtonElement>(null);
-  const showButton = useRef<HTMLButtonElement>(null);
-  const edgeGesture = useRef<{ x: number; y: number } | null>(null);
-  const compact = chosenCompact || narrow;
-  const hidden = phone ? !drawerOpen : compact;
-
+  const [update, setUpdate] = useState(false);
+  // The logo is written once a session, when it can be seen.
+  const [showing, setShowing] = useState(false);
   useEffect(() => {
-    const media = window.matchMedia(PHONE);
-    const readPhone = () => {
-      setPhone(media.matches);
-      setDrawerOpen(false);
+    const media = [MENU_PHONE, MENU_NARROW].map((query) => window.matchMedia(query));
+    const read = () => {
+      const chosen = readMenuKind();
+      const kind: MenuKind = media[0].matches || (chosen === "full" && media[1].matches) ? "grid" : chosen;
+      // The three are in the page and the stylesheet shows one, so nothing flashes on loading.
+      document.documentElement.dataset.menu = kind;
+      document.documentElement.dataset.sidebarHidden = String(kind === "grid");
+      setShowing(kind === "full");
     };
-    const narrowMedia = window.matchMedia(MENU_NARROW);
-    const readNarrow = () => setNarrow(narrowMedia.matches);
-    const readCompact = () => setChosenCompact(readMenuCompact());
-    readPhone();
-    readNarrow();
-    readCompact();
-    setReady(true);
-    media.addEventListener("change", readPhone);
-    narrowMedia.addEventListener("change", readNarrow);
-    const stop = subscribeMenuLayout(readCompact);
+    const waits = (event: Event) => setUpdate((event as CustomEvent<boolean>).detail);
+    read();
+    media.forEach((one) => one.addEventListener("change", read));
+    window.addEventListener(UPDATE_WAITS, waits);
+    const stop = subscribeMenuLayout(read);
     return () => {
-      media.removeEventListener("change", readPhone);
-      narrowMedia.removeEventListener("change", readNarrow);
+      media.forEach((one) => one.removeEventListener("change", read));
+      window.removeEventListener(UPDATE_WAITS, waits);
       stop();
     };
   }, []);
-
-  // Until the saved choice is read, what the inline script set before the first paint stands.
-  useEffect(() => {
-    if (ready) document.documentElement.dataset.sidebarHidden = String(hidden);
-  }, [ready, hidden]);
-
-  const setDrawer = (open: boolean) => {
-    setDrawerOpen(open);
-    requestAnimationFrame(() => (open ? hideButton : showButton).current?.focus());
-  };
-
-  useEffect(() => setDrawerOpen(false), [path]);
-  useEffect(() => {
-    if (!drawerOpen) return;
-    const escape = (event: KeyboardEvent) => {
-      if (event.key !== "Escape") return;
-      event.preventDefault();
-      setDrawer(false);
-    };
-    document.addEventListener("keydown", escape);
-    return () => document.removeEventListener("keydown", escape);
-  }, [drawerOpen]);
-
   return (
     <>
-      {/* A phone's tabs on the screen's edge. On a computer full or compact is in Réglages, Apparence. */}
-      <SurfaceButton
-        ref={showButton}
-        className="sidebar-reopen"
-        aria-label="Afficher la barre latérale"
-        title="Afficher la navigation — cliquez ou glissez vers la droite"
-        aria-controls="app-sidebar"
-        aria-expanded={drawerOpen}
-        hidden={!phone || drawerOpen}
-        onPointerDown={(event) => {
-          edgeGesture.current = { x: event.clientX, y: event.clientY };
-          event.currentTarget.setPointerCapture(event.pointerId);
-        }}
-        onPointerUp={(event) => {
-          const start = edgeGesture.current;
-          edgeGesture.current = null;
-          if (start && event.clientX - start.x > 40 && Math.abs(event.clientY - start.y) < 60) setDrawer(true);
-        }}
-        onPointerCancel={() => {
-          edgeGesture.current = null;
-        }}
-        onClick={() => setDrawer(true)}
-      >
-        <span className="sidebar-edge-grip" aria-hidden="true">
-          <ChevronRight size={iconSize.xs} />
-        </span>
-      </SurfaceButton>
-      {phone && drawerOpen && (
-        <SurfaceButton className="sidebar-scrim" aria-label="Fermer la navigation" onClick={() => setDrawer(false)} />
-      )}
-      <SurfaceButton
-        ref={hideButton}
-        className="sidebar-edge-close"
-        aria-label="Masquer la barre latérale"
-        title="Masquer la navigation"
-        aria-controls="app-sidebar"
-        aria-expanded={drawerOpen}
-        hidden={!phone || !drawerOpen}
-        onClick={() => setDrawer(false)}
-      >
-        <span className="sidebar-edge-grip" aria-hidden="true">
-          <ChevronLeft size={iconSize.xs} />
-        </span>
-      </SurfaceButton>
-      <FullMenu path={path} hidden={hidden} phone={phone} ready={ready} />
-      <CompactMenu path={path} active={ready && !phone && compact} />
+      <Full path={path} update={update} showing={showing} />
+      <Grid path={path} update={update} />
+      <Rail path={path} update={update} />
     </>
   );
 }

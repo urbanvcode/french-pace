@@ -2,9 +2,9 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import ControlButton, { ControlGroup } from "@/components/ui/ControlButton";
+import ControlButton from "@/components/ui/ControlButton";
 import PageWash from "@/components/ui/PageWash";
-import { AddIcon, CloseIcon, ContinueIcon, EditIcon, GoIcon as ActionsIcon, ExpandIcon, HistoryIcon, ReplyChoiceIcon as AnswerIcon, iconSize } from "@/components/ui/icons";
+import { AddIcon, BackIcon, CloseIcon, ContinueIcon, EditIcon, GoIcon as ActionsIcon, ExpandIcon, HistoryIcon, ReplyChoiceIcon as AnswerIcon, iconSize } from "@/components/ui/icons";
 import { runTutorAction, type TutorActionContext } from "@/lib/tutor/actions";
 import { motionMs } from "@/lib/motion";
 import { usePlaceGlide } from "@/lib/use-glide";
@@ -15,7 +15,7 @@ import AttachedControl from "./AttachedControl";
 import Composer from "./Composer";
 import RenameField from "./RenameField";
 import DepthControl from "./DepthControl";
-import { Greeting, Starters } from "./EmptyState";
+import { Greeting, MiniStart, Starters } from "./EmptyState";
 import HistoryPanel from "./HistoryPanel";
 import LevelControl from "./LevelControl";
 import MessageList from "./MessageList";
@@ -77,7 +77,7 @@ export default function TutorSurface({
   }, [focusRequest]);
 
   const empty = !chat.messages.length && !chat.pending;
-  usePlaceGlide([dock], empty);
+  usePlaceGlide([dock], empty && !mini);
   const sending = chat.phase === "sending";
   const noConnection = session.offline || chat.failure?.code === "no_connection";
   const send = (text: string) => chat.send(text, form);
@@ -95,6 +95,17 @@ export default function TutorSurface({
   const saved = chat.messages.length;
   useEffect(() => setHistoryVersion((now) => now + 1), [saved]);
 
+  /** In the window, the conversations are a page behind the chat. */
+  const behind = mini && showHistory;
+  const startNew = () => {
+    session.startNew();
+    setShowHistory(false);
+  };
+  const starters = composeStarters(
+    session.pack,
+    attached.items.filter((item) => !attached.excluded.includes(item.key)).flatMap((item) => item.starter ?? []),
+    mini ? 3 : 4,
+  );
   const history = (
     <HistoryPanel
       activeId={chat.conversationId}
@@ -135,7 +146,12 @@ export default function TutorSurface({
       onImage={attached.imagesAccepted ? session.attachImage : undefined}
       placeholder={liveNext?.choices.length ? "Ou écrivez votre réponse…" : undefined}
       attached={attachedControl}
-      tools={<DepthControl depth={session.depth} onDepth={session.setDepth} />}
+      tools={
+        <>
+          <LevelControl level={session.level} onLevel={session.setLevel} frenchOnly={session.frenchOnly} onFrenchOnly={session.setFrenchOnly} />
+          <DepthControl depth={session.depth} onDepth={session.setDepth} />
+        </>
+      }
     />
   );
 
@@ -184,8 +200,13 @@ export default function TutorSurface({
             />
           ) : (
             <div className={s.titleRow}>
-              <h1 className={s.title}>{chat.title || "Tuteur"}</h1>
-              {chat.conversationId && (
+              {behind && (
+                <ControlButton variant="icon" tooltip="Retour" onClick={() => setShowHistory(false)}>
+                  <BackIcon size={iconSize.md} />
+                </ControlButton>
+              )}
+              <h1 className={s.title} data-named={(!behind && chat.title) ? "" : undefined}>{behind ? "Vos conversations" : chat.title || "Tuteur"}</h1>
+              {chat.conversationId && !behind && (
                 <ControlButton
                   variant="icon"
                   size="inline"
@@ -200,54 +221,44 @@ export default function TutorSurface({
             </div>
           )}
           <div className={s.headTools}>
-            <LevelControl
-              compact={mini}
-              level={session.level}
-              onLevel={session.setLevel}
-              frenchOnly={session.frenchOnly}
-              onFrenchOnly={session.setFrenchOnly}
-            />
-            <ControlGroup aria-label="Conversation" data-head-capsule>
-              <ControlButton
-                variant="icon"
-                tooltip="Historique"
-                aria-pressed={showHistory}
-                onClick={() => setShowHistory((now) => !now)}
-              >
-                <HistoryIcon size={iconSize.md} />
-              </ControlButton>
-              <ControlButton
-                variant="icon"
-                tooltip="Nouvelle conversation"
-                onClick={() => {
-                  session.startNew();
-                  setShowHistory(false);
-                }}
-              >
-                <AddIcon size={iconSize.md} />
-              </ControlButton>
-              {onExpand && (
-                <ControlButton variant="icon" tooltip="Ouvrir en grand" onClick={onExpand}>
-                  <ExpandIcon size={iconSize.md} />
+            {!mini && (
+              <>
+                <ControlButton variant="icon" tooltip="Historique" aria-pressed={showHistory} onClick={() => setShowHistory((now) => !now)}>
+                  <HistoryIcon size={iconSize.md} />
                 </ControlButton>
-              )}
-              {onClose && (
-                <ControlButton variant="icon" tooltip="Fermer" onClick={onClose}>
-                  <CloseIcon size={iconSize.md} />
+                <ControlButton variant="icon" tooltip="Nouvelle conversation" onClick={startNew}>
+                  <AddIcon size={iconSize.md} />
                 </ControlButton>
-              )}
-            </ControlGroup>
+              </>
+            )}
+            {onExpand && (
+              <ControlButton variant="icon" tooltip="Ouvrir en grand" onClick={onExpand}>
+                <ExpandIcon size={iconSize.md} />
+              </ControlButton>
+            )}
+            {onClose && (
+              <ControlButton variant="icon" tooltip="Fermer" onClick={onClose}>
+                <CloseIcon size={iconSize.md} />
+              </ControlButton>
+            )}
           </div>
         </header>
         {mini && showHistory ? (
-          <div className={s.panelHistory}>{history}</div>
+          <div className={s.panelHistory}>
+            {history}
+            <div className={s.foot}>
+              <ControlButton variant="primary" size="row" icon={<AddIcon size={iconSize.md} aria-hidden="true" />} onClick={startNew}>
+                Nouvelle conversation
+              </ControlButton>
+            </div>
+          </div>
         ) : (
           // Empty, the greeting and the writing box sit in the middle with ways to start beneath; the
           // first message sends the box gliding down to the foot, as in any chat.
-          <div className={s.body} data-empty-chat={empty || undefined}>
+          <div className={s.body} data-empty-chat={(empty && !mini) || undefined}>
             <div className={s.stage} data-stage>
               {empty ? (
-                chat.loaded && <Greeting />
+                chat.loaded && (mini ? <MiniStart starters={noConnection ? [] : starters} onStarter={send} /> : <Greeting />)
               ) : (
                 <MessageList
                   messages={chat.messages}
@@ -294,16 +305,19 @@ export default function TutorSurface({
                 </div>
               )}
               {composerBox}
-              {empty && chat.loaded && !noConnection && (
-                <Starters
-                  starters={composeStarters(
-                    session.pack,
-                    attached.items.filter((item) => !attached.excluded.includes(item.key)).flatMap((item) => item.starter ?? []),
-                    mini ? 3 : 4,
+              {mini && (
+                <div className={s.foot}>
+                  <ControlButton size="row" icon={<HistoryIcon size={iconSize.md} aria-hidden="true" />} onClick={() => setShowHistory(true)}>
+                    Conversations
+                  </ControlButton>
+                  {!empty && (
+                    <ControlButton size="row" icon={<AddIcon size={iconSize.md} aria-hidden="true" />} onClick={startNew}>
+                      Nouvelle
+                    </ControlButton>
                   )}
-                  onStarter={send}
-                />
+                </div>
               )}
+              {empty && !mini && chat.loaded && !noConnection && <Starters starters={starters} onStarter={send} />}
             </div>
           </div>
         )}

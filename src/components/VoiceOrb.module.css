@@ -1,0 +1,12 @@
+/* SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0 */
+.orb {
+  width: var(--mark-room);
+  height: var(--mark-room);
+  flex: 0 0 var(--mark-room);
+}
+.orbArt,
+.orbArt svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}

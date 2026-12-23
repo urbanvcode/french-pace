@@ -14,9 +14,9 @@ import GuideScene from "@/components/help/GuideScene";
 import { BackIcon, CloseIcon, ConnectionIcon, CorrectIcon, NextIcon, PlannerIcon, PlayIcon, TourIcon, iconSize } from "@/components/ui/icons";
 import { welcome, type HelpLang } from "@/lib/help-content";
 import { PLAN_DEFAULT, PLAN_DRAFT_KEY, PLAN_MINUTES, readPlanDraft, type PlanDraft } from "@/lib/plan-draft";
-import { useLearnerProfile } from "@/components/shelf/ProfilePanel";
+import { useLearnerProfile } from "@/components/shelf/use-learner-profile";
 import { getLearningPreferences, saveLearningPreferences, DEFAULT_LEARNING_PREFERENCES, type LearningPreferencesValue } from "@/components/settings/LearningPreferences";
-import { readMenuCompact, saveMenuCompact } from "@/lib/menu-layout";
+import { readMenuKind, saveMenuKind, type MenuKind } from "@/lib/menu-layout";
 import { playSound } from "@/lib/sound-effects";
 import type { ThemeChoice } from "@/lib/theme-boot";
 import { setThemeChoice, useThemeChoice } from "@/lib/theme-switch";
@@ -56,7 +56,7 @@ export default function Welcome({ lang, onLang, onClose, onTour }: { lang: HelpL
     localStorage.setItem(PLAN_DRAFT_KEY, JSON.stringify(next));
   };
   const theme = useThemeChoice();
-  const [menu, setMenu] = useState("full");
+  const [menu, setMenu] = useState<MenuKind>("full");
   const [address, setAddress] = useState<Address>("unset");
   const [providers, setProviders] = useState<Provider[] | null>(null);
   const [picked, setPicked] = useState<string | null>(null);
@@ -64,7 +64,7 @@ export default function Welcome({ lang, onLang, onClose, onTour }: { lang: HelpL
     let here = true;
     setPrefs(getLearningPreferences());
     setPlan(readPlanDraft() ?? PLAN_DEFAULT);
-    setMenu(readMenuCompact() ? "compact" : "full");
+    setMenu(readMenuKind());
     const read = (url: string) => fetch(url, { cache: "no-store" }).then((reply) => (reply.ok ? reply.json() : null)).catch(() => null);
     void read(ADDRESS_ENDPOINT).then((reply: { address: Address | null } | null) => here && setAddress(reply?.address ?? "unset"));
     void read("/api/providers").then((reply: Provider[] | null) => here && setProviders(reply ?? []));
@@ -227,7 +227,7 @@ export default function Welcome({ lang, onLang, onClose, onTour }: { lang: HelpL
       answers: (
         <>
           <Tiles label={welcome.theme[lang]} items={[{ id: "light", name: welcome.light[lang] }, { id: "dark", name: welcome.dark[lang] }, { id: "system", name: welcome.system[lang], hint: x("Comme votre ordinateur", "Like your computer") }]} chosen={(id) => id === theme} onPick={(id) => setThemeChoice(id as ThemeChoice)} />
-          <Tiles label={welcome.menu[lang]} items={[{ id: "compact", name: x("Menu compact", "Compact menu"), hint: x("Un cercle, à la demande", "One circle, when you need it") }, { id: "full", name: x("Menu complet", "Full menu"), hint: x("Toujours là, avec les noms", "Always there, with names") }]} chosen={(id) => id === menu} onPick={(id) => { setMenu(id); saveMenuCompact(id === "compact"); }} />
+          <Tiles label={welcome.menu[lang]} items={[{ id: "full", name: x("Menu complet", "Full menu"), hint: x("Toujours là, avec les noms", "Always there, with names") }, { id: "grid", name: x("Menu grille", "Grid menu"), hint: x("Un cercle, à la demande", "One circle, when you need it") }, { id: "rail", name: x("Menu rail", "Rail menu"), hint: x("Mince, toujours là", "Slim, always there") }]} chosen={(id) => id === menu} onPick={(id) => { setMenu(id as MenuKind); saveMenuKind(id as MenuKind); }} />
           <Tiles label={welcome.textSize[lang]} items={[{ id: "default", name: x("Texte normal", "Normal text") }, { id: "large", name: x("Grand", "Large") }, { id: "largest", name: x("Très grand", "Largest") }]} chosen={(id) => id === prefs.textSize} onPick={(id) => prefer({ textSize: id as LearningPreferencesValue["textSize"] })} />
         </>
       ),

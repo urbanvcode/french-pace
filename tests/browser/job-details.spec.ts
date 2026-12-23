@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
+import { queueOf, queueWindow, openQueue, closeQueue } from "./shelf-helpers";
 import { randomUUID } from "node:crypto";
 import { test, expect, type Page } from "./fixtures";
 import { db } from "../../src/lib/db";
@@ -48,8 +49,6 @@ const seedWord = (word: string, status: string, meta: object = {}) =>
       metaJson: JSON.stringify(meta),
     },
   });
-const queueOf = (page: Page) => page.getByRole("region", { name: "File des générations IA" });
-const open = (page: Page) => queueOf(page).getByRole("button", { name: "Afficher la file", exact: true }).click();
 const detailsOf = (page: Page, title: string) =>
   queueOf(page).locator("[data-job]").filter({ has: page.getByRole("button", { name: `Actions pour ${title}`, exact: true }) });
 const openDetails = (page: Page, title: string) =>
@@ -74,18 +73,18 @@ test("a paused request: its steps, its time so far, and only the actions it can 
     telemetry: { runStartedAt: minuteAgo(), steps: { seen: ["Préparer", "Vérifier"] } },
   });
   await page.goto("/schedule");
-  await open(page);
+  await openQueue(page);
   const title = "Grammar Studio · Nouvelle série";
   await expect(queueOf(page).getByRole("button", { name: `Reprendre ${title}`, exact: true })).toBeVisible();
   await openDetails(page, title);
   const row = detailsOf(page, title);
   const steps = row.locator("ol[aria-label='Étapes'] li");
-  await expect(steps).toHaveText(["Préparer", "Vérifier"]);
+  expect(await steps.evaluateAll((all) => all.map((step) => step.getAttribute("aria-label")))).toEqual(["Préparer", "Vérifier"]);
   await expect(steps.nth(0)).toHaveAttribute("data-state", "done");
   await expect(steps.nth(1)).toHaveAttribute("data-state", "todo");
   await expect(row.locator("[data-job-time]")).toHaveText(/1\smin\s1\d\ss\sjusqu’ici/u);
   await expect(row.getByRole("button", { name: `Arrêter ${title}`, exact: true })).toBeVisible();
-  await expect(row.getByRole("button", { name: `Retirer ${title}`, exact: true })).toBeVisible();
+  await expect(row.getByRole("button", { name: "Retirer de la file", exact: true })).toBeVisible();
   await expect(row.getByRole("button", { name: `Réessayer ${title}`, exact: true })).toHaveCount(0);
 });
 
@@ -100,12 +99,11 @@ test("a failed request: the plain reason and Retry show at once, and its step sa
     },
   });
   await page.goto("/schedule");
-  await open(page);
+  await openQueue(page);
   const row = detailsOf(page, "Analyse de texte");
   await expect(row).not.toContainText("Gemini");
   await expect(row).not.toContainText("HTTP");
   await expect(row).toContainText("Réessayez");
-  await expect(row.locator("[data-generation-progress]")).toHaveText("Vérifier");
   await openDetails(page, "Analyse de texte");
   await expect(row.locator("ol li").nth(1)).toHaveAttribute("data-state", "failed");
   await expect(row.locator("[data-job-time]")).toHaveText(/Arrêté après 1\smin/u);
@@ -119,11 +117,9 @@ test("a finished request: one click on Ouvrir reaches the result, and its time i
     telemetry: { runStartedAt: minuteAgo(), finishedAt: new Date().toISOString(), href: "/grammar" },
   });
   await page.goto("/schedule");
-  await open(page);
-  await queueOf(page).locator("summary").filter({ hasText: "Terminées" }).click();
-  await openDetails(page, "Série prête");
-  await expect(detailsOf(page, "Série prête").locator("[data-job-time]")).toHaveText(/Terminé en 1\smin/u);
-  await queueOf(page).getByRole("link", { name: "Ouvrir Série prête", exact: true }).click();
+  await openQueue(page);
+  await expect(queueWindow(page).getByTitle(/Terminé en 1\smin/u)).toBeVisible();
+  await queueWindow(page).getByRole("link", { name: /^Série prête/ }).click();
   await expect(page).toHaveURL(/\/grammar/u);
 });
 
@@ -131,34 +127,30 @@ test("a queued request: no time yet, and it says it starts when there's room", a
   await page.request.patch("/api/ai/queue", { data: { action: "pause" } });
   await seedJob("En file", { status: "queued" });
   await page.goto("/schedule");
-  await open(page);
-  await openDetails(page, "En file");
-  const row = detailsOf(page, "En file");
-  await expect(row).toContainText("Commence dès qu’une place se libère.");
-  await expect(row.locator("[data-job-time]")).toHaveCount(0);
-  await expect(row.locator("ol")).toHaveCount(0);
+  await openQueue(page);
+  await expect(queueWindow(page).locator("[data-job][data-status='queued']")).toContainText("En file");
+  await expect(queueWindow(page)).toContainText("commence dès qu’une place se libère");
+  await expect(queueWindow(page).locator("[data-job-time]")).toHaveCount(0);
 });
 
 test("words: one being made shows under its word, one finished opens its card", async ({ page }) => {
   const saved = await seedWord("juge", "completed", { startedAt: Date.now() - 3_000, saved: { id: "s1", french: "juger" } });
   await page.goto("/schedule");
-  await open(page);
-  await queueOf(page).locator("summary").filter({ hasText: "Terminées" }).click();
-  const row = detailsOf(page, "juger");
-  await expect(row).toContainText("Mot · Prêt · enregistré");
-  await expect(queueOf(page).getByRole("link", { name: "Ouvrir juger", exact: true })).toHaveAttribute("href", /open=s1/u);
-  await expect(queueOf(page).getByRole("link", { name: "juger", exact: true })).toHaveAttribute("href", /open=s1/u);
-  await openDetails(page, "juger");
-  await expect(row.locator("[data-job-time]")).toHaveText(/Terminé en \d\ss/u);
-  // Only a row the learner can clear offers it, and clearing keeps the word's card.
-  await row.getByRole("button", { name: "Retirer juger", exact: true }).click();
+  await openQueue(page);
+  await expect(queueWindow(page).getByRole("link", { name: /^juger/ })).toHaveAttribute("href", /open=s1/u);
+  await expect(queueWindow(page).getByTitle(/Terminé en \d\ss/u)).toBeVisible();
+  // Taken off the list, it can come back for a moment; then the list is told, and the word's card stays.
+  await queueWindow(page).getByRole("button", { name: "Retirer juger de la liste", exact: true }).click();
+  await queueWindow(page).getByRole("button", { name: "Annuler", exact: true }).click();
+  await queueWindow(page).getByRole("button", { name: "Retirer juger de la liste", exact: true }).click();
+  await closeQueue(page);
   await expect.poll(async () => (await db.practiceSession.findUniqueOrThrow({ where: { id: saved.id } })).status).toBe("dismissed");
 });
 
 test("a word waiting for a reply keeps its manual reply", async ({ page }) => {
   await seedWord("attendre", "waiting_input", { prompt: "Rédigez la fiche." });
   await page.goto("/schedule");
-  await open(page);
+  await openQueue(page);
   const reply = queueOf(page).getByRole("button", { name: "Répondre pour attendre", exact: true });
   await reply.click();
   await expect(reply).toHaveAttribute("aria-expanded", "true");
@@ -177,7 +169,7 @@ test("an old row stays read-only and says so", async ({ page }) => {
     },
   });
   await page.goto("/schedule");
-  await open(page);
+  await openQueue(page);
   const row = detailsOf(page, "Ancienne génération");
   await expect(row).toContainText("Panne d’avant.");
   await expect(row.getByRole("button", { name: "Réessayer Ancienne génération", exact: true })).toHaveCount(0);
@@ -189,43 +181,35 @@ test("an old row stays read-only and says so", async ({ page }) => {
 test("a staged job shows all its stages as it really runs, with its time moving", async ({ page }) => {
   await page.goto("/schedule");
   await page.request.post("/api/generation/jobs", { data: { recipe: "test.stream", input: { label: "Texte par étapes" } } });
-  await open(page);
+  await openQueue(page);
   await openDetails(page, "Texte par étapes");
   const row = detailsOf(page, "Texte par étapes");
-  await expect(row.locator("ol li")).toHaveText(["Plan", "Rédaction", "Conclusion", "Assemblage"]);
+  expect(await row.locator("ol li").evaluateAll((all) => all.map((step) => step.getAttribute("aria-label")))).toEqual(["Plan", "Rédaction", "Conclusion", "Assemblage"]);
   await expect(row.locator("ol li[data-state='running']")).toHaveCount(1);
   const time = row.locator("[data-job-time]");
   await expect(time).toHaveText(/jusqu’ici/u);
   const first = await time.textContent();
   await expect.poll(() => time.textContent()).not.toBe(first);
   await expect(queueOf(page).locator("[data-generation-progress]")).toContainText("sur 4");
-  await queueOf(page).getByRole("button", { name: "Tout arrêter", exact: true }).click();
+  await row.getByRole("button", { name: "Arrêter Texte par étapes", exact: true }).click();
 });
 
-test("details stay open as a job moves on by itself: from waiting, through its steps, to the end", async ({ page }) => {
-  // The job is held in the queue by the shared pause, so its details are open before it starts.
+test("details stay open as a job moves on by itself, and at its end it joins what is ready", async ({ page }) => {
   await page.goto("/schedule");
-  await page.request.patch("/api/ai/queue", { data: { action: "pause" } });
-  await page.request.post("/api/generation/jobs", { data: { recipe: "test.stream", input: { label: "Tenu en attente" } } });
-  await open(page);
-  await openDetails(page, "Tenu en attente");
-  const row = detailsOf(page, "Tenu en attente");
+  await page.request.post("/api/generation/jobs", { data: { recipe: "test.stream", input: { label: "Tenu ouvert" } } });
+  await openQueue(page);
+  await openDetails(page, "Tenu ouvert");
+  const row = detailsOf(page, "Tenu ouvert");
   await expect(row.locator("ol li")).toHaveCount(4);
-  await expect(row.locator("ol li[data-state='running']")).toHaveCount(0);
-  await page.request.patch("/api/ai/queue", { data: { action: "resume" } });
-  await expect(row.locator("ol li[data-state='running']")).toHaveCount(1);
-  await expect(row.locator("[data-job-time]")).toHaveText(/jusqu’ici/u);
-  // Finished, it moves to its collapsed group, and its details are still there when that opens.
-  await expect(queueOf(page).locator("summary").filter({ hasText: "Terminées" })).toBeVisible({ timeout: 30_000 });
-  await queueOf(page).locator("summary").filter({ hasText: "Terminées" }).click();
-  await expect(row.locator("[data-job-time]")).toHaveText(/Terminé en/u);
-  await expect(row.locator("ol li[data-state='done']")).toHaveCount(4);
+  await expect(row.locator("ol li[data-state='done']").nth(1)).toBeAttached({ timeout: 30_000 });
+  await expect(row.locator("[data-job-details]")).toBeVisible();
+  await expect(queueWindow(page).locator("[data-job][data-status='completed']")).toContainText("Tenu ouvert", { timeout: 30_000 });
 });
 
 test("the learner's own action still closes a row's details", async ({ page }) => {
   await seedJob("Fermée par l’action", { status: "paused" });
   await page.goto("/schedule");
-  await open(page);
+  await openQueue(page);
   await openDetails(page, "Fermée par l’action");
   const row = detailsOf(page, "Fermée par l’action");
   await row.getByRole("button", { name: "Arrêter Fermée par l’action", exact: true }).click();
@@ -237,53 +221,15 @@ test("the tutor's own turn is hidden from the bar and says nothing when it ends"
   const turn = await seedJob("Tuteur", { status: "paused", owner: "tutor-turn" });
   const other = await seedJob("Une autre tâche", { status: "paused", telemetry: { runStartedAt: minuteAgo() } });
   await page.goto("/schedule");
-  await open(page);
+  await openQueue(page);
   await expect(queueOf(page)).toContainText("Une autre tâche");
-  await expect(queueOf(page)).not.toContainText("Tuteur");
-  await queueOf(page).getByRole("button", { name: "Réduire la file", exact: true }).click();
+  await expect(queueWindow(page)).not.toContainText("Tuteur");
+  await closeQueue(page);
   await setStatus(turn, "failed", { error: { code: "x", message: "Panne." } });
   await page.waitForTimeout(2_500);
   await expect(notice(page)).toHaveCount(0);
   await setStatus(other, "completed");
   await expect(notice(page)).toContainText("Une autre tâche");
-});
-
-test("every job's title reads the same, whether or not it opens something", async ({ page }) => {
-  await seedJob("Sans résultat", { status: "paused" });
-  await seedJob("Avec résultat", { status: "completed", telemetry: { href: "/grammar" } });
-  await page.goto("/schedule");
-  await open(page);
-  await queueOf(page).locator("summary").filter({ hasText: "Terminées" }).click();
-  const read = (title: string, role: "link" | "text") =>
-    (role === "link" ? queueOf(page).getByRole("link", { name: title, exact: true }) : queueOf(page).getByText(title, { exact: true })).evaluate((node) => {
-      const style = getComputedStyle(node);
-      return [style.fontSize, style.fontWeight, style.color];
-    });
-  expect(await read("Avec résultat", "link")).toEqual(await read("Sans résultat", "text"));
-});
-
-test("the panel and the notice keep a small gap from the menu, through the shelf's one value", async ({ page }) => {
-  await page.setViewportSize({ width: 1440, height: 900 });
-  const id = await seedJob("Un écart", { status: "paused", telemetry: { runStartedAt: minuteAgo() } });
-  await page.goto("/schedule");
-  await expect(queueOf(page)).toBeVisible();
-  const menuRight = () => page.locator("#app-sidebar").evaluate((menu) => menu.getBoundingClientRect().right);
-  const gap = await page.evaluate(() => {
-    const probe = document.createElement("div");
-    probe.style.width = "var(--space-2)";
-    document.body.append(probe);
-    const width = probe.getBoundingClientRect().width;
-    probe.remove();
-    return width;
-  });
-  await open(page);
-  const panel = queueOf(page).locator("div[data-open='true']");
-  await expect(panel).toBeVisible();
-  expect((await panel.boundingBox())!.x - (await menuRight())).toBeGreaterThanOrEqual(gap);
-  await queueOf(page).getByRole("button", { name: "Réduire la file", exact: true }).click();
-  await setStatus(id, "completed");
-  await expect(notice(page)).toBeVisible();
-  expect((await notice(page).boundingBox())!.x - (await menuRight())).toBeGreaterThanOrEqual(gap);
 });
 
 // ---- The small notice -----------------------------------------------------------------------
@@ -341,15 +287,14 @@ test("the notice stays quiet for what's old, what's quick, an open list and an o
   await expect(notice(page), "what ended before the page opened").toHaveCount(0);
 
   await setStatus(quick, "completed", { finishedAt: new Date().toISOString() });
-  await expect(queueOf(page)).toContainText("Vue dans la liste");
   await page.waitForTimeout(2_500);
   await expect(notice(page), "a quick job").toHaveCount(0);
 
-  await open(page);
+  await openQueue(page);
   await setStatus(listed, "completed", { finishedAt: new Date().toISOString() });
   await page.waitForTimeout(2_500);
   await expect(notice(page), "the list is open").toHaveCount(0);
-  await queueOf(page).getByRole("button", { name: "Réduire la file", exact: true }).click();
+  await closeQueue(page);
 
   await page.evaluate(() => {
     const dialog = document.createElement("dialog");
@@ -398,70 +343,4 @@ test("seen on screen, the title stays as it is; with nothing running, a hidden t
   // Past the 15 s a hidden tab with something running waits between reads.
   await page.waitForTimeout(17_000);
   expect(asked).toBe(0);
-});
-
-// ---- Review shots ----------------------------------------------------------------------------
-
-test("shots for the review gate", async ({ page }) => {
-  test.skip(!SHOTS, "only when asked for");
-  test.setTimeout(240_000);
-  await page.request.patch("/api/ai/queue", { data: { action: "pause" } });
-  await seedJob("Le télétravail en France", {
-    status: "paused",
-    telemetry: { runStartedAt: minuteAgo(), steps: { seen: ["Rédaction", "Vérification"], plan: ["Rédaction", "Vérification", "Enregistrement"] } },
-  });
-  await seedJob("L’éditorial de lundi", {
-    status: "failed",
-    telemetry: {
-      runStartedAt: minuteAgo(),
-      finishedAt: new Date().toISOString(),
-      steps: { seen: ["Rédaction", "Vérification"], plan: ["Rédaction", "Vérification", "Enregistrement"] },
-      error: { code: "x", message: "La demande a pris trop de temps. Réessayez : ce qui est déjà prêt est conservé." },
-    },
-  });
-  await seedJob("Le subjonctif présent", { status: "queued" });
-  await seedWord("bouleverser", "completed", { startedAt: Date.now() - 42_000, saved: { id: "s2", french: "bouleverser" } });
-  const last = await seedJob("Vie de bureau", { status: "paused", telemetry: { runStartedAt: minuteAgo() } });
-  for (const [width, height] of [
-    [1440, 900],
-    [390, 844],
-  ]) {
-    await page.setViewportSize({ width, height });
-    await page.goto("/schedule");
-    await open(page);
-    await queueOf(page).locator("summary").filter({ hasText: "Terminées" }).click();
-    await openDetails(page, "Le télétravail en France");
-    await openDetails(page, "L’éditorial de lundi");
-    await page.waitForTimeout(600);
-    for (const theme of ["light", "dark"]) {
-      await page.evaluate((value) => document.documentElement.setAttribute("data-theme", value), theme);
-      await page.waitForTimeout(250);
-      await page.screenshot({ path: `${SHOTS}/details-${width}-${theme}.png` });
-    }
-    await page.evaluate(() => document.documentElement.setAttribute("data-theme", "light"));
-    await queueOf(page).getByRole("button", { name: "Réduire la file", exact: true }).click();
-    await page.waitForTimeout(500);
-    await setStatus(last, "completed", { finishedAt: new Date().toISOString(), href: "/grammar" });
-    await expect(notice(page)).toBeVisible();
-    for (const theme of ["light", "dark"]) {
-      await page.evaluate((value) => document.documentElement.setAttribute("data-theme", value), theme);
-      await page.waitForTimeout(250);
-      await page.screenshot({ path: `${SHOTS}/notice-ready-${width}-${theme}.png` });
-    }
-    await page.evaluate(() => document.documentElement.setAttribute("data-theme", "light"));
-    await setStatus(last, "paused");
-    await notice(page).getByRole("button", { name: "Fermer la notification" }).click();
-    await page.waitForTimeout(2_500);
-    await setStatus(last, "failed", { error: { code: "x", message: "Le service est très sollicité en ce moment. Réessayez dans un instant ; le travail déjà terminé est conservé." } });
-    await expect(notice(page)).toBeVisible();
-    for (const theme of ["light", "dark"]) {
-      await page.evaluate((value) => document.documentElement.setAttribute("data-theme", value), theme);
-      await page.waitForTimeout(250);
-      await page.screenshot({ path: `${SHOTS}/notice-failed-${width}-${theme}.png` });
-    }
-    await page.evaluate(() => document.documentElement.setAttribute("data-theme", "light"));
-    await notice(page).getByRole("button", { name: "Fermer la notification" }).click();
-    await setStatus(last, "paused", { error: undefined });
-    await page.waitForTimeout(2_500);
-  }
 });

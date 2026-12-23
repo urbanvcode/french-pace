@@ -26,7 +26,8 @@ test("paragraph ideas and grammar formulas insert only on explicit selection", a
   await editor.fill("si nous avions le temps, nous pour");
   const conditional = list.getByRole("option", { name: "pourrions", exact: true });
   await expect(conditional).toBeVisible();
-  await expect(list).toContainText("Constructions");
+  await conditional.hover();
+  await expect(page.locator("[popover] em").filter({ hasText: "Grammaire" })).toBeVisible();
   await conditional.click();
   await expect(editor).toHaveValue("si nous avions le temps, nous pourrions");
   await page.screenshot({ path: "test-results/paragraph-grammar-suggestions.png", fullPage: true });
@@ -251,10 +252,17 @@ test("construction continuations are optional and their explanations can be hidd
     ),
   ).toBeVisible();
   await expect(editor).toHaveValue("Il faut que nous pren");
-  await page
-    .getByRole("button", { name: "Masquer les explications", exact: true })
-    .click();
+  // The note is one of the four choices beside the keys.
+  const why = async () => {
+    await page.getByRole("button", { name: "Types de suggestions", exact: true }).filter({ visible: true }).click();
+    await page.getByRole("switch", { name: "Expliquer chaque suggestion", exact: true }).click();
+    await page.keyboard.press("Escape");
+    await editor.focus();
+    await editor.press("End");
+  };
+  await why();
   await expect(option).toBeVisible();
+  await option.hover();
   await expect(
     page.getByText(
       "Subjonctif présent après ce déclencheur, accord avec le sujet.",
@@ -271,9 +279,7 @@ test("construction continuations are optional and their explanations can be hidd
       { exact: true },
     ),
   ).toHaveCount(0);
-  await page
-    .getByRole("button", { name: "Afficher les explications", exact: true })
-    .click();
+  await why();
   await option.hover();
   await expect(
     page.getByText(
@@ -289,7 +295,7 @@ test("construction continuations are optional and their explanations can be hidd
   await expect(editor).toHaveValue("Ce texte est terminé.");
 });
 
-test("compact categories replace repeated source labels and stacked explanations", async ({
+test("the card stays small, and one line under it says what the chosen one is", async ({
   page,
 }) => {
   await page.goto("/text-analysis?mode=writing");
@@ -301,8 +307,8 @@ test("compact categories replace repeated source labels and stacked explanations
     name: "Suggestions de mots et expressions",
   });
   await expect(list).toBeVisible();
-  await expect(list.getByText("Mots", { exact: true })).toBeVisible();
-  await expect(list.getByText("Expressions", { exact: true })).toBeVisible();
+  await list.getByRole("option").last().hover();
+  await expect(page.locator("[popover]").filter({ has: list }).locator("em")).toBeVisible();
   await expect(list).not.toContainText("Votre vocabulaire");
   await expect(list).not.toContainText("«");
   await expect(list).not.toContainText("»");

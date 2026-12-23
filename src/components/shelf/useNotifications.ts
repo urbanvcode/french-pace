@@ -15,6 +15,8 @@ import {
   markRead,
   NOTICE_HANDLED,
   noticeHandledId,
+  UPDATE_WAITS,
+  updateWaits,
   readNoticeStore,
   saveNoticeStore,
   unreadOf,
@@ -55,6 +57,7 @@ export function useNotifications() {
         if (seenServer.current && notices.some((notice) => !seenServer.current!.has(notice.id))) playSound("notification");
         seenServer.current = new Set(notices.map((notice) => notice.id));
         setServer(notices);
+        window.dispatchEvent(new CustomEvent(UPDATE_WAITS, { detail: updateWaits(notices) }));
       }
     } catch {
       /* it says what it knew, until the next read */

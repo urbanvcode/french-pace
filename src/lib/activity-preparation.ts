@@ -10,6 +10,8 @@ export type ActivityPreparation = {
   maxRounds?: number;
   audio?: ListeningAudioProgress;
   error?: string;
+  /** Its line in the queue, while it can be paused or stopped. */
+  job?: { id: string; status: string };
 };
 export const activityPreparationLabels: Record<ActivityPreparation["stage"], string> = {
   queued: "Demande en attente",
@@ -20,4 +22,15 @@ export const activityPreparationLabels: Record<ActivityPreparation["stage"], str
   audio: "Exercice prêt · préparation des voix",
   ready: "Votre activité est prête",
   failed: "La préparation a été interrompue",
+};
+/** The same, short enough to stand very large in a popup. */
+export const preparationTitles: Record<ActivityPreparation["stage"], string> = {
+  queued: "Elle attend son tour",
+  content: "On écrit votre activité",
+  checking: "On vérifie les réponses",
+  repairing: "On corrige un détail",
+  saving: "On l’enregistre",
+  audio: "On prépare les voix",
+  ready: "Votre activité est prête",
+  failed: "Elle s’est arrêtée",
 };

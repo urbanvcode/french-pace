@@ -4,29 +4,25 @@
 import { ListIcon, iconSize } from "@/components/ui/icons";
 
 import { useEffect, useState } from "react";
+import MarkLookSetting from "./MarkLookSetting";
 import SettingsPanel, { SettingRow } from "@/components/ui/SettingsPanel";
 import Tabs from "@/components/ui/Tabs";
 import {
-  readMenuCompact,
   readShelfSide,
-  saveMenuCompact,
   saveShelfSide,
   subscribeMenuLayout,
   type ShelfSide,
 } from "@/lib/menu-layout";
+import { MenuChoice, RowChoice } from "@/components/shelf/YouWindow";
 import { readIconLook, saveIconLook, type IconLook } from "@/lib/icon-look";
 
-type MenuForm = "full" | "compact";
-
-/** The full or the compact menu, and the side of the window's foot the row of marks sits on. */
+/** Which menu, how the row looks, and the side of the window's foot the row of marks sits on. */
 export default function MenuLayoutSetting({ en }: { en: boolean }) {
-  const [menu, setMenu] = useState<MenuForm>("full");
   const [side, setSide] = useState<ShelfSide>("left");
   const [iconLook, setIconLook] = useState<IconLook>("white");
   useEffect(() => setIconLook(readIconLook()), []);
   useEffect(() => {
     const read = () => {
-      setMenu(readMenuCompact() ? "compact" : "full");
       setSide(readShelfSide());
     };
     read();
@@ -41,33 +37,21 @@ export default function MenuLayoutSetting({ en }: { en: boolean }) {
       title={en ? "Menu and buttons" : "Menu et boutons"}
       meta={
         en
-          ? "On a computer. A phone keeps its drawer and its strip at the top."
-          : "Sur un ordinateur. Un téléphone garde son volet et sa bande en haut."
+          ? "On a computer. A phone always has the grid, and the row in the middle."
+          : "Sur un ordinateur. Un téléphone a toujours la grille, et la rangée au milieu."
       }
       data-menu-layout-setting
     >
       <SettingRow
         label={menuLabel}
-        meta={en ? "Compact: one circle in the corner." : "Compact : un seul cercle dans le coin."}
-        info={
-          en
-            ? "The page then takes the whole window. A small window always uses it."
-            : "La page occupe alors toute la fenêtre. Une petite fenêtre l’utilise toujours."
-        }
-        control={
-          <Tabs
-            label={menuLabel}
-            value={menu}
-            onChange={(next: MenuForm) => {
-              setMenu(next);
-              saveMenuCompact(next === "compact");
-            }}
-            items={[
-              { id: "full", label: en ? "Full" : "Complet" },
-              { id: "compact", label: "Compact" },
-            ]}
-          />
-        }
+        meta={en ? "Always there, a grid from one circle, or a slim rail." : "Toujours là, une grille depuis un cercle, ou un rail mince."}
+        info={en ? "A small window folds the full menu to its circle." : "Une petite fenêtre replie le menu complet en cercle."}
+        control={<MenuChoice label={menuLabel} names={en ? ["Full", "Grid", "Rail"] : undefined} />}
+      />
+      <SettingRow
+        label={en ? "The bottom row" : "La rangée du bas"}
+        meta={en ? "A capsule of marks, one button that unfolds, or a bar in words." : "Une capsule de marques, un seul bouton qui se déplie, ou une barre en mots."}
+        control={<RowChoice label={en ? "The bottom row" : "La rangée du bas"} names={en ? ["Capsule", "One button", "Bar"] : undefined} />}
       />
       <SettingRow
         label={sideLabel}
@@ -115,6 +99,7 @@ export default function MenuLayoutSetting({ en }: { en: boolean }) {
         }
         data-icon-look-setting
       />
+      <MarkLookSetting en={en} />
     </SettingsPanel>
   );
 }

@@ -2,7 +2,6 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import Chip from "@/components/ui/Chip";
 import { useConfirmDialog } from "@/components/ui/ConfirmDialog";
 import ControlButton from "@/components/ui/ControlButton";
 import { ArchiveIcon, DeleteIcon, EditIcon, NoteIcon, SearchIcon, TutorNavIcon, UnarchiveIcon, iconSize } from "@/components/ui/icons";
@@ -110,7 +109,9 @@ export default function HistoryPanel({
           onChange={(event) => setQuery(event.target.value)}
         />
       </label>
+      <div className={s.historyFilters}>
       <Tabs
+        size="row"
         label="Historique"
         value={tab}
         onChange={setTab}
@@ -119,19 +120,13 @@ export default function HistoryPanel({
           { id: "notes", label: "Notes", icon: <NoteIcon size={iconSize.sm} /> },
         ]}
       />
-      <div className={s.historyList}>
         {tab === "talks" && (
-          <div>
-            <Chip
-              selected={archived}
-              icon={<ArchiveIcon size={iconSize.sm} />}
-              onClick={() => setArchived((now) => !now)}
-              data-archived-filter
-            >
-              Archivées
-            </Chip>
-          </div>
+          <ControlButton variant="icon" size="row" tooltip={archived ? "Revenir aux conversations" : "Voir les archives"} aria-label="Archivées" aria-pressed={archived} onClick={() => setArchived((now) => !now)} data-archived-filter>
+            <ArchiveIcon size={iconSize.md} />
+          </ControlButton>
         )}
+      </div>
+      <div className={s.historyList}>
         {failed ? (
           <p className={s.quiet} role="alert">
             L’historique n’a pas pu se charger.
@@ -211,7 +206,7 @@ export default function HistoryPanel({
                       <QuotedText text={row.title} />
                     </span>
                     <span className={s.historyMeta}>
-                      {row.messageCount} {row.messageCount === 1 ? "message" : "messages"}
+                      {noteDate(row.updatedAt)} · {row.messageCount} {row.messageCount === 1 ? "message" : "messages"}
                     </span>
                   </SurfaceButton>
                   <span className={s.historyTools}>

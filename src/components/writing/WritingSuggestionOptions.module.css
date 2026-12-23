@@ -1,22 +1,19 @@
 /* SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0 */
-/*
- * The suggestions' settings for one editor (12.5): everything about autocomplete in one popup, on
- * the shared frost. Suggestions on or off here, what is proposed, explanations, reset, and a way to
- * every setting. Each row is its own switch. Tokens only, so light and dark come from one rule set.
- */
+/* What is offered while you write, for one editor: four small examples, each its own switch. */
 .options {
   position: fixed;
   inset: auto;
   display: grid;
   gap: var(--space-4);
   box-sizing: border-box;
-  width: min(380px, calc(100vw - 24px));
+  width: min(24rem, calc(100vw - 24px));
   max-height: calc(100dvh - 24px);
   margin: 0;
   overflow: auto;
   padding: var(--space-5);
-  border: 1px solid var(--line);
+  border: 0;
   border-radius: var(--r-xl);
+  background: var(--surface-raised);
   color: var(--ink);
   box-shadow: var(--shadow-3);
   outline: none;
@@ -42,178 +39,61 @@
     transform: translateY(var(--options-entry, 8px)) scale(0.97);
   }
 }
-.options p,
-.options h2 {
-  margin: 0;
-}
-.heading {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--space-3);
-}
-.emblem {
-  display: grid;
-  flex-shrink: 0;
-  place-items: center;
-  width: 40px;
-  height: 40px;
-  border-radius: var(--r-circle);
-  background: color-mix(in srgb, var(--skill-writing) 14%, var(--surface-card));
-  color: var(--skill-writing);
-}
-.titles {
-  display: grid;
-  flex: 1 1 auto;
-  gap: 2px;
-  min-width: 0;
-}
-.group {
-  display: grid;
-  gap: var(--space-2);
-  transition: opacity var(--motion-base);
-}
-.group[data-off] {
-  opacity: 0.6;
-}
-.list {
-  display: grid;
-  gap: var(--space-1);
-}
-.options .row {
-  display: grid;
-  grid-template-columns: 34px minmax(0, 1fr) 34px;
-  align-items: center;
-  gap: var(--space-3);
-  width: 100%;
-  min-width: 0;
-  height: auto;
-  min-height: 56px;
-  padding: var(--space-2) var(--space-3);
-  border: 1px solid transparent;
-  border-radius: var(--r-lg);
-  background: color-mix(in srgb, var(--surface-card) 55%, transparent);
-  color: var(--ink);
-  text-align: left;
-  white-space: normal;
-  box-shadow: none;
-  transition:
-    background var(--motion-fast),
-    border-color var(--motion-fast);
-}
-.options .row:hover:not(:disabled) {
-  border-color: var(--line);
-  background: var(--surface-card);
-}
-.options .row:focus-visible {
-  outline: 2px solid var(--ink-muted);
-  outline-offset: -2px;
-}
-.mark {
-  display: grid;
-  place-items: center;
-  width: 34px;
-  height: 34px;
-  border-radius: var(--r-circle);
-  background: var(--surface-soft);
-  color: var(--ink-muted);
-  transition:
-    opacity var(--motion-fast),
-    transform var(--motion-base);
-}
-.word {
-  background: color-mix(in srgb, var(--skill-vocabulary) 12%, var(--surface-card));
-  color: var(--skill-vocabulary);
-}
-.expression {
-  background: color-mix(in srgb, var(--skill-writing) 12%, var(--surface-card));
-  color: var(--skill-writing);
-}
-.construction {
-  background: color-mix(in srgb, var(--skill-grammar) 12%, var(--surface-card));
-  color: var(--skill-grammar);
-}
-.row[aria-checked="false"] .mark {
-  opacity: 0.55;
-  transform: scale(0.94);
-}
-.copy {
-  display: grid;
-  gap: 2px;
-  min-width: 0;
-}
-.name {
-  font-weight: 600;
-}
-/* The switch in the row: off is a quiet track, on takes the competence's colour. */
-.switch {
-  display: flex;
-  align-items: center;
-  box-sizing: border-box;
-  width: 34px;
-  height: 20px;
-  padding: 3px;
-  border-radius: var(--r-pill);
-  background: var(--line-strong);
-  transition: background var(--motion-fast);
-}
-.switch > span {
-  display: block;
-  width: 14px;
-  height: 14px;
-  border-radius: var(--r-circle);
-  background: var(--surface-card);
-  box-shadow: var(--shadow-1);
-  transform: translateX(0);
-  transition: transform var(--motion-base) var(--motion-ease-out);
-}
-.row[aria-checked="true"] .switch {
-  background: var(--skill-writing);
-}
-.row[aria-checked="true"] .switch > span {
-  transform: translateX(14px);
-}
-.notice {
-  padding: var(--space-2) var(--space-3);
-  border-radius: var(--r-md);
-  background: var(--surface-soft);
-}
+.heading,
 .footer {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-2);
-  padding-top: var(--space-3);
-  border-top: 1px solid var(--line);
 }
-.footerActions {
-  display: inline-flex;
-  flex-wrap: wrap;
-  gap: var(--space-1);
+.options h2 {
+  margin: 0;
+  font-size: var(--type-2xl);
+  font-weight: 750;
+  letter-spacing: -0.035em;
 }
-/* A legacy dark rule paints every button inside a page. */
-:global(html[data-theme="dark"]) .options .row {
-  background-color: color-mix(in srgb, var(--surface-card) 55%, transparent) !important;
-  color: var(--ink) !important;
+.notice {
+  margin: 0;
+  color: var(--ink-muted);
+  font-size: var(--type-md);
 }
-:global(html[data-theme="dark"]) .options .row:hover:not(:disabled) {
-  background-color: var(--surface-card) !important;
+.tiles {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
-@media (max-width: 400px) {
-  .options {
-    padding: var(--space-4);
-  }
-  .options .row {
-    gap: var(--space-2);
-  }
+.tiles li button {
+  display: grid;
+  gap: 2px;
+  width: 100%;
+  padding: var(--space-3);
+  border-radius: var(--r-lg);
+  background: var(--surface-soft);
+  color: var(--ink-muted);
+  text-align: left;
+  transition: background var(--motion-slow);
 }
-@media (prefers-reduced-motion: reduce) {
-  .options,
-  .options * {
-    transition: none !important;
-  }
+.tiles li span {
+  display: flex;
+  align-items: center;
+  min-height: 1.6rem;
+  font-size: var(--type-lg);
+  white-space: pre;
 }
-:global(html[data-reduced-motion="true"]) .options,
-:global(html[data-reduced-motion="true"]) .options * {
-  transition: none !important;
+.tiles li b {
+  font-weight: 700;
+}
+.tiles li small {
+  font-size: var(--type-sm);
+}
+.tiles [aria-checked="true"] {
+  background: color-mix(in srgb, var(--tone) 13%, var(--surface-card));
+  color: var(--ink);
+}
+.tiles [aria-checked="true"] :is(b, svg) {
+  color: var(--tone);
 }

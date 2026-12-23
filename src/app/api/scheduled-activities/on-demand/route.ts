@@ -52,6 +52,7 @@ export async function DELETE(request: Request) {
           "Attendez la fin de la génération ou de la correction avant de supprimer l’activité.",
         );
       await tx.scheduledActivityAttempt.deleteMany({ where: input });
+      await tx.writingPrompt.deleteMany({ where: { id: { in: attempts.map((attempt) => `atelier-${attempt.id}`) } } });
       for (const attempt of attempts) {
         if (attempt.writingPromptId)
           await tx.writingPrompt.delete({

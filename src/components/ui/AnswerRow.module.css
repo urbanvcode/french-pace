@@ -71,6 +71,13 @@
   .note {
     margin-left: 40px;
   }
+  /* The wide card keeps the letter beside its answer. */
+  .lettered.lettered {
+    flex-wrap: nowrap;
+  }
+  .lettered.lettered .text {
+    flex-basis: 0;
+  }
 }
 .row[data-state="picked"] {
   border-color: var(--action);
@@ -207,4 +214,48 @@
 }
 :global(html[data-theme="dark"]) .plain.plain.plain.plain.plain.plain:hover:not(:disabled, [aria-disabled="true"]) {
   background-color: color-mix(in srgb, var(--ink) 8%, transparent) !important;
+}
+
+/* The wide card look (23 Dec 2026): white tiles on the card's colour, a letter in a soft circle. */
+.lettered.lettered.lettered {
+  min-height: 3.4rem;
+  padding-block: var(--space-3);
+  padding-left: var(--space-3);
+  border: 0;
+  border-radius: var(--r-lg);
+  background: var(--surface-card);
+  box-shadow: none;
+  color: var(--ink);
+  font-size: var(--type-lg);
+  line-height: 1.4;
+}
+.lettered.lettered.lettered:hover:not(:disabled, [aria-disabled="true"]) {
+  transform: none;
+}
+.lettered.lettered .key {
+  width: 2rem;
+  height: 2rem;
+  border: 0;
+  border-radius: var(--r-circle);
+  background: color-mix(in srgb, var(--screen-tint) 14%, var(--surface-card));
+  color: color-mix(in srgb, var(--screen-tint) 80%, var(--ink));
+  font-size: var(--type-base);
+  font-weight: 700;
+}
+.lettered.lettered:hover:not([aria-disabled="true"]) .key {
+  background: color-mix(in srgb, var(--screen-tint) 28%, var(--surface-card));
+}
+.lettered.lettered.lettered[data-state="picked"] {
+  background: color-mix(in srgb, var(--screen-tint) 30%, var(--surface-card));
+  font-weight: 600;
+}
+.lettered.lettered[data-state="picked"] .key {
+  background: var(--surface-card);
+}
+:global(html[data-theme="dark"]) .lettered.lettered.lettered.lettered.lettered.lettered {
+  border-color: transparent !important;
+  background-color: var(--surface-card) !important;
+}
+:global(html[data-theme="dark"]) .lettered.lettered.lettered.lettered.lettered.lettered[data-state="picked"] {
+  background-color: color-mix(in srgb, var(--screen-tint) 34%, var(--surface-card)) !important;
 }

@@ -133,7 +133,7 @@ test("every setting survives a reload", async ({ page }) => {
   await page.getByRole("tab", { name: "Classique" }).click();
   await flip(page, "Verre qui courbe le fond");
   await page.locator("[data-menu-layout-setting]").getByRole("tab", { name: "Droite" }).click();
-  await page.locator("[data-mark-look-setting]").getByRole("tab", { name: "Anneau et barres" }).click();
+  await page.locator("[data-mark-look-setting]").getByRole("tab", { name: "En traits simples" }).click();
   await page.reload();
   await settle(page);
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
@@ -144,7 +144,7 @@ test("every setting survives a reload", async ({ page }) => {
   await expect(page.getByRole("tab", { name: "Classique" })).toHaveAttribute("aria-selected", "true");
   await expect(page.getByRole("switch", { name: "Verre qui courbe le fond" })).not.toBeChecked();
   await expect(page.locator("[data-menu-layout-setting]").getByRole("tab", { name: "Droite" })).toHaveAttribute("aria-selected", "true");
-  await expect(page.locator("[data-mark-look-setting]").getByRole("tab", { name: "Anneau et barres" })).toHaveAttribute("aria-selected", "true");
+  await expect(page.locator("[data-mark-look-setting]").getByRole("tab", { name: "En traits simples" })).toHaveAttribute("aria-selected", "true");
 
   await page.locator("[data-tab=learning]").click();
   await page.getByRole("tab", { name: "C1" }).click();
@@ -174,11 +174,12 @@ test("every setting survives a reload", async ({ page }) => {
     expect(keys).toContain(key);
 });
 
-test("theme and Réglages stay reachable from Profil", async ({ page }) => {
+test("theme and Réglages stay reachable from « Vous »", async ({ page }) => {
   await open(page, "light", "appearance");
-  await page.getByRole("button", { name: /Profil/ }).first().click();
+  await page.locator('[data-shelf-button="user"]').click();
+  await page.getByRole("tab", { name: "L’application" }).click();
   await expect(page.locator("[data-theme-switch]")).toBeVisible();
-  await expect(page.getByRole("link", { name: /réglages/i }).first()).toHaveAttribute("href", "/settings");
+  await expect(page.getByRole("link", { name: "Tous les réglages" })).toHaveAttribute("href", "/settings");
 });
 
 for (const theme of ["light", "dark"]) {

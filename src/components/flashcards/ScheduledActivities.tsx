@@ -22,7 +22,11 @@ import ActivityGrammarReference from "./ActivityGrammarReference";
 import ActivityVocabularySeries from "./ActivityVocabularySeries";
 import ActivityPreparationProgress from "./ActivityPreparationProgress";
 import ActivityProcessingProgress from "./ActivityProcessingProgress";
-import type { ActivityPreparation } from "@/lib/activity-preparation";
+import { preparationTitles, type ActivityPreparation } from "@/lib/activity-preparation";
+import Trouble from "@/components/ui/Trouble";
+import { shareOf } from "@/components/ui/TuckedPills";
+import { tuck, untuckWork } from "@/lib/tucked";
+import { PROBLEM_TONES, problemOf } from "@/lib/problem";
 import AtelierPlayer from "@/components/atelier/AtelierPlayer";
 import SpeakingActivityPlayer from "./SpeakingActivityPlayer";
 import ActivityListeningPlayer from "./ActivityListeningPlayer";
@@ -31,7 +35,8 @@ import ListeningDesk from "./ListeningDesk";
 import DailyWords from "@/components/vocabulary/DailyWords";
 import { vocabularyDraftFor } from "@/lib/schedule/vocabulary-draft";
 import { normalizeWord } from "@/lib/vocabulary";
-import ReadingPassageTranslation from "./ReadingPassageTranslation";
+import ReadingDesk, { ReadingProof } from "./ReadingDesk";
+import type { ReviewItem } from "@/components/quiz-system/results";
 import { readingPassageTitle } from "@/lib/schedule/reading-passage-title";
 import { PlannerDialog } from "@/components/schedule/PlannerPrimitives";
 import TooltipButton from "@/components/ui/TooltipButton";
@@ -149,6 +154,9 @@ export default function ScheduledActivities({
   const [support, setSupport] = useState<{ id: string; title: string; href: string; open: boolean } | null>(null);
   const [help, setHelp] = useState(false);
   const [saveStatus, setSaveStatus] = useState(""),
+    // The corrected questions, and the one whose correction is open: a reading lights its proof.
+    [reviewed, setReviewed] = useState<ReviewItem[]>([]),
+    [openQuestion, setOpenQuestion] = useState<string | null>(null),
     [quizView, setQuizView] = useState<QuizViewChange>({ phase: "loading", index: 0 }),
     // A new number starts the quiz again from the attempt; a correction made in the quiz keeps it.
     [quizStart, setQuizStart] = useState(0),
@@ -188,6 +196,7 @@ export default function ScheduledActivities({
     setHelp(!!value?.helpUsed);
     setSaveStatus("");
     setQuizStart((count) => count + 1);
+    setOpenQuestion(null);
   }, []);
   const refreshHistory = useCallback(async () => {
     const fresh = await get<Detail>(
@@ -267,13 +276,16 @@ export default function ScheduledActivities({
       clearInterval(timer);
     };
   }, [attempt?.id, attempt?.status, install, refreshHistory]);
+  // The preparation in progress: started here, or found under way on opening the page.
+  const reopened = !!attempt && !busy && ["generating", "pending"].includes(attempt.status);
+  const followed = reopened ? attempt.requestId : busy && loadingTitle === "Préparation de votre activité" ? (preparationRequest ?? "") : "";
   useEffect(() => {
-    if (!busy || loadingTitle !== "Préparation de votre activité" || !preparationRequest) return;
+    if (!followed) return;
     const controller = new AbortController();
     let timer: ReturnType<typeof setTimeout>;
     const poll = async () => {
       try {
-        const result = await fetch(`${endpoint}?progress=${encodeURIComponent(preparationRequest)}`, { cache: "no-store", signal: controller.signal });
+        const result = await fetch(`${endpoint}?progress=${encodeURIComponent(followed)}`, { cache: "no-store", signal: controller.signal });
         if (result.ok) {
           const value = await result.json();
           if (!controller.signal.aborted && value.preparation) setJobPreparation(value.preparation);
@@ -283,7 +295,20 @@ export default function ScheduledActivities({
     };
     void poll();
     return () => { controller.abort(); clearTimeout(timer); };
-  }, [busy, loadingTitle, preparationRequest]);
+  }, [followed]);
+  // Opened again while it is still being made, or left meanwhile: the row at the foot keeps following it.
+  const workHref = `/flashcards?${new URLSearchParams({ tab: "activities", schedule: scheduleId ?? "", activity: activityId ?? "" })}`;
+  const workTone = skillAppearance[(currentActivity?.skill ?? "reading") as SkillId]?.colour;
+  const leaving = useRef<(() => void) | null>(null);
+  useEffect(() => {
+    leaving.current = followed ? () => tuck({ id: `work-${followed}`, title: preparationTitles[jobPreparation.stage], state: "working", startedAt: jobPreparation.startedAt, share: shareOf(jobPreparation.stage), tone: workTone, skill: currentActivity?.skill as SkillId | undefined, preparation: jobPreparation, job: { requestId: followed, href: workHref }, open: undefined }) : null;
+    if (reopened) leaving.current?.();
+  }, [followed, reopened, jobPreparation, workTone, workHref, currentActivity?.skill]);
+  useEffect(() => () => leaving.current?.(), []);
+  const settled = attempt && !busy && !["generating", "pending"].includes(attempt.status) ? attempt.requestId : "";
+  useEffect(() => {
+    if (settled) untuckWork(settled);
+  }, [settled]);
   async function generateAttempt(fresh = false) {
     if (inFlight.current || !ready || !detail?.task) return;
     inFlight.current = true;
@@ -593,6 +618,7 @@ export default function ScheduledActivities({
   const exercise = attempt?.exercise;
   const feedback = attempt?.feedback ?? null;
   const showQuizResults = resultsOpen;
+  const making = loadingTitle === "Préparation de votre activité";
   // A practice set that quotes the day's dialogue shows it as its own document card.
   const embedded =
     exercise?.format === "interactive"
@@ -602,7 +628,7 @@ export default function ScheduledActivities({
   const quizNode = (
     quizFormat && attempt && exercise && "questions" in exercise && (attempt.status === "evaluating" ? (
         <div className={s.card} role="status">
-          <ActivityProcessingProgress correction />
+          <ActivityProcessingProgress skill={currentActivity?.skill as SkillId | undefined} correction />
         </div>
       ) : (
         <ActivityQuiz
@@ -615,7 +641,14 @@ export default function ScheduledActivities({
           onCorrect={correctAttempt}
           onNotice={setSaveStatus}
           onView={setQuizView}
-          proofFor={exercise.format === "listening" ? (evidence) => <ListeningProof evidence={evidence} /> : undefined}
+          proofFor={
+            exercise.format === "listening" ? (evidence) => <ListeningProof evidence={evidence} />
+              : exercise.format === "reading" ? (evidence) => <ReadingProof evidence={evidence} passages={exercise.passages} />
+                : undefined
+          }
+          open={openQuestion}
+          onOpen={setOpenQuestion}
+          onReviewed={setReviewed}
         />
       ))
   );
@@ -702,6 +735,9 @@ export default function ScheduledActivities({
           history={
             <ActivityHistory
               history={detail?.history || []}
+              current={attempt?.id}
+              skill={a.skill in skillAppearance ? (a.skill as SkillId) : undefined}
+              onLook={() => void Promise.resolve(persist()).then(refreshHistory).catch(() => {})}
               canCreate={!!detail?.task}
               busy={busy}
               ready={ready}
@@ -750,7 +786,7 @@ export default function ScheduledActivities({
       )}
       {attempt && ["generating", "pending"].includes(attempt.status) && !busy && (
         <Surface material="panel" padding="none" className={s.notice} role="status" data-preparing>
-          <ActivityProcessingProgress />
+          <ActivityPreparationProgress preparation={jobPreparation} skill={currentActivity?.skill as SkillId | undefined} />
         </Surface>
       )}
       {attempt?.unreadable && (
@@ -773,44 +809,40 @@ export default function ScheduledActivities({
       {(busy || !!(loadingTitle && error)) && (
       <Dialog
         open
-        title={busy ? loadingTitle || "Enregistrement en cours" : "La demande n’a pas abouti"}
+        title={loadingTitle || "Enregistrement en cours"}
+        label={loadingTitle || "Enregistrement en cours"}
+        size="large"
+        tone={busy ? skillAppearance[(currentActivity?.skill ?? "reading") as SkillId].colour : PROBLEM_TONES[problemOf(error).mood]}
         dismissible={!busy}
         closeButton={!busy}
-        onClose={() => {
-          if (!busy) setLoadingTitle("");
+        minimize={{
+          title: busy ? (making ? preparationTitles[jobPreparation.stage] : loadingTitle || "Enregistrement en cours") : problemOf(error).title,
+          state: busy ? "working" : "failed",
+          share: making ? shareOf(jobPreparation.stage) : undefined,
+          startedAt: making ? jobPreparation.startedAt : undefined,
+          skill: currentActivity?.skill as SkillId | undefined,
+          // Its page left, the preparation goes on: the row at the foot follows it, and leads back.
+          job: busy && making && preparationRequest ? { requestId: preparationRequest, href: workHref } : undefined,
         }}
-        actions={
-          busy ? undefined : (
-            <ControlButton variant="primary" size="row" icon={<BackIcon size={iconSize.md} />} onClick={() => setLoadingTitle("")}>
-              Revenir à l’activité
-            </ControlButton>
-          )
-        }
+        onClose={() => {
+          if (!busy) (setLoadingTitle(""), setError(""));
+        }}
       >
-        <div className={s.loadingPopup}>
-          {busy && loadingTitle === "Préparation de votre activité" ? (
-            <ActivityPreparationProgress preparation={jobPreparation} listening={currentActivity?.skill === "listening"} />
-          ) : busy ? (
-            <ActivityProcessingProgress key={loadingTitle} correction={loadingTitle === "Correction de vos réponses"} />
-          ) : isQualityRejection(error) ? (
-            // Learners see what happened and what to do; reviewer notes stay folded away.
-            <div className={s.preparationFailed} role="alert">
-              <span className={t.label}>Cette activité n’est pas encore prête</span>
-              <p className={t.body}>
-                Le contrôle qualité a écarté les versions proposées parce qu’elles ne respectaient pas nos critères (une
-                seule bonne réponse, consignes cohérentes). Rien n’est perdu : revenez à l’activité et relancez la
-                préparation pour obtenir une nouvelle version.
-              </p>
-              <details>
-                <summary className={t.meta}>Détails techniques</summary>
-                <p className={t.meta}>{error}</p>
-              </details>
-              <ReportFailureButton where="Activities: quality check" error={error} />
-            </div>
+        {busy ? (
+          making ? (
+            <ActivityPreparationProgress preparation={jobPreparation} skill={currentActivity?.skill as SkillId | undefined} />
           ) : (
-            <ErrorMessage message={error} report="Activities: preparation or marking" />
-          )}
-        </div>
+            <ActivityProcessingProgress key={loadingTitle} skill={currentActivity?.skill as SkillId | undefined} correction={loadingTitle === "Correction de vos réponses"} />
+          )
+        ) : (
+          <Trouble
+            message={error}
+            during={making ? "making" : loadingTitle === "Correction de vos réponses" ? "correcting" : "saving"}
+            where={isQualityRejection(error) ? "Activities: quality check" : "Activities: preparation or marking"}
+            onRetry={making ? () => void generateAttempt() : undefined}
+            onClose={() => (setLoadingTitle(""), setError(""))}
+          />
+        )}
       </Dialog>
       )}
       {createSeries && a.skill === "vocabulary" && (
@@ -892,58 +924,10 @@ export default function ScheduledActivities({
         </div>
       )}
       {exercise?.format === "reading" && (
-        // The text open on the left like a page, the question card beside it (11 Dec 2026). The quiz
-        // keeps its place when the results open: moving it remounted it, which closed the results,
-        // which moved it back, a loop that flickered (the user, 11 Dec 2026).
-        <div className={s.readingDesk} data-results={showQuizResults || undefined}>
-        {!showQuizResults && <div className={`${s.card} ${s.readingPaper}`}>
-          <span className={t.label}>{exercise.passages.length === 1 ? "Votre texte" : "Vos textes"} · lisez avant de répondre</span>
-          <div className={s.readingPassages} style={exercise.passages.length === 1 ? { gridTemplateColumns: "minmax(0, 1fr)" } : undefined}>
-            {exercise.passages.map((passage, index) => (
-              <article className={s.readingPassage} key={index}>
-                <div className={s.passageHeader}>
-                  <span className={t.label}>
-                    {[
-                      exercise.passages.length === 1 ? "Texte" : `Texte ${index === 0 ? "A" : "B"}`,
-                      passage.genre ?? (instructionsWithDocument(passage.text).turns.length >= 2 ? "Dialogue" : null),
-                    ].filter(Boolean).join(" · ")}
-                  </span>
-                  <div className={s.passageActions}>
-                  <PracticeAudioButton text={passage.text} label="Écouter le texte" accessibleLabel={exercise.passages.length === 1 ? "Écouter le texte" : `Écouter le texte ${index === 0 ? "A" : "B"}`} buttonClassName={aidStyles.aidTool} />
-                  <ReadingPassageTranslation
-                    text={passage.text}
-                    english={passage.englishTranslation}
-                  />
-                  </div>
-                </div>
-                <h3>
-                  <InteractiveText
-                    text={readingPassageTitle(passage.title, exercise.passages.length)}
-                    contextText={passage.text}
-                  />
-                </h3>
-                {(() => {
-                  // A dialogue reads as a conversation between personas, not prose.
-                  const { turns } = instructionsWithDocument(passage.text);
-                  return turns.length >= 2 ? (
-                    <DialogueText turns={turns} seed={`${passage.title}:${index}`} />
-                  ) : (
-                    passage.text.split(/\n\s*\n/).map((paragraph, i) => (
-                      <p key={i}>
-                        <InteractiveText
-                          text={paragraph}
-                          contextText={passage.text}
-                        />
-                      </p>
-                    ))
-                  );
-                })()}
-              </article>
-            ))}
-          </div>
-        </div>}
-        <div className={s.readingQuestions}>{quizNode}</div>
-        </div>
+        // The quiz keeps its place when the results open: moving it remounts it, and closes them.
+        <ReadingDesk key={attempt?.id} passages={exercise.passages} review={showQuizResults ? reviewed : []} open={openQuestion} onOpen={setOpenQuestion}>
+          {quizNode}
+        </ReadingDesk>
       )}
       {dayDocument && !showQuizResults && (
         <div className={s.card}>

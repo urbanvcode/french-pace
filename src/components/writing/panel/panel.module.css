@@ -1,0 +1,646 @@
+/* SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0 */
+/* The writing panel (23 Dec 2026): the consigne and its aids beside your text, then your evaluation.
+ * It wears the colour of what is open. Colour is what you press, white is what you read. */
+.sides {
+  --tone: var(--skill-writing);
+  --write: var(--type-xl);
+  min-width: 0;
+  color: var(--ink);
+  font-size: var(--type-base);
+  line-height: 1.5;
+}
+.sides :where(h2, h3, p, ul, ol, blockquote) {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.card {
+  border-radius: var(--r-xl);
+  background: var(--surface-card);
+  box-shadow: var(--shadow-2);
+}
+.text {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+  padding: var(--space-6);
+}
+.sides[data-alone] {
+  grid-template-columns: minmax(0, 1fr);
+}
+.sides {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 23.5rem;
+  align-items: start;
+  gap: var(--space-4);
+  transition: grid-template-columns var(--motion-emphasis) var(--motion-ease-out);
+}
+/* Folded: the marks alone, one under the other, and the text takes the room. */
+.sides[data-folded] {
+  grid-template-columns: minmax(0, 1fr) 6rem;
+}
+.sides[data-folded] .panel {
+  padding: var(--space-4) var(--space-2) var(--space-4) var(--space-4);
+}
+/* The panel's own edge folds it: a quiet grip, as on a drawer, that answers the pointer. */
+.grip {
+  position: absolute;
+  z-index: 2;
+  top: var(--space-5);
+  bottom: var(--space-5);
+  left: 0;
+  display: grid;
+  place-items: center;
+  width: 1rem;
+  cursor: ew-resize;
+}
+.grip i {
+  width: 4px;
+  height: 2.75rem;
+  border-radius: var(--r-pill);
+  background: color-mix(in srgb, var(--tone) 34%, var(--surface-card));
+  transition:
+    height var(--motion-slow) var(--motion-ease-out),
+    background var(--motion-slow);
+}
+.grip:is(:hover, :focus-visible) i {
+  height: 4.5rem;
+  background: var(--tone);
+}
+.panel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+  padding: var(--space-4) var(--space-4) var(--space-5) var(--space-5);
+}
+/* The panel stays beside the text and never grows past the window: a long list moves inside it. */
+.inside {
+  max-height: max(30rem, 100dvh - 13rem);
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+/* The panel wears the colour of what is open. */
+.panel {
+  background: color-mix(in srgb, var(--tone) 14%, var(--surface-card));
+  transition: background var(--motion-slow) var(--motion-ease);
+  position: sticky;
+  top: var(--space-4);
+}
+@media (max-width: 1000px) {
+  .grip {
+    display: none;
+  }
+  /* On a phone, what is asked comes before the page to write on, and stays short. */
+  .panel {
+    position: relative;
+    top: 0;
+    order: -1;
+  }
+  .inside {
+    max-height: 26rem;
+  }
+  .sides,
+  .sides[data-folded] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sides,
+  .grip i {
+    transition: none;
+  }
+}
+/* ---- the panel's doors: round marks with their names, as the home page's path ---- */
+.doors {
+  display: grid;
+  padding-top: 4px;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  gap: 2px;
+}
+.doors[data-down] {
+  grid-auto-flow: row;
+  gap: var(--space-2);
+}
+.doors button {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 5px;
+  width: 100%;
+  padding: var(--space-2) 0;
+  border-radius: var(--r-lg);
+  color: var(--ink-muted);
+  font-size: var(--type-sm);
+  font-weight: 600;
+  transition: background var(--motion-slow);
+}
+.doors i {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 2.7rem;
+  aspect-ratio: 1;
+  border-radius: var(--r-circle);
+  background: color-mix(in srgb, var(--surface-card) 80%, transparent);
+  color: var(--tone);
+  transition: transform var(--motion-slow) var(--motion-ease-out);
+}
+/* Not prepared yet: an outline waiting to be filled. */
+.doors [data-empty] {
+  background: none;
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--tone) 28%, var(--surface-card));
+}
+.doors button:hover i {
+  transform: translateY(-2px);
+}
+.doors [aria-current] {
+  color: color-mix(in srgb, var(--tone) 78%, var(--ink));
+  font-weight: 750;
+}
+/* Where you are: the same ring as the current stop of the home page's path. */
+.doors [aria-current] i {
+  outline: 2.5px solid var(--tone);
+  outline-offset: 3px;
+}
+/* One ring at a time: open, an aid still to make loses its outline, and one being made keeps only the turning ring. */
+.doors [aria-current] [data-empty] {
+  background: color-mix(in srgb, var(--surface-card) 80%, transparent);
+  box-shadow: none;
+}
+.doors [aria-current] [data-making] {
+  outline-color: color-mix(in srgb, var(--tone) 28%, var(--surface-card));
+}
+.doors [aria-current] [data-making]::after {
+  inset: -5.5px;
+}
+.doors em {
+  position: absolute;
+  top: 0;
+  left: calc(50% + 0.75rem);
+  display: grid;
+  place-items: center;
+  min-width: 1.2rem;
+  height: 1.2rem;
+  padding: 0 5px;
+  border-radius: var(--r-pill);
+  background: color-mix(in srgb, var(--tone) 82%, var(--ink));
+  color: var(--surface-card);
+  font-size: var(--type-xs);
+  font-style: normal;
+  font-weight: 700;
+}
+
+.stack {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+}
+.stack h2 {
+  color: color-mix(in srgb, var(--tone) 78%, var(--ink));
+  font-size: var(--type-3xl);
+  font-weight: 750;
+  line-height: 1.08;
+  letter-spacing: -0.045em;
+  text-wrap: balance;
+}
+.stack small {
+  color: var(--ink-muted);
+  font-size: var(--type-md);
+}
+.head,
+.line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+.head {
+  flex-wrap: nowrap;
+  justify-content: space-between;
+}
+
+/* ---- what you press: one look for all of it ---- */
+.act.act {
+  border-color: transparent;
+  background: color-mix(in srgb, var(--tone) 20%, var(--surface-card));
+  box-shadow: none;
+  color: color-mix(in srgb, var(--tone) 72%, var(--ink));
+  font-weight: 650;
+}
+.act.act:hover:not(:disabled),
+.act.act[aria-expanded="true"] {
+  background: color-mix(in srgb, var(--tone) 32%, var(--surface-card));
+}
+.choice {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+.choice button {
+  min-height: 2.3rem;
+  padding: 0 var(--space-4);
+  border-radius: var(--r-pill);
+  color: color-mix(in srgb, var(--tone) 60%, var(--ink));
+  font-weight: 600;
+}
+.choice button:hover {
+  background: color-mix(in srgb, var(--tone) 10%, transparent);
+}
+.choice [aria-pressed="true"] {
+  background: color-mix(in srgb, var(--tone) 24%, var(--surface-card));
+  color: color-mix(in srgb, var(--tone) 72%, var(--ink));
+  font-weight: 700;
+}
+/* ---- what you read: white, one shape ---- */
+.stack .read {
+  padding: var(--space-4);
+  border-radius: var(--r-lg);
+  background: var(--surface-card);
+  box-shadow: var(--shadow-1);
+  font-size: var(--type-lg);
+}
+.ask {
+  display: grid;
+  gap: var(--space-3);
+  justify-items: start;
+}
+.ask > label {
+  width: 100%;
+}
+.why {
+  display: flex;
+  gap: var(--space-2);
+  color: var(--ink-muted);
+  line-height: 1.45;
+}
+.why b {
+  color: var(--ink);
+  font-weight: 650;
+}
+.why svg {
+  flex: none;
+  margin-top: 0.12rem;
+  color: var(--tone);
+}
+.reuse {
+  display: grid;
+  gap: var(--space-2);
+}
+.reuse h3 {
+  color: color-mix(in srgb, var(--tone) 78%, var(--ink));
+  font-size: var(--type-lg);
+  font-weight: 700;
+}
+.reuse ul,
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+:is(.reuse > ul, .links) > li {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px var(--space-3);
+  border-radius: var(--r-sm);
+  background: color-mix(in srgb, var(--tone) 12%, var(--surface-card));
+  color: var(--ink);
+  font-weight: 600;
+}
+.reuse > ul > li {
+  background: var(--surface-card);
+}
+:is(.reuse > ul, .links) svg {
+  color: var(--tone);
+}
+.reuse > ul > [data-used] {
+  color: var(--ink-muted);
+  text-decoration: line-through;
+}
+
+/* ---- the list: every item in sight, the open one a card ---- */
+.steps {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2px;
+}
+.steps > li {
+  position: relative;
+  border-radius: var(--r-lg);
+  transition: background var(--motion-slow) var(--motion-ease);
+}
+.steps > [data-open] {
+  margin-block: var(--space-1);
+  background: var(--surface-card);
+  box-shadow: var(--shadow-1);
+}
+.steps[data-line] > li:not(:last-child, [data-open])::before {
+  position: absolute;
+  top: 2.6rem;
+  bottom: -0.55rem;
+  left: 1.5rem;
+  width: 2px;
+  border-radius: var(--r-pill);
+  background: color-mix(in srgb, var(--tone) 22%, var(--surface-card));
+  content: "";
+}
+.steps > li > :is(button, .still) {
+  position: relative;
+  display: grid;
+  grid-template-columns: 2.1rem minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  padding: 6px var(--space-3) 6px 8px;
+  border-radius: var(--r-lg);
+  color: var(--ink);
+  font-size: var(--type-lg);
+  font-weight: 600;
+  line-height: 1.3;
+  text-align: left;
+}
+.steps li:not([data-open]) > button:hover {
+  background: color-mix(in srgb, var(--surface-card) 50%, transparent);
+}
+.steps i {
+  display: grid;
+  place-items: center;
+  width: 2.1rem;
+  aspect-ratio: 1;
+  border-radius: var(--r-circle);
+  background: color-mix(in srgb, var(--tone) 22%, var(--surface-card));
+  color: var(--tone);
+  font-style: normal;
+  font-weight: 700;
+}
+.steps > [data-open] > button {
+  padding-top: var(--space-3);
+  font-size: var(--type-xl);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+.steps [data-state="met"] > :first-child i {
+  background: var(--tone);
+  color: var(--surface-card);
+}
+.steps [data-state="partial"] > :first-child i {
+  background: var(--surface-card);
+  box-shadow: inset 0 0 0 2px var(--tone);
+}
+.steps span small {
+  display: block;
+  font-weight: 450;
+}
+.steps > li > .body {
+  display: grid;
+  gap: var(--space-3);
+  padding: 0 var(--space-4) var(--space-4);
+}
+.stack blockquote {
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--r-xs) var(--r-lg) var(--r-lg);
+  background: color-mix(in srgb, var(--tone) 12%, var(--surface-card));
+  font-size: var(--type-lg);
+  font-weight: 600;
+}
+.phrase {
+  font-size: var(--type-xl);
+  font-weight: 700;
+  line-height: 1.45;
+  letter-spacing: -0.02em;
+}
+.phrase mark {
+  padding: 0 6px;
+  border-radius: var(--r-xs);
+  background: color-mix(in srgb, var(--tone) 14%, var(--surface-card));
+  color: var(--tone);
+  font-weight: 600;
+}
+.order {
+  display: grid;
+  gap: var(--space-1);
+  padding-left: var(--space-5) !important;
+  list-style: decimal !important;
+}
+
+/* ---- the model ---- */
+.model {
+  max-height: 25rem;
+  overflow-y: auto;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  scrollbar-width: none;
+}
+:is(.model, .read) mark {
+  padding: 0 3px;
+  border-radius: var(--r-xs);
+  background: color-mix(in srgb, var(--tone) 22%, var(--surface-card));
+  color: inherit;
+}
+.pop {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: start;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border-radius: var(--r-lg);
+}
+.pop {
+  max-width: 21rem;
+}
+.pop h3 {
+  font-size: var(--type-lg);
+  font-weight: 700;
+}
+/* ---- an aid that is coming: its shape, pale; it breathes while it is made ---- */
+.shape {
+  display: grid;
+  gap: var(--space-2);
+}
+.shape > div {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: 6px 8px;
+}
+.shape > div:first-child:not(:only-child) {
+  align-items: start;
+  padding: var(--space-3) var(--space-3) var(--space-4);
+  border-radius: var(--r-lg);
+  background: color-mix(in srgb, var(--surface-card) 70%, transparent);
+}
+.shape i {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2.1rem;
+  aspect-ratio: 1;
+  border-radius: var(--r-circle);
+  background: color-mix(in srgb, var(--tone) 16%, var(--surface-card));
+  color: color-mix(in srgb, var(--tone) 55%, var(--surface-card));
+  font-style: normal;
+  font-weight: 700;
+}
+.shape > div > span {
+  display: grid;
+  flex: 1;
+  gap: var(--space-2);
+}
+.shape b {
+  display: block;
+  height: 10px;
+  border-radius: var(--r-pill);
+  background: color-mix(in srgb, var(--tone) 20%, var(--surface-card));
+}
+.shape > div:first-child > span > b:first-child {
+  margin-top: 11px;
+}
+.shape[data-of="example"] > span {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+}
+.shape u {
+  height: 3.2rem;
+  border-radius: var(--r-md);
+  background: color-mix(in srgb, var(--surface-card) 60%, transparent);
+}
+.shape[data-of="example"] > div {
+  display: grid;
+  padding: var(--space-4);
+  border-radius: var(--r-lg);
+  background: color-mix(in srgb, var(--surface-card) 70%, transparent);
+}
+.shape[data-making] :is(b, i) {
+  animation: breathe 1.4s var(--motion-ease) infinite alternate;
+  animation-delay: calc(var(--i, 0) * var(--motion-base));
+}
+.shape[data-failed] {
+  opacity: 0.5;
+}
+.doors [data-making]::after {
+  position: absolute;
+  inset: 0;
+  border: 2.5px solid transparent;
+  border-top-color: var(--tone);
+  border-radius: var(--r-circle);
+  animation: around 1.2s linear infinite;
+  content: "";
+}
+@keyframes breathe {
+  to {
+    background: color-mix(in srgb, var(--tone) 42%, var(--surface-card));
+  }
+}
+@keyframes around {
+  to {
+    transform: rotate(1turn);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .shape[data-making] :is(b, i),
+  .doors [data-making]::after {
+    animation: none;
+  }
+}
+
+
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px var(--space-4);
+}
+.facts li {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: color-mix(in srgb, var(--tone) 60%, var(--ink));
+  font-weight: 600;
+}
+
+/* ---- the documents of a task, and an earlier skill's own brief ---- */
+.document {
+  display: grid;
+  gap: var(--space-2);
+}
+.brief {
+  display: grid;
+  gap: var(--space-3);
+}
+.document h3 {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--type-lg);
+  font-weight: 700;
+}
+.document svg {
+  flex: none;
+  color: var(--tone);
+}
+.whole {
+  white-space: pre-wrap;
+}
+/* ---- the tries ---- */
+.tries {
+  display: grid;
+  gap: var(--space-3);
+}
+.tries > li {
+  padding-right: var(--space-3);
+  border-radius: var(--r-lg);
+  background: color-mix(in srgb, var(--surface-card) 60%, transparent);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-3);
+}
+.tries strong {
+  min-width: 3.2rem;
+  color: color-mix(in srgb, var(--tone) 80%, var(--ink));
+  font-size: var(--type-4xl);
+  font-weight: 750;
+  line-height: 1;
+  letter-spacing: -0.05em;
+}
+.tries > li > button:first-child {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) 0 var(--space-3) var(--space-4);
+  color: var(--ink);
+  text-align: left;
+}
+.tries > [data-shown] {
+  background: var(--surface-card);
+  box-shadow: var(--shadow-1);
+}
+.change {
+  display: grid;
+  gap: var(--space-3);
+}
+.change del {
+  color: var(--ink-muted);
+}
+.tries button > span {
+  display: grid;
+  line-height: 1.3;
+}
+.gains {
+  margin-bottom: var(--space-2) !important;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-4);
+}
+.gains b {
+  margin-right: 4px;
+  color: var(--tone);
+}
+.sent {
+  padding-bottom: var(--space-5);
+  font-size: var(--write);
+  line-height: 1.85;
+  white-space: pre-wrap;
+}

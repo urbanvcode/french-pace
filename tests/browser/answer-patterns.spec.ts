@@ -278,7 +278,7 @@ test("a reading changes nothing and calls no AI: only reads, one per filter", as
   page.on("request", (request) => {
     // The app's own shell keeps the AI provider choice on every page, polls the queue, and since U.9 reads the
     // learner's profile and notifications for the user button: none of these is this page's.
-    const shell = ["/api/ai/queue", "/api/settings/ai-provider", "/api/notifications", "/api/settings/profile"].some((path) =>
+    const shell = ["/api/ai/queue", "/api/settings/ai-provider", "/api/notifications", "/api/settings/profile", "/api/streak"].some((path) =>
       request.url().includes(path),
     );
     if (request.url().includes("/api/") && !shell) calls.push(`${request.method()} ${new URL(request.url()).pathname}`);

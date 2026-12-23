@@ -332,26 +332,6 @@ test("shelf: when the menu is hidden it folds into a capsule, and all three stay
     expect(await reachable(page, selector), selector).toBe(true);
 });
 
-test("shelf: at 1440 by 900 the whole menu still shows above it, with and without sound", async ({ page }) => {
-  for (const scene of ["one", "audio"]) {
-    await open(page, "shelf", scene);
-    // The shelf's pieces come and go with the shared motion, so the two edges are read together
-    // and checked until they have settled, not once while the shelf is still moving.
-    await expect
-      .poll(
-        () =>
-          page.evaluate(() => {
-            const link = [...document.querySelectorAll("#app-sidebar nav a")].at(-1)!.getBoundingClientRect();
-            const shelf = document.querySelector("[data-bar=wide]")!.getBoundingClientRect();
-            // The menu's foot line is gone (U.9), so only the links are left above the shelf.
-            return link.bottom <= shelf.top;
-          }),
-        { message: scene },
-      )
-      .toBe(true);
-  }
-});
-
 test("the sample page answers 404 only in production and has a picker for review", async ({ page }) => {
   await prepare(page);
   await page.goto("/design/dock");

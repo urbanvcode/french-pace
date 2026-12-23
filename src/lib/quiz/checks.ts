@@ -11,7 +11,10 @@ import { listeningSimilarity } from "@/lib/schedule/listening-quality";
 import type { Activity } from "@/lib/schedule/planner";
 import type { QuestionDocument } from "./question-prompt";
 import { fromActivityQuestion, toExerciseQuestion, type ActivityQuestion } from "./activity-adapter";
+import { quoteInDocument } from "./quote";
 import { quizItemSchema, type QuizItem } from "./schema";
+
+export { quoteInDocument };
 
 /**
  * One set of coded checks over QuizItems, gathering what `validateInteractiveQuestion`,
@@ -241,22 +244,6 @@ function integrityDefects(item: QuizItem, mode: QuizCheckOptions["mode"]) {
   )
     add("malformed_output", "Construction ou format de réponse incohérent.");
   return found;
-}
-
-/** A quote counts when its words appear in the document in the same order, whole
- * words only. Capitalisation and punctuation or spaces at its end are ignored,
- * because models add a capital or a final full stop to an exact quote. */
-export function quoteInDocument(quote: string, document: string) {
-  const fold = (value: string) => value.toLocaleLowerCase("fr");
-  const wanted = fold(quote.trim().replace(/[\s.,;:!?…»"'’)\]]+$/u, ""));
-  if (!wanted) return false;
-  const text = fold(document);
-  for (let at = text.indexOf(wanted); at >= 0; at = text.indexOf(wanted, at + 1)) {
-    const before = text.slice(0, at).match(/[\p{L}\p{N}]$/u);
-    const after = text.slice(at + wanted.length).match(/^[\p{L}\p{N}]/u);
-    if (!before && !after) return true;
-  }
-  return false;
 }
 
 function evidenceDefects(item: QuizItem, document: string | undefined, mode: QuizCheckOptions["mode"]) {

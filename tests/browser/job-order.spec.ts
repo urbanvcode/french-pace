@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
+import { queueOf, queueWindow, openQueue } from "./shelf-helpers";
 import { randomUUID } from "node:crypto";
 import { test, expect, type Page } from "./fixtures";
 import { db } from "../../src/lib/db";
@@ -27,8 +28,6 @@ async function seedJob(label: string, status = "queued") {
   });
   return id;
 }
-const queueOf = (page: Page) => page.getByRole("region", { name: "File des générations IA" });
-const open = (page: Page) => queueOf(page).getByRole("button", { name: "Afficher la file", exact: true }).click();
 const waiting = (page: Page) => queueOf(page).locator("[data-job][data-status='queued']");
 const pause = (page: Page) => page.request.patch("/api/ai/queue", { data: { action: "pause" } });
 
@@ -44,20 +43,20 @@ test("waiting jobs read in order, with their place, and Run next and Move up cha
   await seedJob("Deuxième");
   const last = await seedJob("Troisième");
   await page.goto("/schedule");
-  await open(page);
+  await openQueue(page);
   await expect(waiting(page)).toHaveCount(3);
   await expect(waiting(page).nth(0)).toContainText("Première");
-  await expect(waiting(page).nth(0)).toContainText("Passe ensuite");
-  await expect(waiting(page).nth(1)).toContainText("En attente · 2ᵉ");
-  await expect(waiting(page).nth(2)).toContainText("En attente · 3ᵉ");
+  await expect(waiting(page).nth(0)).toContainText("passe ensuite");
+  await expect(waiting(page).nth(1)).toContainText("2ᵉ");
+  await expect(waiting(page).nth(2)).toContainText("3ᵉ");
   // The first has nowhere to go.
-  await expect(queueOf(page).getByRole("button", { name: "Lancer ensuite Première", exact: true })).toHaveCount(0);
+  await expect(queueOf(page).getByRole("button", { name: "Lancer ensuite Première", exact: true })).toBeDisabled();
 
   await queueOf(page).getByRole("button", { name: "Monter d’une place Troisième", exact: true }).click();
   await expect(waiting(page).nth(1)).toContainText("Troisième");
   await queueOf(page).getByRole("button", { name: "Lancer ensuite Troisième", exact: true }).click();
   await expect(waiting(page).nth(0)).toContainText("Troisième");
-  await expect(waiting(page).nth(0)).toContainText("Passe ensuite");
+  await expect(waiting(page).nth(0)).toContainText("passe ensuite");
   expect((await db.generationJob.findUniqueOrThrow({ where: { id: last } })).queueRank).toBe(1);
 
   await page.reload();
@@ -72,7 +71,7 @@ test("the jobs really run in the order chosen", async ({ page }) => {
   await page.request.patch("/api/ai/queue", { data: { action: "concurrency", maxConcurrent: 1 } });
   const ids = [await seedJob("Un"), await seedJob("Deux"), await seedJob("Trois")];
   await page.goto("/schedule");
-  await open(page);
+  await openQueue(page);
   await queueOf(page).getByRole("button", { name: "Lancer ensuite Trois", exact: true }).click();
   await expect(waiting(page).nth(0)).toContainText("Trois");
   await page.request.patch("/api/ai/queue", { data: { action: "resume" } });
@@ -94,10 +93,11 @@ test("one job alone offers no order, and neither does a running, failed or finis
   await seedJob("Échouée", "failed");
   await seedJob("Finie", "completed");
   await page.goto("/schedule");
-  await open(page);
+  await openQueue(page);
+  // Something else leads, so the line is folded.
+  await queueWindow(page).getByRole("button", { name: "1 attend son tour" }).click();
   await expect(waiting(page)).toHaveCount(1);
-  await expect(waiting(page).nth(0)).toContainText("En attente");
-  await expect(waiting(page).nth(0)).not.toContainText("Passe ensuite");
+  await expect(waiting(page).nth(0)).not.toContainText("passe ensuite");
   await expect(queueOf(page).getByRole("button", { name: /^Lancer ensuite / })).toHaveCount(0);
   await expect(queueOf(page).getByRole("button", { name: /^Monter d’une place / })).toHaveCount(0);
 });
@@ -126,38 +126,11 @@ test("a word's order is its own: a word and a request are each next in their poo
       },
     });
   await page.goto("/schedule");
-  await open(page);
+  await openQueue(page);
   await queueOf(page).getByRole("button", { name: "Lancer ensuite beta", exact: true }).click();
-  await expect(queueOf(page).locator("[data-job]").filter({ hasText: "beta" })).toContainText("Mot · Passe ensuite");
-  await expect(queueOf(page).locator("[data-job]").filter({ hasText: "Une requête" })).toContainText("Passe ensuite");
+  await expect(queueOf(page).locator("[data-job]").filter({ hasText: "beta" })).toContainText("passe ensuite");
+  await expect(queueOf(page).locator("[data-job]").filter({ hasText: "Une requête" })).toContainText("passe ensuite");
   await expect(queueOf(page).locator("[data-job]").filter({ hasText: "alpha" })).toContainText("2ᵉ");
-  await queueOf(page).getByRole("button", { name: "Actions pour beta", exact: true }).click();
-  await expect(queueOf(page).locator("[data-job]").filter({ hasText: "beta" })).toContainText("du même genre");
+  await expect(queueWindow(page)).toContainText("du même genre");
   await db.practiceSession.deleteMany({ where: { kind: "word_add_queue" } });
-});
-
-test("shots for the review gate", async ({ page }) => {
-  test.skip(!SHOTS, "only when asked for");
-  test.setTimeout(120_000);
-  await pause(page);
-  await seedJob("Le télétravail en France");
-  await seedJob("Le subjonctif présent");
-  await seedJob("Vie de bureau");
-  for (const [width, height] of [
-    [1440, 900],
-    [390, 844],
-  ]) {
-    await page.setViewportSize({ width, height });
-    await page.goto("/schedule");
-    await open(page);
-    await queueOf(page).getByRole("button", { name: "Actions pour Vie de bureau", exact: true }).click();
-    await page.waitForTimeout(400);
-    for (const theme of ["light", "dark"]) {
-      await page.evaluate((value) => document.documentElement.setAttribute("data-theme", value), theme);
-      await page.waitForTimeout(250);
-      await page.screenshot({ path: `${SHOTS}/order-${width}-${theme}.png` });
-    }
-    await page.evaluate(() => document.documentElement.setAttribute("data-theme", "light"));
-    await queueOf(page).getByRole("button", { name: "Réduire la file", exact: true }).click();
-  }
 });

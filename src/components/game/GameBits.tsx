@@ -3,9 +3,9 @@
 
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { ShieldIcon, StreakIcon, iconSize } from "@/components/ui/icons";
+import { ShieldIcon, iconSize } from "@/components/ui/icons";
 import { WEEKDAYS } from "@/lib/schedule/planner";
-import { flameTier } from "./FlameMascot";
+import FlameMascot, { flameTier } from "./FlameMascot";
 import s from "./GameBits.module.css";
 
 const reducedMotion = () =>
@@ -91,7 +91,7 @@ export function WeekFlames({ days, streak, compact = false }: { days: WeekDay[];
           >
             <span className={`${s.dot} ${state === "today-done" ? s.pop : ""}`}>
               {lit ? (
-                <StreakIcon size={compact ? iconSize.xs : iconSize.sm} aria-hidden="true" />
+                <FlameMascot days={{ none: 1, ember: 1, flame: 7, blue: 30, violet: 100 }[tier]} size={compact ? 14 : 22} />
               ) : state === "joker" || state === "booked" ? (
                 <ShieldIcon size={compact ? iconSize.xs : iconSize.sm} aria-hidden="true" />
               ) : null}

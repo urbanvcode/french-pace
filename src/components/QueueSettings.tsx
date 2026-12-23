@@ -21,7 +21,6 @@ import {
 import type { JobSnapshot } from "@/lib/job-list";
 import SettingsPanel, { SettingNote, SettingRow, SettingRows } from "@/components/ui/SettingsPanel";
 import { useSettingsLanguage } from "@/components/settings/useSettingsLanguage";
-import MarkLookSetting from "@/components/settings/MarkLookSetting";
 import s from "./QueueSettings.module.css";
 
 /** The queue's settings, in its panel and in Réglages, saved on the server so both agree. */
@@ -82,7 +81,6 @@ export default function QueueSettings({
           />
         }
       />
-      <MarkLookSetting en={en} />
       <Toggle
         layout="row"
         label={en ? "Close when everything is done" : "Refermer quand tout est terminé"}

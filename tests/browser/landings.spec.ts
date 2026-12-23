@@ -130,11 +130,11 @@ test.describe("a full library", () => {
               .map((el) => el.textContent?.trim().slice(0, 30));
           // From 768 down the shelf is a strip at the top: nothing may start under it. Wider, it is a
           // row at the bottom: at the end of the page nothing may sit under it.
-          const strip = document.querySelector("[data-shelf]")?.getBoundingClientRect();
+          const strip = document.querySelector("[data-shelf-capsule]")?.getBoundingClientRect();
           const underStrip = strip && strip.top < innerHeight / 2 ? under(strip) : [];
           window.scrollTo(0, document.documentElement.scrollHeight);
           await new Promise((resolve) => setTimeout(resolve, 200));
-          const shelf = document.querySelector("[data-shelf]")?.getBoundingClientRect();
+          const shelf = document.querySelector("[data-shelf-capsule]")?.getBoundingClientRect();
           const underRow = shelf && shelf.top > innerHeight / 2 ? under(shelf) : [];
           return { wide, underCircle, underRow: [...underStrip, ...underRow] };
         });
@@ -324,7 +324,8 @@ test.describe("a full library", () => {
       page.evaluate(() =>
         document
           .getAnimations()
-          .filter((a) => a.playState === "running")
+          // The page's colours drift all the time, on purpose.
+          .filter((a) => a.playState === "running" && a.effect?.getTiming().iterations !== Infinity)
           .map((a) => ((a as CSSAnimation).effect as KeyframeEffect)?.target as Element | null)
           .filter((el) => el && document.querySelector('[data-page="skill-landing"]')!.contains(el)).length,
       );

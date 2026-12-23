@@ -87,6 +87,7 @@ import {
 } from "@/lib/schedule/listening-continuation";
 import { writingTaskFormatReminder } from "@/lib/schedule/writing-task";
 import { checkExerciseFitsActivity, saveGeneratedExercise, sessionQuestions, writingPromptData } from "./activity-attempt-save";
+import { attemptProgress } from "./attempt-progress";
 import { atelierResults, scoredSteps, publicAtelier, readProgress } from "@/lib/atelier/engine";
 import { allSteps } from "@/lib/atelier/schema";
 import { ATELIER_MAX_ROUNDS } from "@/lib/atelier/write";
@@ -158,6 +159,7 @@ export async function listScheduledActivities(scheduleId?: string) {
       requestId: true,
       revision: true,
       helpUsed: true,
+      leaseUntil: true,
     },
   });
   const latest = new Map<
@@ -175,7 +177,9 @@ export async function listScheduledActivities(scheduleId?: string) {
   for (const attempt of attempts) {
     // A failed background preparation is invisible: opening the activity
     // simply prepares it again, exactly as if nothing had been tried.
-    if (isPreparedRequest(attempt.requestId) && attempt.status === "failed")
+    // So is one whose work stopped midway (the app was closed on it): it must
+    // not hide a version the learner finished since.
+    if (isPreparedRequest(attempt.requestId) && (attempt.status === "failed" || isAbandonedAttempt(attempt)))
       continue;
     const key = `${attempt.scheduleId}:${attempt.activityId}`;
     const entry = latest.get(key) || {};
@@ -636,6 +640,8 @@ export async function activityAttemptView(id: string) {
         where: { id: attempt.writingPromptId },
       })
     : null;
+  // A workshop's sentences are written in the writing module: what is there says where the learner stopped.
+  const ownWords = displayExercise?.format === "atelier" && attempt.status === "in_progress" ? await db.writingDraft.findUnique({ where: { promptId: `atelier-${attempt.id}` } }) : null;
   const submissions = attempt.writingPromptId
     ? await db.writingSubmission.findMany({
         where: { promptId: attempt.writingPromptId },
@@ -659,7 +665,7 @@ export async function activityAttemptView(id: string) {
     unreadable,
     responses: unreadable || exercise?.format === "speaking" || exercise?.format === "atelier" ? {} as Record<string, string> : JSON.parse(attempt.responseJson) as Record<string, string>,
     speakingProgress: exercise?.format === "speaking" ? checkedSpeakingProgress(exercise, attempt.responseJson === "{}" ? emptySpeakingProgress(exercise) : JSON.parse(attempt.responseJson)) : null,
-    atelierProgress: exercise?.format === "atelier" ? readProgress(attempt.responseJson) : null,
+    atelierProgress: exercise?.format === "atelier" ? { ...readProgress(attempt.responseJson), ...(ownWords ? { production: ownWords.text.slice(0, 2000) } : {}) } : null,
     atelierResults:
       exercise?.format === "atelier" && attempt.status === "completed"
         ? atelierResults(exercise, scoredSteps(exercise, readProgress(attempt.responseJson)), readProgress(attempt.responseJson))
@@ -683,8 +689,10 @@ export async function activityHistory(scheduleId: string, activityId: string) {
     where: { scheduleId, activityId },
     orderBy: { createdAt: "desc" },
   });
+  const progress = await attemptProgress(attempts);
   return attempts.map((a) => ({
     id: a.id,
+    progress: progress.get(a.id),
     // A dead job can be retried or deleted like any failed one.
     status: isAbandonedAttempt(a)
       ? a.status === "evaluating"

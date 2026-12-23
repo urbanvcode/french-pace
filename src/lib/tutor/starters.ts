@@ -13,6 +13,16 @@ export const FIXED_STARTERS: readonly TutorStarter[] = [
   { id: "oral", skill: "speaking", group: "Oral", text: "Faisons une courte conversation sur mon travail." },
 ];
 
+/** The questions the tutor's window offers once a skill is picked. */
+export const SKILL_STARTERS: Record<SkillId, readonly string[]> = {
+  grammar: ["Quand utilise-t-on « il faut que » ?", "Imparfait ou passé composé ?", "Un exercice sur les pronoms"],
+  vocabulary: ["La différence entre « an » et « année »", "Cinq mots pour parler du travail", "Un synonyme de « très »"],
+  speaking: ["Je suis au café, parlez-moi", "Comment ouvrir une conversation ?", "Préparer l’oral du TCF"],
+  writing: ["Corrigez ma phrase sans donner la réponse", "Un plan pour une lettre formelle", "Des connecteurs pour nuancer"],
+  reading: ["Résumez cet article avec moi", "Comment trouver l’idée principale ?", "Un texte court à mon niveau"],
+  listening: ["Pourquoi je n’entends pas le « ne » ?", "Les liaisons les plus fréquentes", "Comprendre un accent québécois"],
+};
+
 /** What the screen in front of the learner suggests. */
 export function screenStarters(pack: ContextPack | null | undefined): TutorStarter[] {
   switch (pack?.kind) {

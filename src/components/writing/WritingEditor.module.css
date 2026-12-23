@@ -1,0 +1,136 @@
+/* SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0 */
+.workshop {
+  --tone: var(--skill-writing);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+  scroll-margin-top: var(--space-5);
+  color: var(--ink);
+  font-size: var(--type-base);
+  line-height: 1.5;
+}
+.workshop :is(h1, h3) {
+  margin: 0;
+}
+.head,
+.card {
+  border-radius: var(--r-xl);
+  background: var(--surface-card);
+  box-shadow: var(--shadow-2);
+}
+.card {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-4);
+  padding: var(--space-6);
+}
+.card > :first-child {
+  width: 100%;
+}
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-4) var(--space-5);
+  padding: var(--space-5) var(--space-6);
+}
+.head > i {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 3.4rem;
+  aspect-ratio: 1;
+  border-radius: var(--r-circle);
+  background: color-mix(in srgb, var(--tone) 14%, var(--surface-card));
+  color: var(--tone);
+}
+.head > div {
+  flex: 1 1 20rem;
+}
+.head h1 {
+  font-size: var(--type-4xl);
+  font-weight: 750;
+  line-height: 1.1;
+  letter-spacing: -0.04em;
+  text-wrap: balance;
+}
+.head p {
+  margin: var(--space-1) 0 0;
+  color: var(--ink-muted);
+  font-size: var(--type-lg);
+}
+.modes {
+  display: flex;
+}
+.main.main {
+  padding-block: 0;
+  padding-inline: var(--space-6);
+  font-size: var(--type-lg);
+  font-weight: 700;
+}
+.fine {
+  margin: 0;
+  color: var(--ink-muted);
+  font-size: var(--type-md);
+}
+.plain {
+  margin: 0;
+  font-size: var(--type-xl);
+  line-height: 1.75;
+  white-space: pre-wrap;
+}
+.notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  padding: var(--space-3) var(--space-5);
+  border-radius: var(--r-lg);
+  background: color-mix(in srgb, var(--tone) 12%, var(--surface-card));
+}
+.notice > svg {
+  color: var(--tone);
+}
+.notice > p {
+  flex: 1 1 16rem;
+  margin: 0;
+  font-weight: 550;
+}
+.drafts {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 15rem;
+  padding: var(--space-3);
+}
+.drafts h3 {
+  font-size: var(--type-lg);
+  font-weight: 700;
+}
+.drafts ul {
+  display: grid;
+  max-height: 18rem;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+.drafts button {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--r-md);
+  color: var(--ink-muted);
+  text-align: left;
+}
+.drafts button:hover {
+  background: color-mix(in srgb, var(--skill-writing) 12%, var(--surface-card));
+}
+.drafts svg {
+  color: var(--skill-writing);
+}
+.drafts b {
+  display: block;
+  color: var(--ink);
+}

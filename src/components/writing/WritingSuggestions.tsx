@@ -1,47 +1,38 @@
 // SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 "use client";
 import type { WritingActivityContext } from "@/lib/writing/activity-context";
-import {
-  Fragment,
-  useEffect,
-  useId,
-  useLayoutEffect,
-  useRef,
-  useState,
-  type RefObject,
-} from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type RefObject } from "react";
 import { createPortal } from "react-dom";
-import { TextCursorInput } from "lucide-react";
-import {
-  ConstructionIcon,
-  ExpressionIcon,
-  HintIcon,
-  SavedWordIcon,
-  WordIcon,
-} from "@/components/ui/icons";
+import { AiIcon, ConstructionIcon, PhrasesIcon, SavedWordIcon, WordIcon, iconSize } from "@/components/ui/icons";
 import { motionMs } from "@/lib/motion";
 import SurfaceButton from "@/components/ui/SurfaceButton";
-import TooltipButton from "@/components/ui/TooltipButton";
-import ControlButton, { ControlGroup } from "@/components/ui/ControlButton";
+import ControlButton from "@/components/ui/ControlButton";
 import WritingSuggestionOptions from "./WritingSuggestionOptions";
-import { suggestionType } from "@/lib/writing/suggestion-types";
+import { suggestionType, type SuggestionType } from "@/lib/writing/suggestion-types";
 import { useWritingSuggestionsPreference } from "@/lib/writing/suggestion-preferences";
-import {
-  suggestionKey,
-  type WritingSuggestion,
-} from "@/lib/writing/suggestions";
+import { suggestionKey, type WritingSuggestion } from "@/lib/writing/suggestions";
 import s from "./WritingSuggestions.module.css";
-import { suggestionCategory } from "@/lib/writing/suggestion-selection";
-const categoryLabels = {
-  word: "Mots",
-  expression: "Expressions",
-  construction: "Constructions",
+
+const LOOKS: Record<SuggestionType, { name: string; tone: string; Icon: typeof WordIcon }> = {
+  word: { name: "Mot", tone: "var(--tint-flag-a)", Icon: WordIcon },
+  expression: { name: "Expression", tone: "var(--skill-writing)", Icon: PhrasesIcon },
+  construction: { name: "Grammaire", tone: "var(--skill-grammar)", Icon: ConstructionIcon },
 };
-const categoryIcons = {
-  word: WordIcon,
-  expression: ExpressionIcon,
-  construction: ConstructionIcon,
-};
+/** What a rule says, in marks: its name, then the pattern it follows. */
+const RULES: [RegExp, string, string[]][] = [
+  [/hypothèse|si \+ imparfait/i, "Hypothèse", ["si", "imparfait", "conditionnel"]],
+  [/subjonctif/i, "Subjonctif", ["que", "subjonctif"]],
+  [/participe passé/i, "Participe passé", ["avoir / être", "participe"]],
+  [/présent de l’indicatif/i, "Présent", ["sujet", "verbe accordé"]],
+  [/s’accorde avec le sujet/i, "Accord", ["sujet", "verbe"]],
+  [/^à est suivi/i, "Infinitif", ["à", "infinitif"]],
+  [/^de est suivi/i, "Infinitif", ["de", "infinitif"]],
+  [/besoin de/i, "Construction", ["avoir besoin de", "nom / infinitif"]],
+  [/construit avec de/i, "Construction", ["de", "nom / infinitif"]],
+  [/poli/i, "Politesse", ["conditionnel"]],
+  [/conditionnel/i, "Conditionnel", ["sujet", "verbe accordé"]],
+  [/proposition relative/i, "Relative", ["nom", "pronom", "phrase"]],
+];
 type Field = HTMLTextAreaElement | HTMLInputElement;
 type View = {
   field: Field;
@@ -101,6 +92,29 @@ function caretPosition(field: Field) {
     rect,
   };
 }
+/** What of a suggestion is already written. */
+const typedOf = (view: View, item: WritingSuggestion) => {
+  const written = view.value.slice(view.cursor - item.deleteBefore, view.cursor);
+  return item.text.toLowerCase().startsWith(written.toLowerCase()) ? item.text.slice(0, written.length) : "";
+};
+/** About the chosen one: what it is, its rule as a pattern, the rule in words, and whether it is a word of yours. */
+function About({ item, why }: { item: WritingSuggestion; why: boolean }) {
+  const hint = item.hint?.replace(/[«»<>]/g, "").replace(/\s+/g, " ").trim();
+  const rule = hint ? RULES.find(([pattern]) => pattern.test(hint)) : undefined;
+  const { Icon, name, tone } = LOOKS[suggestionType(item)];
+  return (
+    <div className={s.about} style={{ "--tone": tone } as CSSProperties} aria-live="polite">
+      <span className={s.rule}><em><Icon size={iconSize.sm} aria-hidden="true" />{rule?.[1] ?? name}</em>{rule?.[2].map((piece, index) => <b key={piece}>{index > 0 && <u aria-hidden="true">+</u>}{piece}</b>)}</span>
+      {why && hint && <small>{hint}</small>}
+      {item.kind === "saved" && <span className={s.mine}><SavedWordIcon size={iconSize.sm} aria-hidden="true" />Dans mon vocabulaire</span>}
+    </div>
+  );
+}
+
+/**
+ * Suggestions while you write (redrawn 23 Dec 2026): the word finishes itself in pale ink, and the other
+ * choices stand in a small card under it. Tab takes the first, the arrows choose, Échap puts them away.
+ */
 export default function WritingSuggestions({
   scope,
   editorKey,
@@ -151,6 +165,7 @@ export default function WritingSuggestions({
     }
   }, [view]);
   const [notice, setNotice] = useState("");
+  const ghost = useRef<HTMLSpanElement>(null);
   const popup = useRef<HTMLDivElement>(null),
     id = useId();
   const invalidate = useRef<() => void>(() => {});
@@ -427,8 +442,19 @@ export default function WritingSuggestions({
           below: caret.y + caret.line + height + 12 <= innerHeight,
         };
       box.dataset.side = side.current.below ? "below" : "above";
-      box.style.left = `${Math.max(8, Math.min(caret.x, innerWidth - box.offsetWidth - 8))}px`;
+      box.style.left = `${Math.max(8, Math.min(caret.x - 24, innerWidth - box.offsetWidth - 8))}px`;
       box.style.top = `${Math.max(8, Math.min(side.current.below ? caret.y + caret.line + 6 : caret.y - height - 6, innerHeight - height - 8))}px`;
+      // The pale end of the word stands on the text itself, where the next letter would be.
+      const pale = ghost.current;
+      if (pale) {
+        const style = getComputedStyle(view.field);
+        pale.style.font = style.font;
+        pale.style.letterSpacing = style.letterSpacing;
+        pale.style.lineHeight = `${caret.line}px`;
+        pale.style.left = `${caret.x - box.offsetLeft}px`;
+        pale.style.top = `${caret.y - box.offsetTop - (caret.line - parseFloat(style.fontSize) * 1.21) / 2}px`;
+        pale.hidden = caret.x + pale.offsetWidth > caret.rect.right - parseFloat(style.paddingRight || "0");
+      }
     };
     box.showPopover();
     place();
@@ -463,11 +489,18 @@ export default function WritingSuggestions({
   const label = preference.enabled
     ? "Désactiver les suggestions"
     : "Activer les suggestions";
+  const chosen = shown?.items[Math.max(0, shown.selected)];
+  const start = shown && chosen ? typedOf(shown, chosen) : "";
+  // Only at the end of a line, and only when what is written is its beginning.
+  const pale = view && chosen && !view.value.slice(view.cursor).split("\n")[0] && (start || !chosen.deleteBefore) ? chosen.text.slice(start.length) : "";
   return (
     <>
-      <ControlGroup className={s.toggle} aria-label="Aides à l’écriture">
+      <span className={s.control} role="group" aria-label="Aides à l’écriture">
         <ControlButton
-          variant="icon"
+          variant="quiet"
+          size="row"
+          className={s.power}
+          icon={<AiIcon size={iconSize.md} aria-hidden="true" />}
           tooltip={`${label}${preference.overridden ? " · choix de cet éditeur" : " · préférence générale"}`}
           aria-label={label}
           aria-pressed={preference.enabled}
@@ -478,131 +511,47 @@ export default function WritingSuggestions({
             preference.toggle();
           }}
         >
-          <TextCursorInput size={18} />
+          {preference.enabled ? "Suggestions" : "Sans suggestions"}
         </ControlButton>
         <WritingSuggestionOptions preference={preference} disabled={disabled} />
-      </ControlGroup>
+      </span>
       <span className={s.srOnly} role="status" aria-live="polite">
         {notice}
       </span>
-      {shown &&
+      {shown && chosen &&
         createPortal(
-          <div
-            ref={popup}
-            popover="manual"
-            className={`material-frost ${s.popup} ${view ? "motion-enter" : "motion-exit"}`}
-            data-closing={view ? undefined : ""}
-          >
-            <div className={s.heading}>
-              Suggestions
-              <TooltipButton
-                className={s.lightbulb}
-                tooltip={
-                  preference.hints
-                    ? "Masquer les explications"
-                    : "Afficher les explications"
-                }
-                aria-label={
-                  preference.hints
-                    ? "Masquer les explications"
-                    : "Afficher les explications"
-                }
-                aria-pressed={preference.hints}
-                onPointerDown={(event) => event.preventDefault()}
-                onMouseDown={(event) => event.preventDefault()}
-                onClick={preference.toggleHints}
-              >
-                <HintIcon aria-hidden="true" />
-              </TooltipButton>
-            </div>
-            <div
-              id={id}
-              role="listbox"
-              className={s.list}
-              aria-label="Suggestions de mots et expressions"
-            >
-              {shown.items.map((item, index) => {
-                const category = suggestionCategory(item),
-                  CategoryIcon = categoryIcons[category],
-                  selected = shown.selected === index;
-                return (
-                  <Fragment key={`${item.text}:${index}`}>
-                    {(index === 0 ||
-                      suggestionCategory(shown.items[index - 1]) !==
-                        category) && (
-                      <div className={s.category} role="presentation">
-                        <CategoryIcon aria-hidden="true" />
-                        <span>{categoryLabels[category]}</span>
-                      </div>
-                    )}
+          <div ref={popup} popover="manual" className={`${s.popup} ${view ? "motion-fade-in" : "motion-exit"}`} data-closing={view ? undefined : ""}>
+            {pale && <span ref={ghost} className={s.ghost} aria-hidden="true">{pale}</span>}
+            <div className={s.card}>
+              <div id={id} role="listbox" className={s.list} aria-label="Suggestions de mots et expressions">
+                {shown.items.map((item, index) => {
+                  const written = typedOf(shown, item), on = item === chosen, mine = item.kind === "saved";
+                  return (
                     <SurfaceButton
+                      key={`${item.text}:${index}`}
                       id={`${id}-${index}`}
                       role="option"
                       className={s.option}
+                      style={{ "--tone": LOOKS[suggestionType(item)].tone } as CSSProperties}
+                      data-on={on || undefined}
                       aria-label={item.text}
-                      aria-selected={selected}
+                      aria-description={mine ? "Dans mon vocabulaire" : undefined}
+                      aria-selected={shown.selected === index}
                       tabIndex={-1}
                       onPointerDown={(event) => event.preventDefault()}
                       onMouseDown={(event) => event.preventDefault()}
-                      onMouseMove={() =>
-                        view &&
-                        view.selected !== index &&
-                        setView({ ...view, selected: index })
-                      }
+                      onMouseMove={() => view && view.selected !== index && setView({ ...view, selected: index })}
                       onClick={() => view && accept(index)}
                     >
-                      <span className={s.text}>{item.text}</span>
-                      {item.kind === "saved" && (
-                        <SavedWordIcon
-                          className={s.savedIcon}
-                          aria-hidden="true"
-                        />
-                      )}
-                      {(selected || (shown.selected < 0 && index === 0)) && (
-                        <kbd
-                          className={`${s.key} motion-fade-in`}
-                          data-quiet={selected ? undefined : ""}
-                          aria-hidden="true"
-                        >
-                          Tab
-                        </kbd>
-                      )}
+                      <span className={s.text}><i>{written}</i>{item.text.slice(written.length)}</span>
+                      {mine && <SavedWordIcon size={iconSize.sm} className={s.saved} aria-hidden="true" />}
+                      {on && <kbd aria-hidden="true">Tab</kbd>}
                     </SurfaceButton>
-                  </Fragment>
-                );
-              })}
-            </div>
-            {/* One fixed-height note: an explanation or the key hint, so rows never move. */}
-            <div
-              className={s.note}
-              data-compact={preference.hints ? undefined : ""}
-              aria-live="polite"
-            >
-              {preference.hints &&
-              shown.selected >= 0 &&
-              shown.items[shown.selected]?.hint ? (
-                <span
-                  className={`${s.explanation} motion-fade-in`}
-                  key={shown.selected}
-                >
-                  {shown.items[shown.selected]
-                    .hint!.replace(/[«»<>]/g, "")
-                    .replace(/\s+/g, " ")
-                    .trim()}
-                </span>
-              ) : (
-                <span className={s.keys} aria-hidden="true">
-                  <span>
-                    <kbd>↑↓</kbd>choisir
-                  </span>
-                  <span>
-                    <kbd>Tab</kbd>insérer
-                  </span>
-                  <span>
-                    <kbd>Échap</kbd>fermer
-                  </span>
-                </span>
-              )}
+                  );
+                })}
+              </div>
+              {/* Under the list, not inside it: the rows never move under a resting pointer. */}
+              <About item={chosen} why={preference.hints} />
             </div>
           </div>,
           document.body,

@@ -159,6 +159,11 @@ function startLayer() {
     frame = 0;
     const modal = stack.at(-1);
     const top = modal ? boxToMove(modal) : fakePopup();
+    // A band passes over the row as it rises, and ends clear of it: looked at once it is still, never moved on its way.
+    if (top?.dataset.look === "band" && top.getAnimations().some((one) => one.playState === "running")) {
+      again = true;
+      return;
+    }
     if (moved && moved !== top) dropClear(moved);
     moved = top;
     if (top) keepPopupClear(top, element, again);

@@ -81,7 +81,7 @@ async function wordOverText(page: Page) {
 async function freezeAt(page: Page, ms: number) {
   await page.evaluate((ms) => {
     const tooltip = document.querySelector(".interactive-word-hover-tooltip")!;
-    for (const animation of document.getAnimations()) {
+    for (const animation of document.getAnimations().filter((one) => one.effect?.getTiming().iterations !== Infinity)) {
       const target = (animation.effect as KeyframeEffect | null)?.target as Element | null;
       // The popup and what's inside it only: rewinding the dialog's own finished entrance would fade it.
       if (target && tooltip.contains(target)) {
@@ -236,7 +236,7 @@ for (const style of ["focus", "classic"] as const)
     // From its first frame, the text behind can't be read through it: at most a faint trace.
     for (const shot of frames) expect(shot.bleed, `${shot.ms} ms: text behind`).toBeLessThan(40);
     // Settled, its own text has the contrast reading text needs, over the busy page.
-    await page.evaluate(() => document.getAnimations().forEach((animation) => animation.finish()));
+    await page.evaluate(() => document.getAnimations().filter((one) => one.effect?.getTiming().iterations !== Infinity).forEach((animation) => animation.finish()));
     const readings = await popupContrast(page);
     test.info().annotations.push({ type: "contrast", description: JSON.stringify(readings) });
     expect(readings.length).toBeGreaterThanOrEqual(2);
@@ -267,7 +267,7 @@ test("one calm arrival, a glide from word to word, no blink across a gap, nothin
   // The wrapper may glide (a transition), never animate its arrival.
   expect(await popup(page).evaluate((element) => element.getAnimations().filter((animation) => "animationName" in animation).length)).toBe(0);
   // Word to word: the same popup moves; it doesn't vanish and arrive again.
-  await page.evaluate(() => document.getAnimations().forEach((animation) => animation.finish()));
+  await page.evaluate(() => document.getAnimations().filter((one) => one.effect?.getTiming().iterations !== Infinity).forEach((animation) => animation.finish()));
   await popup(page).evaluate((element) => ((element as HTMLElement & { _probe?: boolean })._probe = true));
   const before = await popup(page).boundingBox();
   await words.nth(1).hover();

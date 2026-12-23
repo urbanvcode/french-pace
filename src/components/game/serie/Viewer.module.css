@@ -1,0 +1,137 @@
+/* SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0 */
+/* A badge or a stamp, to look at. The window, its colour and the strip are those of the moment it is won. */
+.viewer {
+  --size: min(58dvh, 60vw);
+}
+.hall {
+  position: absolute;
+  inset: 0;
+  /* Clipped, not scrollable: the browser must never move the strip on its own. */
+  overflow: clip;
+  cursor: grab;
+  touch-action: pan-y;
+}
+.hall:active {
+  cursor: grabbing;
+}
+.face {
+  display: grid;
+  width: 100%;
+  height: 100%;
+}
+.face > * {
+  --size: 100% !important;
+  filter: none;
+}
+.hall img {
+  user-select: none;
+}
+.foot {
+  position: absolute;
+  right: 19rem;
+  bottom: var(--space-7);
+  left: var(--space-7);
+  display: flex;
+  align-items: end;
+  gap: var(--space-7);
+}
+.told {
+  flex: 1 1 24rem;
+  min-width: 0;
+}
+.told small {
+  color: color-mix(in srgb, var(--ink) 70%, var(--tone));
+  font-size: var(--type-xl);
+  font-weight: 650;
+}
+.told h2 {
+  color: color-mix(in srgb, var(--tone) 62%, var(--ink));
+  font-size: clamp(var(--type-5xl), 5.4vw, var(--type-7xl));
+  font-weight: 750;
+  line-height: 1;
+  letter-spacing: -0.055em;
+  text-wrap: balance;
+}
+.told p {
+  margin-top: var(--space-2);
+  font-size: var(--type-xl);
+}
+.where {
+  margin-right: var(--space-2);
+  color: color-mix(in srgb, var(--ink) 70%, var(--tone));
+  font-size: var(--type-lg);
+  font-weight: 650;
+  white-space: nowrap;
+}
+.close {
+  --control-tint: var(--tone);
+  position: absolute;
+  top: var(--space-6);
+  right: var(--space-6);
+}
+/* The five stages: the one in view stands taller, on the others' line. */
+.film {
+  display: flex;
+  flex: none;
+  align-items: end;
+  gap: var(--space-3);
+}
+.film button {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-2);
+  width: 4.75rem;
+  color: color-mix(in srgb, var(--ink) 74%, var(--tone));
+  font-size: var(--type-md);
+  font-weight: 600;
+  white-space: nowrap;
+  transition: transform var(--motion-slow) var(--motion-ease-out);
+}
+.film button > span {
+  filter: none;
+  transition: transform var(--motion-slow) var(--motion-ease-out);
+}
+.film button:hover > span {
+  transform: translateY(-4px);
+}
+.film [aria-pressed="true"] {
+  color: var(--ink);
+  font-weight: 750;
+}
+.film [aria-pressed="true"] > span {
+  transform: translateY(-8px) scale(1.16);
+}
+@media (max-width: 1250px) {
+  .foot {
+    flex-direction: column;
+    align-items: start;
+    gap: var(--space-4);
+  }
+  .viewer {
+    --size: min(48dvh, 60vw);
+  }
+  .told {
+    flex: none;
+  }
+}
+@media (max-width: 700px) {
+  .viewer {
+    --size: min(40dvh, 72vw);
+  }
+  .foot {
+    right: var(--space-5);
+    bottom: 8.5rem;
+    left: var(--space-5);
+  }
+  .film {
+    gap: var(--space-1);
+  }
+  .film button {
+    width: 3.9rem;
+    font-size: var(--type-sm);
+  }
+  .close {
+    top: var(--space-4);
+    right: var(--space-4);
+  }
+}

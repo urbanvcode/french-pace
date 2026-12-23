@@ -34,7 +34,7 @@ export default function ActivityResourcePreview({
       const style = doc.createElement("style");
       style.id = "activity-resource-preview-style";
       style.textContent = `
-        .app-menu, .compact-menu, .topbar, .footer, [data-shelf], [data-tutor-launcher], [data-tutor-dock], .selection-tutor-action,
+        [data-app-menu], .topbar, .footer, [data-shelf], [data-tutor-launcher], [data-tutor-dock], .selection-tutor-action,
         a[href="/grammar#lecons-enregistrees"] { display: none !important; }
         .main { margin: 0 !important; min-height: 100vh !important; padding: 0 !important; }
         .page { max-width: none !important; padding: 0 !important; }

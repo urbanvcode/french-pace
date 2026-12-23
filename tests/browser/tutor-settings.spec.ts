@@ -288,7 +288,7 @@ test("archive: a conversation leaves the list, waits under Archivées, and comes
   await expect(rows).toHaveCount(0);
   await page.locator("[data-archived-filter]").click();
   await expect(rows).toHaveCount(1);
-  await expectControlRowsMatch(page);
+  await expectControlRowsMatch(page, 0);
 });
 
 test("Réglages: the counts come from the database, and the reset says what it clears", async ({ page }) => {

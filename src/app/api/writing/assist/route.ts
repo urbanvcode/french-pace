@@ -98,9 +98,15 @@ async function queuedPOST(request: Request) {
     const activityAttempt = await db.scheduledActivityAttempt.findUnique({
       where: { writingPromptId: task.id },
     });
-    const activity = activityAttempt
-      ? JSON.parse(activityAttempt.activityJson)
-      : null;
+    // A workshop's own sentences: its prompt carries the workshop's id, and the consigne itself.
+    const workshop =
+      task.promptType === "atelier"
+        ? await db.scheduledActivityAttempt.findUnique({
+            where: { id: task.id.replace(/^atelier-/, "") },
+          })
+        : null;
+    const owner = activityAttempt ?? workshop;
+    const activity = owner ? JSON.parse(owner.activityJson) : null;
     const practiceInstructions = activityAttempt
       ? requireExercise(activityAttempt).instructions
       : task.instructions;

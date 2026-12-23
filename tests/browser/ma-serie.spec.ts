@@ -32,7 +32,7 @@ test.beforeEach(async () => {
   });
 });
 
-const moment = (page: Page) => page.getByRole("dialog", { name: /^Gagné/ });
+const moment = (page: Page) => page.getByRole("region", { name: /^Gagné/ });
 async function open(page: Page, { theme = "light", width = 1400, keepNews = false } = {}) {
   await page.addInitScript((value) => {
     localStorage.setItem("frenchprep:appearance", JSON.stringify({ theme: value, accent: "green" }));
@@ -54,7 +54,7 @@ test("what is won is shown once, then kept with its day", async ({ page }) => {
   await expect(won).toBeVisible();
   // First word, five in a day, one with œ, a Français libre session, and the first badge of words.
   for (const name of ["Première pousse", "Les cinq macarons", "L’œuf", "En liberté", "La lavande"]) await expect(won.getByText(name, { exact: true })).toBeVisible();
-  await won.getByRole("button", { name: "Super" }).click();
+  await won.getByRole("button", { name: "Fermer" }).click();
   await expect(won).toHaveCount(0);
   const stamps = page.getByRole("region", { name: "Les petites victoires" });
   await expect(stamps.getByRole("button", { name: "Première pousse, gagné" })).toBeVisible();
@@ -70,7 +70,7 @@ test("what is won is shown once, then kept with its day", async ({ page }) => {
   await page.keyboard.press("ArrowRight");
   // One still to win says what wins it, without its picture.
   await expect(page.getByRole("dialog", { name: "Coup de cœur" })).toContainText("Un premier mot favori.");
-  await expect(page.getByRole("dialog", { name: "Coup de cœur" }).locator('img:not([src*="/back-"])')).toHaveCount(0);
+  await expect(page.getByRole("dialog", { name: "Coup de cœur" }).locator('li[data-now] img:not([src*="/back-"])')).toHaveCount(0);
   await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await page.reload();
@@ -78,19 +78,55 @@ test("what is won is shown once, then kept with its day", async ({ page }) => {
   await expect(moment(page)).toHaveCount(0);
 });
 
-test("one thing won at a time grows out of the stage before it", async ({ page }) => {
+test("one thing won at a time opens over the stage before it", async ({ page }) => {
   let asked = 0;
   await page.route("**/api/streak/game?news", (route) => route.fulfill({ json: { news: asked++ ? [] : [{ id: "croissant" }, { id: "v-de-retour", tier: 3 }] } }));
   await open(page, { keepNews: true });
-  const won = page.getByRole("dialog", { name: "Gagné : Le phénix" });
-  await expect(won.getByText("Étape 3", { exact: false })).toBeVisible();
-  await expect(won.locator("img")).toHaveCount(2);
-  await page.waitForTimeout(2400);
-  await won.getByRole("button", { name: "Suivant · 1 sur 2" }).click();
-  await expect(page.getByRole("dialog", { name: "Gagné : Le croissant du dimanche" })).toBeVisible();
-  await page.getByRole("button", { name: "Super" }).click();
-  await expect(page.getByRole("dialog")).toHaveCount(0);
+  const won = page.getByRole("region", { name: "Gagné : Le phénix" });
+  await expect(won.getByText("Régularité · étape 3 sur 5")).toBeVisible();
+  await expect(won.getByText("Encore 5 retours pour l’étape 4")).toBeVisible();
+  await expect(won.getByText("1 sur 2")).toBeVisible();
+  // The page under it stays in use, and nothing took the focus.
+  await expect(page.locator("dialog[open]")).toHaveCount(0);
+  await won.getByRole("button", { name: "Suivant" }).click();
+  await expect(page.getByRole("region", { name: "Gagné : Le croissant du dimanche" })).toBeVisible();
+  await moment(page).getByRole("button", { name: "Fermer" }).click();
+  await expect(moment(page)).toHaveCount(0);
 });
+
+test("the band leaves by itself, and stays while it is pointed at", async ({ page }) => {
+  let asked = 0;
+  await page.route("**/api/streak/game?news", (route) => route.fulfill({ json: { news: asked++ ? [] : [{ id: "croissant" }] } }));
+  await open(page, { keepNews: true });
+  await expect(moment(page)).toBeVisible();
+  await moment(page).hover();
+  await page.waitForTimeout(8000);
+  await expect(moment(page)).toBeVisible();
+  await page.mouse.move(700, 100);
+  await expect(moment(page)).toHaveCount(0, { timeout: 10_000 });
+});
+
+for (const [look, name] of [["travel", "Le voyage"], ["wall", "Le mur"]] as const)
+  test(`« ${name} » takes the whole window, chosen and tried in Réglages`, async ({ page }) => {
+    await page.route("**/api/streak/game?news", (route) => route.fulfill({ json: { news: [] } }));
+    await page.goto("/settings?tab=appearance");
+    const setting = page.locator("[data-won-look-setting]");
+    await setting.getByRole("tab", { name }).click();
+    expect(await page.evaluate(() => localStorage.getItem("frenchprep:won-look"))).toBe(look);
+    await setting.getByRole("button", { name: "Essayer" }).click();
+    const won = page.getByRole("dialog", { name: "Gagné : La bougie" });
+    await expect(won.getByRole("heading", { name: "La bougie" })).toBeVisible();
+    await expect(won.locator("[data-shelf]"), "the bottom row steps aside").toBeHidden();
+    // A press before the badge is in its place only takes it there: this one goes on.
+    await page.waitForTimeout(2200);
+    await won.getByRole("button", { name: "Suivant" }).click();
+    const stamp = page.getByRole("dialog", { name: "Gagné : Le perroquet" });
+    await expect(stamp.getByRole("button", { name: "Continuer" })).toBeVisible();
+    await stamp.getByRole("button", { name: "Continuer" }).click();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    // An example counts for nothing.
+    expect(await db.practiceSession.findUnique({ where: { id: "streak-game" } }).then((row) => row?.metaJson)).not.toContain("perroquet");
+  });
 
 test("it shows on whatever page it is won, after what the learner is doing", async ({ page }) => {
   await open(page);
@@ -104,7 +140,7 @@ test("it shows on whatever page it is won, after what the learner is doing", asy
   await page.waitForTimeout(3500);
   await expect(moment(page), "not while typing").toHaveCount(0);
   await field.fill("");
-  await expect(page.getByRole("dialog", { name: "Gagné : Coup de cœur" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Gagné : Coup de cœur" })).toBeVisible();
   await page.getByRole("button", { name: "Voir dans Ma série" }).click();
   await expect(page).toHaveURL(/\/serie$/);
   await expect(page.getByRole("button", { name: "Coup de cœur, gagné" })).toBeVisible();
@@ -128,8 +164,8 @@ test("a Bouclier mends a missed day, books one ahead and gives it back; the goal
   await day(addDays(today, -1)).click();
   await page.getByRole("button", { name: "Protéger ce jour" }).click();
   // The mended run is three days long, which wins the candle: shown at once.
-  await expect(page.getByRole("dialog", { name: "Gagné : La bougie" })).toBeVisible();
-  await page.getByRole("button", { name: "Super" }).click();
+  await expect(page.getByRole("region", { name: "Gagné : La bougie" })).toBeVisible();
+  await moment(page).getByRole("button", { name: "Fermer" }).click();
   await expect(day(addDays(today, -1))).toHaveAttribute("aria-label", /Protégé par un Bouclier/);
   await expect(flame.getByRole("heading", { level: 1 })).toContainText("2");
   await expect(flame.getByText("4 Boucliers")).toBeVisible();

@@ -295,3 +295,92 @@
     gap: var(--space-4);
   }
 }
+
+/* ---- the wide card of an activity (23 Dec 2026): the competence's own soft colour, the path on top ---- */
+.stage {
+  padding: var(--space-6);
+  border-radius: var(--r-xl);
+  background: color-mix(in srgb, var(--screen-tint) 11%, var(--surface-card));
+  box-shadow: var(--shadow-2);
+  overflow-x: visible;
+  --action: var(--screen-tint);
+}
+/* The question and its work stand side by side when the card itself is wide enough. */
+.stage [data-quiz-question] {
+  container: quiz-card / inline-size;
+}
+.stage .path {
+  --stop: var(--control-row-h);
+}
+.stage .path ol::before {
+  height: 3px;
+  border-radius: var(--r-pill);
+  background: color-mix(in srgb, var(--screen-tint) 26%, var(--surface-card));
+}
+.stage .stop {
+  background: var(--surface-card);
+  box-shadow: 0 0 0 7px color-mix(in srgb, var(--screen-tint) 11%, var(--surface-card));
+  color: color-mix(in srgb, var(--screen-tint) 55%, var(--ink));
+  font-size: var(--type-lg);
+  font-weight: 700;
+}
+.stage .stop[data-done] {
+  background: color-mix(in srgb, var(--screen-tint) 34%, var(--surface-card));
+  color: color-mix(in srgb, var(--screen-tint) 28%, var(--ink));
+}
+.stage .stop[data-verdict="correct"] {
+  background: color-mix(in srgb, var(--state-correct) 28%, var(--surface-card));
+  color: var(--state-correct-ink);
+}
+.stage .stop[data-verdict="partial"] {
+  background: color-mix(in srgb, var(--state-partial) 28%, var(--surface-card));
+  color: var(--state-partial-ink);
+}
+.stage .stop[data-verdict="incorrect"] {
+  background: color-mix(in srgb, var(--state-incorrect) 26%, var(--surface-card));
+  color: var(--state-incorrect-ink);
+}
+.stage .pathRing {
+  border-width: 2.5px;
+}
+.stage .main.main {
+  padding-block: 0;
+  padding-inline: var(--space-6);
+  font-size: var(--type-lg);
+  font-weight: 700;
+}
+/* Many questions: the stops shrink before they touch. */
+.stage .path:has(li:nth-child(13)) {
+  --stop: 2.1rem;
+}
+@media (max-width: 900px) {
+  .stage .path:has(li:nth-child(9)) {
+    --stop: 1.7rem;
+  }
+}
+@media (max-width: 640px) {
+  .stage {
+    padding: var(--space-5) var(--space-4);
+  }
+  .stage .path {
+    --stop: 2rem;
+  }
+  .stage .path:has(li:nth-child(8)) {
+    --stop: 1.45rem;
+  }
+  .stage .foot {
+    flex-wrap: nowrap;
+  }
+  .stage .foot .note {
+    flex-basis: 0;
+    min-width: 0;
+  }
+  .stage .main.main {
+    padding-inline: var(--space-4);
+    font-size: var(--type-base);
+  }
+  .stage .stop {
+    box-shadow: none;
+    font-size: var(--type-sm);
+  }
+}

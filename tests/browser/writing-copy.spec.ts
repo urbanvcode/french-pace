@@ -22,6 +22,7 @@ const shot = async (page: Page, name: string) => {
   const folder = process.env.FRENCHPREP_COPY_SHOTS_DIR;
   if (folder) await page.screenshot({ path: path.join(folder, `${name}.png`) });
 };
+const ways = (page: Page) => page.getByRole("group", { name: "Façon de recopier" });
 async function open(page: Page) {
   const example = (content: string) => ({ title: "Exemple", content, englishTranslation: "", tips: ["Un conseil."], ideas: [], formulas: [], structures: [], plan: [], analysis: { sections: [], connectors: [], languageChoices: [], importantWords: [] } });
   const versions: object[] = [{ id: "v1", action: "model_answer", sourceText: "", provider: "test", createdAt: new Date().toISOString(), result: example(MODEL) }];
@@ -41,7 +42,7 @@ async function open(page: Page) {
   await page.route("**/api/writing/history**", (route) => route.fulfill({ json: { items: [], total: 0 } }));
   await page.goto(`/writing?prompt=${promptId}`);
   await expect(page.getByRole("textbox", { name: "Votre réponse", exact: true })).toHaveValue(DRAFT);
-  await page.getByRole("tab", { name: "Exemple", exact: true }).click();
+  await page.getByRole("complementary", { name: "Consigne et aides de rédaction" }).getByRole("button", { name: "Exemple", exact: true }).click();
   return { asked, saved };
 }
 
@@ -49,15 +50,15 @@ for (const width of [1440, 390])
   test(`an example is written again over its faded self, with holes or from memory at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 1000 });
     const { saved } = await open(page);
-    const panel = page.getByRole("tabpanel", { name: "Exemple", exact: true });
-    await panel.getByRole("button", { name: "Recopier pour m’entraîner", exact: true }).click();
+    const panel = page.getByRole("complementary", { name: "Consigne et aides de rédaction" });
+    await panel.getByRole("button", { name: "Recopier", exact: true }).click();
     const box = page.getByRole("textbox", { name: "Recopier l’exemple", exact: true });
     const rest = page.locator("[data-copy-rest]");
     await expect(box).toBeFocused();
     await expect(rest).toHaveText(MODEL);
     // The writing comes into view by itself, and the three ways fit side by side.
     await expect(box).toBeInViewport({ ratio: 0.5 });
-    await expect(page.getByRole("tab", { name: "De mémoire", exact: true })).toBeInViewport({ ratio: 1 });
+    await expect(ways(page).getByRole("button", { name: "De mémoire", exact: true })).toBeInViewport({ ratio: 1 });
     await expect(page.getByRole("button", { name: "Revenir à mon texte", exact: true })).toBeInViewport({ ratio: 1 });
     await shot(page, `copy-start-${width}`);
     await box.pressSequentially("Bonjour Alban,\n\nJe marche régulièrement le week-end et je conais bien les chemins autour de ma ville. Le mois dern");
@@ -75,7 +76,7 @@ for (const width of [1440, 390])
     await shot(page, `copy-full-${width}`);
 
     // The three ways are free: each keeps its text, and the model hides while it is recalled.
-    await page.getByRole("tab", { name: "À trous", exact: true }).click();
+    await ways(page).getByRole("button", { name: "À trous", exact: true }).click();
     await expect(box).toHaveValue("");
     await box.pressSequentially("Bonjour Alban,\n\nJe ");
     await expect(panel).toContainText("Le modèle est caché");
@@ -83,12 +84,12 @@ for (const width of [1440, 390])
     await page.getByRole("button", { name: "Montrer le mot", exact: true }).click();
     await expect(page.getByText("Le mot : marche")).toBeVisible();
     await shot(page, `copy-gaps-${width}`);
-    await page.getByRole("tab", { name: "De mémoire", exact: true }).click();
+    await ways(page).getByRole("button", { name: "De mémoire", exact: true }).click();
     await page.waitForTimeout(500);
     await shot(page, `copy-memory-${width}`);
     await page.reload();
-    await expect(page.getByRole("tab", { name: "De mémoire", exact: true })).toHaveAttribute("aria-selected", "true");
-    await page.getByRole("tab", { name: "Recopier", exact: true }).click();
+    await expect(ways(page).getByRole("button", { name: "De mémoire", exact: true })).toHaveAttribute("aria-pressed", "true");
+    await ways(page).getByRole("button", { name: "Recopier", exact: true }).click();
     await expect(box).toHaveValue(/Le mois dern$/u);
     await box.fill(MODEL.replace(/’/gu, "'").replace("connais", "conais").replace(" ?", "?"));
     await expect(page.getByRole("status").filter({ hasText: "Texte complet" })).toContainText("1 point à revoir");
@@ -104,14 +105,16 @@ for (const width of [1440, 390])
 test("another example is one press away, and the earlier one is kept", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 1000 });
   const { asked } = await open(page);
-  const panel = page.getByRole("tabpanel", { name: "Exemple", exact: true });
+  const panel = page.getByRole("complementary", { name: "Consigne et aides de rédaction" });
   await expect(panel).toContainText("dix kilomètres");
-  await panel.getByRole("button", { name: "Un autre exemple", exact: true }).click();
+  await panel.getByRole("button", { name: "Autre version, versions gardées, copier", exact: true }).click();
+  await page.getByRole("menuitem", { name: "Un autre exemple", exact: true }).click();
   await expect(panel).toContainText("Depuis cet été");
   expect(asked).toHaveLength(1);
   expect(asked[0]).toMatchObject({ action: "model_answer", mode: "refresh" });
   expect(asked[0].refinement).toContain("d’autres idées");
   expect(asked[0].refinement.length).toBeLessThanOrEqual(500);
-  await panel.getByRole("button", { name: "Aide enregistrée", exact: true }).click();
-  await expect(panel).toContainText("2 versions enregistrées");
+  await panel.getByRole("button", { name: "Autre version, versions gardées, copier", exact: true }).click();
+  await page.getByRole("menuitem", { name: "Versions gardées", exact: true }).click();
+  await expect(panel.getByRole("group", { name: "Versions gardées" }).getByRole("button")).toHaveCount(2);
 });

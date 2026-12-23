@@ -285,6 +285,11 @@ html[data-page-glass="off"] .material-panel {
   -webkit-backdrop-filter: blur(6px) saturate(0.8);
   backdrop-filter: blur(6px) saturate(0.8);
 }
+/* The page stays readable behind a popup, as in the versions the user chose. */
+.material-dialog:is([data-look="band"], [data-look="window"])::backdrop {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
 /* Two kept dialogs whose scrim blurs less (the Planifier's and the grammar quiz's), moved here from
  * globals.css in 14.2a unchanged; their scrim colours stay with their screens. After the rule above,
  * so the Planifier's wins over .material-dialog's as it did. */
@@ -329,7 +334,7 @@ html[data-page-glass="off"] .material-panel {
 .material-dialog::backdrop {
   animation: motion-fade-in var(--motion-enter) var(--motion-ease-out) both;
 }
-.material-dialog[data-closing]::backdrop {
+.material-dialog:is([data-closing], [data-tucking])::backdrop {
   animation: motion-fade-out var(--motion-exit) var(--motion-ease-in) both;
 }
 

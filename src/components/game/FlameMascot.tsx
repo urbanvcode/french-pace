@@ -44,8 +44,9 @@ const SPARKS = [22, 98, 44, 80, 62];
  * The streak's mascot (redrawn 22 Dec 2026): a flame that burns. Asleep and grey until today counts, happy
  * when lit, cheering at a milestone, worried when the streak is at risk; its colour follows the tier.
  * Its tongues are drawn again at every frame, with waves that climb and lick, small flames that leave the
- * tip, sparks and a flickering glow; the face sits on its heart, which stays still. Small ones, and all of
- * them under reduced motion, are drawn once. It rests when it is off the screen.
+ * tip, sparks and a flickering glow; the face sits on its heart, which stays still. It burns at every size
+ * (the user, 23 Dec 2026); a small one leaves out the sparks and the glow. Under reduced motion it is drawn
+ * once, and it rests when it is off the screen.
  */
 export default function FlameMascot({
   days,
@@ -66,12 +67,13 @@ export default function FlameMascot({
   const root = useRef<HTMLSpanElement>(null);
   const tier = mood === "asleep" ? "none" : flameTier(Math.max(1, days));
   const small = size < 44;
-  const alive = size >= 80;
+  /** Room for the sparks, the loose flames and the glow. */
+  const whole = size >= 80;
   const burn = BURN[mood];
-  const shape = (index: number, time: number) => tonguePath({ ...TONGUES[index], lick: TONGUES[index].lick * burn.lick, height: TONGUES[index].height * burn.tall }, time);
+  const shape = (index: number, time: number) => tonguePath({ ...TONGUES[index], lick: TONGUES[index].lick * burn.lick * (small ? 1.35 : 1), height: TONGUES[index].height * burn.tall }, time);
   useEffect(() => {
     const element = root.current;
-    if (!element || !alive || matchMedia("(prefers-reduced-motion: reduce)").matches || document.documentElement.dataset.reducedMotion === "true") return;
+    if (!element || matchMedia("(prefers-reduced-motion: reduce)").matches || document.documentElement.dataset.reducedMotion === "true") return;
     const tongues = [...element.querySelectorAll<SVGPathElement>("[data-tongue]")];
     const loose = [...element.querySelectorAll<SVGPathElement>("[data-loose]")];
     const sparks = [...element.querySelectorAll<SVGCircleElement>("[data-spark]")];
@@ -82,8 +84,8 @@ export default function FlameMascot({
     const draw = (now: number) => {
       frame = requestAnimationFrame(draw);
       const passed = now - last;
-      // Thirty times a second is enough for fire.
-      if (passed < 30) return;
+      // Thirty times a second is enough for fire, twenty for a small one.
+      if (passed < (small ? 48 : 30)) return;
       last = now;
       time += (Math.min(passed, 100) / 1000) * burn.speed;
       tongues.forEach((path, index) => path.setAttribute("d", shape(index, time)));
@@ -112,12 +114,12 @@ export default function FlameMascot({
       seen.disconnect();
       cancelAnimationFrame(frame);
     };
-    // The mood sets how it burns; its size decides whether it lives.
+    // The mood and the size set how it burns.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [mood, alive, play]);
+  }, [mood, small, whole, play]);
   return (
-    <span key={play} ref={root} className={`${s.flame} ${className}`} data-part="flame-mascot" data-played={play ? "" : undefined} data-tier={tier} data-mood={mood} data-still={!alive || undefined} style={{ "--flame-size": `${size}px` } as CSSProperties} aria-hidden="true">
-      {alive && mood !== "asleep" && <span className={s.halo} data-glow />}
+    <span key={play} ref={root} className={`${s.flame} ${className}`} data-part="flame-mascot" data-played={play ? "" : undefined} data-tier={tier} data-mood={mood} style={{ "--flame-size": `${size}px` } as CSSProperties} aria-hidden="true">
+      {whole && mood !== "asleep" && <span className={s.halo} data-glow />}
       <svg viewBox="0 0 120 140">
         <defs>
           <linearGradient id={`${id}outer`} x1="0" y1="0" x2="0" y2="1">
@@ -133,9 +135,9 @@ export default function FlameMascot({
             <stop className={s.heart} offset="0.75" />
           </linearGradient>
         </defs>
-        {alive && mood !== "asleep" && SPARKS.map((x, index) => <circle key={x} data-spark className={s.spark} cx={x} cy="60" r={index % 2 ? 1.7 : 2.5} opacity="0" />)}
+        {whole && mood !== "asleep" && SPARKS.map((x, index) => <circle key={x} data-spark className={s.spark} cx={x} cy="60" r={index % 2 ? 1.7 : 2.5} opacity="0" />)}
         <g className={s.body}>
-          {alive && mood !== "asleep" && [0, 1].map((index) => <path key={index} data-loose fill={`url(#${id}outer)`} opacity="0" />)}
+          {whole && mood !== "asleep" && [0, 1].map((index) => <path key={index} data-loose fill={`url(#${id}outer)`} opacity="0" />)}
           {TONGUES.map((tongue, index) => (
             <path key={index} data-tongue fill={`url(#${id}${tongue.part})`} d={shape(index, 0.6)} />
           ))}

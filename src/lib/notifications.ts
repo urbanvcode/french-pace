@@ -191,6 +191,10 @@ export function availableUpdateNotice(info: {
   };
 }
 
+/** A newer version is out: Aide carries a small dot in the menu until it is installed. */
+export const UPDATE_WAITS = "frenchprep:update-waits";
+export const updateWaits = (notices: ServerNotice[]) => notices.some((notice) => notice.id.startsWith("available:"));
+
 /** What the small notice was doing when the learner dealt with it, so the bell needn't say it again. */
 export const NOTICE_HANDLED = "frenchprep:job-notice-handled";
 export type NoticeHandled = { id: string; kind: JobEvent["kind"]; retried: boolean };

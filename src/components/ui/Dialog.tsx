@@ -7,13 +7,17 @@ import {
   useId,
   useRef,
   useState,
+  useSyncExternalStore,
+  type CSSProperties,
   type ReactNode,
   type RefObject,
 } from "react";
 import { createPortal } from "react-dom";
 import { motionMs } from "@/lib/motion";
 import ControlButton, { ControlGroup } from "./ControlButton";
-import { CloseIcon, CorrectIcon, iconSize } from "./icons";
+import { CloseIcon, CorrectIcon, MinimizeIcon, iconSize } from "./icons";
+import { readPopupLook, subscribePopupLook, type PopupLook } from "@/lib/popup-look";
+import { tuck, untuck, type Tucked } from "@/lib/tucked";
 import s from "./Dialog.module.css";
 
 /**
@@ -55,6 +59,10 @@ export default function Dialog({
   scrollBody = false,
   headRow = false,
   tools,
+  tone,
+  minimize,
+  onMinimize,
+  look: fixedLook,
   className = "",
 }: {
   open: boolean;
@@ -72,7 +80,7 @@ export default function Dialog({
   size?: "small" | "regular" | "wide" | "large" | "full";
   /** Icon, title and tools on one line, for a window whose content needs the height. */
   headRow?: boolean;
-  /** With headRow: round tools beside « Fermer ». */
+  /** Round tools beside « Réduire » and « Fermer ». */
   tools?: ReactNode;
   /** A round « Fermer » button in the corner, for dialogs with no cancel action of their own. */
   closeButton?: boolean;
@@ -84,11 +92,27 @@ export default function Dialog({
   /** False while something must finish: Escape and outside clicks do nothing. */
   dismissible?: boolean;
   initialFocus?: RefObject<HTMLElement | null>;
+  /** The colour of what the window is about, such as a skill's: its title and its soft ground take it. */
+  tone?: string;
+  /**
+   * « Réduire » (the user, 23 Dec 2026: every popup can be put aside): on for any window with a « Fermer ».
+   * What it says once tucked away, and the work it follows; false for one that makes no sense out of sight.
+   */
+  minimize?: false | Partial<Pick<Tucked, "title" | "text" | "state" | "share" | "startedAt" | "job" | "skill">>;
+  /** For a popup whose place at the foot is kept elsewhere: « Réduire » only tells it. */
+  onMinimize?: () => void;
+  /** For a window that always opens the same way, such as « Créer », in the middle. */
+  look?: PopupLook;
   className?: string;
 }) {
   const element = useRef<HTMLDialogElement>(null);
   const [mounted, setMounted] = useState(open);
   const [closing, setClosing] = useState(false);
+  const chosen = useSyncExternalStore<PopupLook>(subscribePopupLook, readPopupLook, () => "band"), look = fixedLook ?? chosen;
+  const [tucked, setTucked] = useState(false), [tucking, setTucking] = useState(false);
+  const aside = useRef(false);
+  const tuckId = useId();
+  const canTuck = minimize !== false && role === "dialog" && (closeButton || !!minimize);
   const titleId = useId();
   const descriptionId = useId();
 
@@ -109,12 +133,14 @@ export default function Dialog({
     const dialog = element.current;
     if (!mounted || !dialog) return;
     const opener = document.activeElement;
+    aside.current = false;
     lockPageScroll();
     if (!dialog.open) dialog.showModal();
     initialFocus?.current?.focus({ preventScroll: true });
     return () => {
       dialog.close();
-      unlockPageScroll();
+      // Put aside, it has let the page go already.
+      if (!aside.current) unlockPageScroll();
       // Back to what opened it, unless the learner has moved on (typing in a field meanwhile).
       const now = document.activeElement;
       const stillHere = !now || now === document.body || dialog.contains(now);
@@ -130,9 +156,47 @@ export default function Dialog({
   useEffect(() => {
     wanted.current = open;
   }, [open]);
+  /** Out of the way, still there: what is in it goes on, and the row at the foot keeps its place. */
+  const putAside = useCallback(() => {
+    setTucking(true);
+    setTimeout(() => {
+      aside.current = true;
+      element.current?.close();
+      unlockPageScroll();
+      setTucking(false);
+      setTucked(true);
+    }, motionMs("--motion-exit"));
+  }, []);
+  const bringBack = useCallback(() => {
+    aside.current = false;
+    setTucked(false);
+    lockPageScroll();
+    if (element.current && !element.current.open) element.current.showModal();
+  }, []);
+  const said = minimize || {};
+  const name = said.title ?? label ?? (typeof title === "string" ? title : "Fenêtre");
+  const requestId = said.job?.requestId, href = said.job?.href;
+  useEffect(() => {
+    if (!tucked) return;
+    tuck({ id: tuckId, title: name, text: said.text, tone, state: said.state ?? "still", share: said.share, startedAt: said.startedAt, skill: said.skill, job: requestId && href ? { requestId, href } : undefined, open: bringBack });
+  }, [tucked, tuckId, name, said.text, said.state, said.share, said.startedAt, said.skill, requestId, href, tone, bringBack]);
+  // Brought back, closed, or its page left: only work still going on keeps its place at the foot.
+  const lasting = useRef<Tucked["job"]>(undefined);
+  useEffect(() => {
+    lasting.current = requestId && href ? { requestId, href } : undefined;
+  }, [requestId, href]);
+  useEffect(() => {
+    if (!tucked || !mounted) return;
+    return () => {
+      if (aside.current === false || !lasting.current) untuck(tuckId);
+      else tuck({ id: tuckId, title: name, state: "working", job: lasting.current, open: undefined });
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the name it had when it was put aside
+  }, [tucked, mounted, tuckId]);
   const request = useCallback(() => {
     if (dismissible) onClose();
-  }, [dismissible, onClose]);
+    else if (canTuck) putAside();
+  }, [dismissible, onClose, canTuck, putAside]);
 
   if (!mounted || typeof document === "undefined") return null;
 
@@ -149,18 +213,20 @@ export default function Dialog({
     </>
   );
 
-  const close = (
-    <ControlButton
-      variant="icon"
-      size={headRow ? "row" : undefined}
-      tooltip="Fermer"
-      aria-label="Fermer"
-      className={headRow ? undefined : s.close}
-      disabled={!dismissible}
-      onClick={request}
-    >
-      <CloseIcon size={iconSize.md} />
-    </ControlButton>
+  const corner = (canTuck || onMinimize || closeButton || tools) && (
+    <div className={headRow ? s.cornerRow : s.close} data-dialog-corner>
+      {!headRow && tools}
+      {(canTuck || onMinimize) && (
+        <ControlButton variant="icon" size={headRow ? "row" : undefined} tooltip="Réduire" aria-label="Réduire" onClick={onMinimize ?? putAside}>
+          <MinimizeIcon size={iconSize.md} />
+        </ControlButton>
+      )}
+      {closeButton && (
+        <ControlButton variant="icon" size={headRow ? "row" : undefined} tooltip="Fermer" aria-label="Fermer" disabled={!dismissible} onClick={onClose}>
+          <CloseIcon size={iconSize.md} />
+        </ControlButton>
+      )}
+    </div>
   );
 
   return createPortal(
@@ -172,16 +238,23 @@ export default function Dialog({
       aria-labelledby={label ? undefined : titleId}
       aria-describedby={description ? descriptionId : undefined}
       data-closing={closing || undefined}
+      data-toned={tone ? "" : undefined}
+      data-look={look}
+      data-tucking={tucking || undefined}
+      style={tone ? ({ "--tone": tone, "--control-tint": tone } as CSSProperties) : undefined}
       className={`material-dialog ${closing ? "motion-exit" : "motion-enter"} ${s.dialog} ${s[size]} ${scrollBody ? s.scrolling : ""} ${className}`}
       onCancel={(event) => {
         event.preventDefault();
         request();
       }}
       onClose={(event) => {
-        if (event.target === event.currentTarget && wanted.current && event.currentTarget.isConnected && !event.currentTarget.open) event.currentTarget.showModal();
+        if (event.target === event.currentTarget && wanted.current && !aside.current && event.currentTarget.isConnected && !event.currentTarget.open) event.currentTarget.showModal();
       }}
       onClick={(event) => {
         if (event.target !== event.currentTarget) return;
+        // Outside, a popup is put aside, not lost (the user, 23 Dec 2026); a question is cancelled. Without a box, the bare ground is outside.
+        const away = canTuck ? putAside : request;
+        if (look === "open") return away();
         const box = event.currentTarget.getBoundingClientRect();
         if (
           event.clientX < box.left ||
@@ -189,16 +262,16 @@ export default function Dialog({
           event.clientY < box.top ||
           event.clientY > box.bottom
         )
-          request();
+          away();
       }}
     >
-      {closeButton && !headRow && close}
+      {!headRow && corner}
       {headRow ? (
         <header className={s.headRow}>
           {icon}
           <div className={s.headText}>{heading}</div>
           {tools}
-          {closeButton && close}
+          {corner}
         </header>
       ) : (
         <>

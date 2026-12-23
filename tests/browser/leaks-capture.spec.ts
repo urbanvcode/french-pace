@@ -44,11 +44,11 @@ test.describe("leaks capture", () => {
       await prep(page, theme);
       await page.route("**/api/ai/queue", (r) => r.fulfill({ json: failedQueue }));
       await page.goto("/schedule");
-      const bar = page.locator(".ai-job-bar");
+      const bar = page.locator("[data-shelf-button='queue']");
       await expect(bar).toBeVisible();
       await bar.getByRole("button").first().click().catch(() => {});
       await page.waitForTimeout(800);
-      await page.locator(".ai-job-bar details > summary").first().click().catch(() => {});
+      await page.locator("[data-shelf-button='queue'] details > summary").first().click().catch(() => {});
       for (const summary of await page.locator("details > summary").all()) await summary.click().catch(() => {});
       await page.waitForTimeout(500);
       await page.screenshot({ path: `${dir}/queue-error-message-${phase}-${theme}.png` });

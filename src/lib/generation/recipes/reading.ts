@@ -3,7 +3,7 @@ import { z } from "zod";
 import { getFrenchInflections } from "@/lib/french-morphology";
 import { parseGeneratedJson } from "@/lib/ai/parse-generated-json";
 import { quizItemsToExercise, toExerciseQuestion } from "@/lib/quiz/activity-adapter";
-import { quoteInDocument } from "@/lib/quiz/checks";
+import { snapQuote } from "@/lib/quiz/quote";
 import { answerPositionCounts, balanceAnswerPositions } from "@/lib/quiz/positions";
 import { documentText, type QuestionDocument } from "@/lib/quiz/question-prompt";
 import { settleReplyIds, settleReplyVersion } from "@/lib/quiz/reply-version";
@@ -33,6 +33,7 @@ import { questionsPart } from "./questions";
  * reads them. Behind the `reading` flag and off the API allowlist: nothing in the app can
  * start it until the cut-over (6.6), which is gated on the review's clean-set test.
  */
+export { snapQuote };
 export const READING_RECIPE = "reading";
 
 const QUESTION_MIN = 6;
@@ -273,33 +274,6 @@ async function focusDefects(items: unknown, job: ReadingJob) {
       found.push({ code: "weak_distractor", questionId: item.id, message: error instanceof Error ? error.message : "Question trop facile." });
     }
   return found;
-}
-
-const QUOTE_MIN_WORDS = 5;
-const QUOTE_MIN_SHARE = 0.75;
-
-/**
- * Models tidy a quote while copying it: « Nadia choisit… » for a text that says « Elle
- * choisit… ». Told only to cite exactly, a repair repeats it. So a quote that is mostly a run
- * of the document's own words becomes that run, and the check then judges the document's
- * words. A quote that isn't mostly the document's words stays as written, and the check rejects it.
- */
-export function snapQuote(quote: string, document: string) {
-  if (quoteInDocument(quote, document)) return quote;
-  const words = (text: string) => [...text.matchAll(/[\p{L}\p{N}]+(?:[’'-][\p{L}\p{N}]+)*/gu)];
-  const wanted = words(quote).map((match) => match[0].toLocaleLowerCase("fr"));
-  const found = words(document);
-  const text = found.map((match) => match[0].toLocaleLowerCase("fr"));
-  let best = { length: 0, at: 0 };
-  for (let start = 0; start < text.length; start += 1)
-    for (let from = 0; from < wanted.length; from += 1) {
-      let length = 0;
-      while (start + length < text.length && from + length < wanted.length && text[start + length] === wanted[from + length]) length += 1;
-      if (length > best.length) best = { length, at: start };
-    }
-  if (best.length < QUOTE_MIN_WORDS || best.length < wanted.length * QUOTE_MIN_SHARE) return quote;
-  const last = found[best.at + best.length - 1];
-  return document.slice(found[best.at].index, last.index + last[0].length);
 }
 
 /**

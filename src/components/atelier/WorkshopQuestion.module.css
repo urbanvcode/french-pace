@@ -1,0 +1,434 @@
+/* SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0 */
+/* A turn of the workshop. White is what you read or press; the skill's colour is the card. */
+.split {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+  gap: var(--space-5) var(--space-7);
+  color: var(--ink);
+}
+.split :where(p, ol, ul, h2, h3) {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.split i {
+  font-style: normal;
+}
+.ask,
+.work {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: var(--space-4);
+}
+.ask h2 {
+  font-size: var(--type-4xl);
+  font-weight: 750;
+  line-height: 1.15;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+}
+.ask .hero {
+  container-type: inline-size;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+  color: color-mix(in srgb, var(--screen-tint) 82%, var(--ink));
+  font-size: var(--type-6xl);
+  line-height: 1;
+  letter-spacing: -0.05em;
+}
+.ask small {
+  color: var(--ink-muted);
+  font-size: var(--type-base);
+}
+.work h3 {
+  font-size: var(--type-2xl);
+  font-weight: 700;
+  letter-spacing: -0.025em;
+}
+
+/* ---- what there is to read ---- */
+.sheet,
+.audio,
+.letter,
+.twins p {
+  border-radius: var(--r-xl);
+  background: var(--surface-card);
+  font-size: var(--type-2xl);
+  font-weight: 550;
+  line-height: 1.55;
+  letter-spacing: -0.015em;
+}
+.split .sheet {
+  padding: var(--space-5) var(--space-6);
+}
+.sheet[data-long] {
+  font-size: var(--type-xl);
+  font-weight: 450;
+}
+.sheet b,
+.notebook b,
+.talk b {
+  display: block;
+  color: color-mix(in srgb, var(--screen-tint) 80%, var(--ink));
+  font-size: var(--type-md);
+  font-weight: 650;
+  letter-spacing: 0;
+}
+.slot {
+  display: inline-block;
+  min-width: 4.2ch;
+  padding-inline: 0.35em;
+  border-radius: var(--r-md);
+  background: color-mix(in srgb, var(--screen-tint) 18%, var(--surface-card));
+  color: color-mix(in srgb, var(--screen-tint) 80%, var(--ink));
+  font-weight: 700;
+  line-height: 1.35;
+  text-align: center;
+}
+.mend del {
+  margin-right: 0.3em;
+  color: var(--ink-muted);
+  font-weight: 500;
+  text-decoration: line-through 2px var(--state-incorrect);
+}
+.mend strong {
+  font-weight: 700;
+  padding: 0.02em 0.3em;
+  border-radius: var(--r-md);
+  background: color-mix(in srgb, var(--state-correct) 26%, var(--surface-card));
+  color: var(--state-correct-ink);
+  box-decoration-break: clone;
+}
+.audio {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-5);
+  padding: var(--space-5) var(--space-6);
+}
+.twins {
+  display: grid;
+  gap: 6px;
+}
+.split .twins p {
+  display: grid;
+  grid-template-columns: 2.6rem minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-5);
+}
+.twins i {
+  color: color-mix(in srgb, var(--screen-tint) 82%, var(--ink));
+  font-size: var(--type-4xl);
+  font-weight: 750;
+  line-height: 1;
+}
+/* The notebook: ruled lines, one clue each. */
+.notebook {
+  padding: var(--space-4) var(--space-6);
+  border-radius: var(--r-xs) var(--r-xl) var(--r-xl) var(--r-xs);
+  border-left: 6px solid color-mix(in srgb, var(--screen-tint) 45%, var(--surface-card));
+  background: color-mix(in srgb, var(--surface-card) 55%, transparent);
+}
+.notebook li {
+  padding-block: var(--space-2);
+  font-size: var(--type-base);
+  line-height: 1.45;
+}
+.notebook li + li {
+  border-top: 1px solid color-mix(in srgb, var(--screen-tint) 22%, transparent);
+}
+/* The conversation: what is said now is white and large. */
+.talk {
+  display: grid;
+  gap: var(--space-2);
+}
+.talk li {
+  display: flex;
+  align-items: start;
+  gap: var(--space-3);
+}
+.talk li > p {
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--r-xs) var(--r-xl) var(--r-xl);
+  background: color-mix(in srgb, var(--surface-card) 50%, transparent);
+  font-size: var(--type-base);
+  line-height: 1.45;
+}
+.talk [data-me] {
+  justify-content: flex-end;
+}
+.talk [data-me] > p {
+  max-width: 85%;
+  border-radius: var(--r-xl) var(--r-xs) var(--r-xl) var(--r-xl);
+  background: color-mix(in srgb, var(--screen-tint) 26%, var(--surface-card));
+}
+.talk [data-now] > p {
+  padding: var(--space-4) var(--space-5);
+  background: var(--surface-card);
+  font-size: var(--type-xl);
+  font-weight: 550;
+  line-height: 1.5;
+}
+.talk [data-now] > :last-child {
+  align-self: center;
+}
+.face {
+  flex: none;
+  width: 3rem;
+}
+.face svg {
+  width: 100%;
+  height: auto;
+}
+.letter {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-5) var(--space-6);
+  line-height: 1.8;
+}
+.letter p:not([data-now]) {
+  color: var(--ink-muted);
+  font-size: var(--type-lg);
+  font-weight: 450;
+  line-height: 1.6;
+}
+.letter button {
+  display: inline;
+  min-height: 0;
+  padding: 0.08em 0.25em;
+  border-radius: var(--r-md);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  transition: background var(--motion-slow);
+}
+.letter button:hover:not(:disabled),
+.letter [aria-pressed="true"],
+.letter mark {
+  background: color-mix(in srgb, var(--screen-tint) 24%, var(--surface-card));
+  color: inherit;
+}
+.letter mark {
+  padding: 0.08em 0.25em;
+  border-radius: var(--r-md);
+}
+.letter [data-missed] {
+  text-decoration: underline wavy 1.5px color-mix(in srgb, var(--state-incorrect) 60%, transparent);
+  text-underline-offset: 0.3em;
+}
+
+/* ---- the answers ---- */
+.answers {
+  display: grid;
+  gap: 6px;
+}
+.answers[data-short] {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.answers > div {
+  display: grid;
+  align-items: center;
+}
+.answers > div > * {
+  grid-area: 1 / 1;
+}
+.answers > div > button:first-child {
+  width: 100%;
+  padding-right: 3.4rem;
+}
+.answers > div > button:last-child {
+  justify-self: end;
+  margin-right: var(--space-2);
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+}
+.answers[data-short] > div > button:first-child {
+  min-height: 4.4rem;
+  font-size: var(--type-xl);
+  font-weight: 650;
+}
+.several {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+.several button,
+.lanes button {
+  border-radius: var(--r-lg);
+  background: var(--surface-card);
+  color: var(--ink);
+  text-align: left;
+  opacity: 1;
+  transition: background var(--motion-slow);
+}
+.several button {
+  display: grid;
+  grid-template-columns: 2rem minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 4rem;
+  padding: var(--space-3);
+  font-size: var(--type-lg);
+  font-weight: 600;
+  line-height: 1.3;
+}
+.several i {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  aspect-ratio: 1;
+  border-radius: var(--r-md);
+  background: color-mix(in srgb, var(--screen-tint) 14%, var(--surface-card));
+  color: color-mix(in srgb, var(--screen-tint) 80%, var(--ink));
+}
+.several small {
+  display: block;
+  color: var(--state-correct-ink);
+  font-size: var(--type-md);
+}
+:is(.several, .lanes) button:hover:not(:disabled),
+:is(.several, .lanes) [aria-pressed="true"]:not([data-state]) {
+  background: color-mix(in srgb, var(--screen-tint) 26%, var(--surface-card));
+}
+:is(.several, .lanes, .letter) button:disabled {
+  opacity: 1;
+}
+.several [data-state="right"] i {
+  background: color-mix(in srgb, var(--state-correct) 34%, var(--surface-card));
+  color: var(--state-correct-ink);
+}
+.several [data-state="wrong"] {
+  background: color-mix(in srgb, var(--surface-card) 50%, transparent);
+  color: var(--ink-muted);
+  text-decoration: line-through 2px var(--state-incorrect);
+}
+.several [data-state="wrong"] i {
+  background: color-mix(in srgb, var(--state-incorrect) 26%, var(--surface-card));
+  color: var(--state-incorrect-ink);
+}
+.several [data-state="rest"] {
+  background: transparent;
+  color: var(--ink-muted);
+}
+.several > p {
+  display: flex;
+  grid-column: 1 / -1;
+  align-items: center;
+  justify-content: space-between;
+  color: var(--ink-muted);
+}
+
+/* The film, reel by reel: each lane keeps its shots. */
+.lanes {
+  display: grid;
+  gap: 6px;
+}
+.lanes button {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+  width: 100%;
+  min-height: 5.2rem;
+  padding: var(--space-3) var(--space-5);
+}
+/* While it can still be chosen, all of a lane is one press: its words answer once it is marked. */
+.lanes button:not(:disabled) > * {
+  pointer-events: none;
+}
+.lanes i {
+  color: color-mix(in srgb, var(--screen-tint) 60%, var(--surface-card));
+  font-size: var(--type-5xl);
+  font-weight: 750;
+  line-height: 1;
+}
+.lanes b {
+  font-size: var(--type-xl);
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+}
+.lanes button > span:not(.face) {
+  grid-column: 2 / -1;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--r-md);
+  background: color-mix(in srgb, var(--screen-tint) 11%, var(--surface-card));
+  font-size: var(--type-base);
+  line-height: 1.4;
+}
+.lanes button > [data-new] {
+  background: color-mix(in srgb, var(--screen-tint) 30%, var(--surface-card));
+}
+.lanes [data-state="right"] > svg {
+  color: var(--state-correct-ink);
+}
+.lanes [data-state="wrong"] > svg {
+  color: var(--state-incorrect-ink);
+}
+.lanes [data-state="wrong"] b {
+  text-decoration: line-through 2px var(--state-incorrect);
+}
+.lanes[data-board="witnesses"] {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+/* ---- once marked ---- */
+.kept {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  color: var(--ink-muted);
+  font-size: var(--type-lg);
+}
+.kept svg {
+  flex: none;
+  color: var(--state-correct-ink);
+}
+.why {
+  display: grid;
+  gap: var(--space-2);
+  font-size: var(--type-lg);
+  line-height: 1.5;
+}
+.why b {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--state-incorrect-ink);
+}
+.why b[data-right="true"] {
+  color: var(--state-correct-ink);
+}
+.split .made {
+  padding: var(--space-4) var(--space-5);
+  border-radius: var(--r-xl) var(--r-xs) var(--r-xl) var(--r-xl);
+  background: color-mix(in srgb, var(--screen-tint) 26%, var(--surface-card));
+  font-size: var(--type-xl);
+  font-weight: 600;
+  line-height: 1.4;
+}
+.error {
+  color: var(--state-incorrect-ink);
+  font-size: var(--type-lg);
+}
+.next {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: var(--space-2);
+}
+.main.main {
+  padding-block: 0;
+  padding-inline: var(--space-6);
+  font-size: var(--type-lg);
+  font-weight: 700;
+}
+@media (max-width: 1000px) {
+  .split {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

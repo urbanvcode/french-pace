@@ -31,7 +31,7 @@ const row = (page: Page, number: number) => page.getByRole("radio").nth(number -
 const primary = (page: Page) => page.locator("[data-quiz-primary]");
 const feedback = (page: Page) => page.locator("[data-quiz-feedback]");
 const situation = (page: Page) => page.locator("[data-choice-situation]");
-const heading = (page: Page) => page.getByRole("heading", { level: 2 });
+const heading = (page: Page) => page.getByRole("main").getByRole("heading", { level: 2 });
 const sample = (key: string) => {
   const found = samples.find((item) => item.key === key);
   if (!found) throw new Error(key);
@@ -248,7 +248,7 @@ test.describe("the question", () => {
         const key = samples[index].key;
         // The step's slide must not widen the page either, so this reads it before the slide ends.
         expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), `${key} sliding`).toBeLessThanOrEqual(0);
-        await page.evaluate(() => Promise.all(document.getAnimations().map((animation) => animation.finished.catch(() => {}))));
+        await page.evaluate(() => Promise.all(document.getAnimations().filter((one) => one.effect?.getTiming().iterations !== Infinity).map((animation) => animation.finished.catch(() => {}))));
         const wide = await page.evaluate(() => {
           const box = document.querySelector("[data-choice-question]")!.getBoundingClientRect();
           const past = Array.from(document.querySelectorAll("[data-choice-question] *")).filter((el) => {

@@ -1,60 +1,169 @@
 /* SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0 */
-/* « Vos pratiques » (12.15): a head, then the attempts as rows with dividers. Tokens only. */
-.popover {
-  width: min(24rem, calc(100vw - var(--space-5)));
+/* « Vos pratiques »: a ring, a title and one line for each try (23 Dec 2026). */
+.popover.popover {
+  --popover-pad-x: 0px;
+  --popover-room: calc(100% - 2px);
+  width: min(31rem, calc(100vw - var(--space-5)));
+  max-width: none;
+  padding: 0;
+  overflow: hidden;
+  border-radius: var(--r-xl);
+  background: var(--surface-card);
 }
 .menu {
-  display: grid;
-  gap: var(--space-2);
+  --tone: var(--action);
+  padding: var(--space-5) var(--space-3) var(--space-3);
+  color: var(--ink);
 }
-.head {
+.menu header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-3);
-  padding-bottom: var(--space-2);
-  border-bottom: 1px solid var(--line);
+  gap: var(--space-4);
+  padding: 0 var(--space-2) var(--space-4) var(--space-3);
 }
-.headText {
-  display: grid;
-  gap: var(--space-1);
+.menu h2 {
+  margin: 0;
+  color: color-mix(in srgb, var(--tone) 82%, var(--ink));
+  font-size: var(--type-3xl);
+  font-weight: 750;
+  line-height: 1.1;
+  letter-spacing: -0.04em;
 }
-.list {
+.menu header p {
+  margin: var(--space-1) 0 0;
+  color: var(--ink-muted);
+  font-size: var(--type-base);
+}
+.menu ul {
   display: grid;
-  max-height: min(22rem, 60vh);
+  gap: 2px;
+  max-height: min(23rem, 55vh);
   margin: 0;
   padding: 0;
   overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
   list-style: none;
 }
-.row {
+/* More below: it fades at the foot, and the last one scrolls clear of it. */
+.menu ul[data-long] {
+  padding-bottom: var(--space-6);
+  scroll-padding-bottom: var(--space-7);
+  mask-image: linear-gradient(to top, transparent, currentColor 2.2rem);
+}
+.menu li {
+  --row: var(--surface-card);
   display: flex;
   align-items: center;
-  gap: var(--space-1);
+  padding-right: var(--space-2);
+  border-radius: var(--r-lg);
+  background: var(--row);
 }
-.row + .row {
-  border-top: 1px solid var(--line);
+.menu li:is(:hover, :focus-within) {
+  --row: color-mix(in srgb, var(--tone) 9%, var(--surface-card));
 }
-.open {
-  display: grid;
+.menu li[data-current] {
+  --row: color-mix(in srgb, var(--tone) 15%, var(--surface-card));
+}
+.menu li > button {
+  display: flex;
+  align-items: center;
   flex: 1;
-  gap: var(--space-1);
+  gap: var(--space-3);
   min-width: 0;
-  margin: var(--space-1) 0;
-  padding: var(--space-2);
-  border-radius: var(--r-md);
-  color: var(--ink);
-  transition: background var(--motion-fast) var(--motion-ease);
+  padding: var(--space-2) var(--space-3);
+  border-radius: inherit;
+  text-align: left;
 }
-.open:hover {
-  background: var(--surface-soft);
+.menu li > button:focus-visible {
+  outline-offset: -3px;
 }
-.title {
-  overflow: hidden;
-  font-weight: 500;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+.menu li span {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+}
+.menu b {
+  font-size: var(--type-base);
+  font-weight: 650;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+  text-wrap: pretty;
+}
+.menu small {
+  color: var(--ink-muted);
+  font-size: var(--type-sm);
+}
+
+/* The ring: open while there is some way to go, a full disc with its score once finished. */
+.menu li i {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2.5rem;
+  aspect-ratio: 1;
+  border-radius: var(--r-circle);
+  color: color-mix(in srgb, var(--tone) 82%, var(--ink));
+  font-style: normal;
+}
+.menu [data-state="done"] i {
+  background: color-mix(in srgb, var(--tone) 22%, var(--surface-card));
+}
+.menu li i > * {
+  grid-area: 1 / 1;
+}
+.menu em {
+  font-size: var(--type-lg);
+  font-style: normal;
+  font-weight: 750;
+  line-height: 1;
+  letter-spacing: -0.03em;
+}
+.menu em[data-long] {
+  font-size: var(--type-sm);
+}
+.menu circle {
+  fill: none;
+  stroke: color-mix(in srgb, var(--tone) 22%, var(--surface-card));
+  stroke-width: 5;
+}
+.menu circle[data-share] {
+  stroke: color-mix(in srgb, var(--tone) 85%, var(--surface-card));
+  stroke-dasharray: var(--share) 1;
+  rotate: -90deg;
+  transform-origin: center;
+}
+.menu :is([data-state="new"], [data-state="failed"]) circle[data-share] {
+  display: none;
+}
+.menu :is([data-state="making"], [data-state="correcting"]) circle[data-share] {
+  stroke-dasharray: 0.25 1;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .menu :is([data-state="making"], [data-state="correcting"]) circle[data-share] {
+    animation: turn 1.4s linear infinite;
+  }
+}
+@keyframes turn {
+  to {
+    rotate: 270deg;
+  }
+}
+.menu [data-state="failed"] i {
+  color: var(--state-incorrect-ink);
+}
+.menu [data-state="failed"] circle {
+  stroke: color-mix(in srgb, var(--state-incorrect) 35%, var(--surface-card));
+}
+
+/* What can be done with it, always in sight and quiet until the pointer comes. */
+.acts {
+  --control-tint: color-mix(in srgb, var(--tone) 60%, var(--ink-muted));
+  flex: none;
 }
 .empty {
-  padding: var(--space-2);
+  margin: 0;
+  padding: var(--space-3);
+  color: var(--ink-muted);
 }

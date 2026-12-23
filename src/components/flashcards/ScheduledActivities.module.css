@@ -665,7 +665,7 @@
     padding: 18px;
   }
 }
-.loadingPopup { display: grid; justify-items: center; gap: 16px; padding: 24px 12px; text-align: center; }
+.loadingPopup { display: grid; gap: var(--space-4); }
 .loadingPopup > svg { color: var(--muted); }
 .loadingPopup p { margin: 0; line-height: 1.6; }
 .loadingPopup small { color: var(--muted); }

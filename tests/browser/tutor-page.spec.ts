@@ -284,7 +284,7 @@ test("a real failure, through the real route: typed, not a chat turn, question k
   expect(turns[1]).toBe(turns[0]);
   await expect(page.locator("[data-failure]")).toBeVisible({ timeout: 30_000 });
   // The chat said so; the job list doesn't keep saying it, here or on any other page.
-  await expect(page.getByRole("region", { name: "File des générations IA" })).toHaveCount(0);
+  await expect(page.locator('[data-shelf-button="queue"]')).toHaveCount(0);
 });
 
 test("other jobs stay in the bar during a turn, clear of Cancel and the writing area", async ({ page }) => {
@@ -310,7 +310,7 @@ test("other jobs stay in the bar during a turn, clear of Cancel and the writing 
   for (const width of [1440, 390]) {
     await page.setViewportSize({ width, height: 844 });
     await open(page);
-    const bar = page.getByRole("region", { name: "File des générations IA" });
+    const bar = page.locator('[data-shelf-button="queue"]');
     await expect(bar).toBeVisible();
     expect(overlap((await bar.boundingBox())!, (await page.locator("[data-composer]").boundingBox())!)).toBe(false);
     await box(page).fill("Une question");
@@ -318,7 +318,6 @@ test("other jobs stay in the bar during a turn, clear of Cancel and the writing 
     const cancel = page.getByRole("button", { name: "Annuler" });
     await expect(cancel).toBeVisible();
     await expect(bar).toBeVisible();
-    await expect(bar).toContainText("Une autre génération");
     expect(overlap((await bar.boundingBox())!, (await cancel.boundingBox())!)).toBe(false);
     expect(overlap((await bar.boundingBox())!, (await page.locator("[data-composer]").boundingBox())!)).toBe(false);
     await cancel.click();
@@ -408,7 +407,7 @@ test("level and French-only are one control, remembered, and sent", async ({ pag
   const { bodies, release } = await holdTurns(page);
   await open(page);
   const control = page.locator("[data-level-control]");
-  await expect(control).toContainText("· Français");
+  await expect(control).toContainText("· FR");
   await control.click();
   const popup = page.getByRole("dialog", { name: "Niveau et langue" });
   await popup.getByRole("button", { name: "C1", exact: true }).click();
@@ -424,15 +423,13 @@ test("level and French-only are one control, remembered, and sent", async ({ pag
   await expect(page.locator("[data-level-control]")).toHaveText("C1");
 });
 
-test("in the header row, the pill and the capsule are one height", async ({ page }) => {
+test("the controls of one line share one height, in the head and under the writing field", async ({ page }) => {
   for (const width of [1440, 390]) {
     await page.setViewportSize({ width, height: 844 });
     await open(page);
-    const pill = await page.locator("[data-level-control]").boundingBox();
-    const capsule = await page.locator("[data-head-capsule]").boundingBox();
-    expect(pill!.height).toBe(capsule!.height);
-    expect(pill!.y).toBe(capsule!.y);
-    await expectControlRowsMatch(page);
+    const heights = await page.locator("[data-composer] [data-level-control], [data-composer] [data-depth-control]").evaluateAll((all) => all.map((el) => el.getBoundingClientRect().height));
+    expect(new Set(heights).size).toBe(1);
+    await expectControlRowsMatch(page, 0);
   }
 });
 
@@ -543,12 +540,12 @@ test("on a phone: all height for the chat, no sideways scroll, and history takes
   await page.setViewportSize({ width: 390, height: 844 });
   await seedConversation("Le subjonctif", [["Parlons du subjonctif", "Avec plaisir."]]);
   await open(page);
-  // The page starts under the shelf's strip (its controls are never under it) and ends at the screen's foot.
   const root = await page.locator("[data-tutor-page]").boundingBox();
-  expect(root!.y).toBeGreaterThan(0);
   expect(root!.y + root!.height).toBe(844);
+  // The writing box stands above the row at the foot.
   const send = await sendButton(page).boundingBox();
-  expect(send!.y + send!.height).toBeLessThanOrEqual(844);
+  const row = await page.locator("[data-shelf-capsule]").boundingBox();
+  expect(send!.y + send!.height).toBeLessThanOrEqual(row!.y);
   const sideways = () => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(await sideways()).toBeLessThanOrEqual(0);
   await page.getByRole("button", { name: "Historique" }).click();

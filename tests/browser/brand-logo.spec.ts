@@ -198,17 +198,17 @@ test.describe("reveal", () => {
     await expect(layer).toHaveCSS("background-image", /logo-light\.svg/);
   });
 
-  test("on a phone the reveal waits for the sidebar to open", async ({ page }) => {
-    await page.setViewportSize({ width: 390, height: 844 });
+  test("with the grid the reveal waits until the full menu is chosen", async ({ page }) => {
     await prepare(page);
-    await page.goto("/");
-    await expect(page.getByRole("button", { name: "Afficher la barre latérale" })).toBeVisible();
+    await page.addInitScript(() => localStorage.setItem("frenchprep:sidebar-hidden", "true"));
+    await page.goto("/settings");
+    await expect(page.locator("[data-menu-circle]")).toBeVisible();
     await page.waitForTimeout(800);
     const logo = sidebarLogo(page);
     await expect(logo).toHaveAttribute("data-state", "pending");
     expect(await revealSeen(page)).toBe(false);
     expect(await page.evaluate(() => sessionStorage.getItem("frenchprep:brand-reveal"))).toBeNull();
-    await page.getByRole("button", { name: "Afficher la barre latérale" }).click();
+    await page.locator("[data-menu-layout-setting]").getByRole("button", { name: "Complet" }).click();
     await expect(logo).toHaveAttribute("data-state", "playing");
     await expect(logo).toHaveAttribute("data-state", "still", { timeout: 9000 });
   });
@@ -344,9 +344,9 @@ test.describe("screenshots", () => {
     await page.waitForTimeout(500);
   };
   const openSidebar = async (page: Page) => {
-    // The sidebar's saved state is read after the page hydrates; a phone starts with it closed.
-    await page.waitForFunction(() => document.documentElement.dataset.sidebarHidden !== undefined);
-    const open = page.getByRole("button", { name: "Afficher la barre latérale" });
+    // A phone has the circle, whose sheet opens on a press.
+    await page.waitForFunction(() => document.documentElement.dataset.menu !== undefined);
+    const open = page.locator("[data-menu-circle]");
     if (await open.isVisible()) {
       await open.click();
       await page.waitForTimeout(700);

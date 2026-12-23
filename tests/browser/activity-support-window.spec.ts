@@ -122,7 +122,7 @@ test("a long word in « Vos mots du jour » stays whole, and everything stays in
           const box = card.getBoundingClientRect();
           const out = [...card.querySelectorAll("*")].filter((part) => part.getBoundingClientRect().right > box.right - 8).map((part) => `past the card: ${part.textContent}`);
           // Each part of the word on one line: a range over a cut word has two boxes at two heights.
-          const title = card.querySelector("[style*='--longest']")!;
+          const title = card.querySelector("header strong")!;
           const walker = document.createTreeWalker(title, NodeFilter.SHOW_TEXT);
           for (let node = walker.nextNode(); node; node = walker.nextNode())
             for (const match of node.textContent!.matchAll(/\S+/gu)) {

@@ -1,0 +1,328 @@
+/* SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0 */
+/* A reading: the text first, across the page, the question card under it. */
+.desk {
+  --tone: var(--skill-reading);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+  color: var(--ink);
+}
+.page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-5);
+  padding: var(--space-6) var(--space-7) var(--space-7);
+  border-radius: var(--r-xl);
+  background: var(--surface-card);
+  box-shadow: var(--shadow-2);
+}
+.page :is(h2, p, ol) {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.page > header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+.page > header > p {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+.page > header i {
+  display: grid;
+  place-items: center;
+  width: 3rem;
+  aspect-ratio: 1;
+  border-radius: var(--r-circle);
+  background: color-mix(in srgb, var(--tone) 14%, var(--surface-card));
+  color: var(--tone);
+}
+.page > header b {
+  display: block;
+  font-size: var(--type-xl);
+  line-height: 1.25;
+}
+.page > header small {
+  color: var(--ink-muted);
+  font-size: var(--type-base);
+}
+.tools {
+  --control-tint: var(--tone);
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.listen {
+  display: grid;
+  place-items: center;
+  width: 2.6rem;
+  height: 2.6rem;
+  border-radius: var(--r-circle);
+  background: color-mix(in srgb, var(--tone) 10%, var(--surface-card));
+  color: var(--tone);
+}
+.listen:hover {
+  background: color-mix(in srgb, var(--tone) 20%, var(--surface-card));
+}
+
+/* ---- where the answers were ---- */
+.line {
+  display: flex;
+  gap: var(--space-6);
+}
+.line > div {
+  display: flex;
+  flex: 1;
+  gap: 4px;
+}
+.line > div > span {
+  flex: var(--long) 1 0;
+  min-width: 4px;
+}
+.line [data-start] {
+  margin-left: 12px;
+}
+.line i {
+  display: block;
+  height: 8px;
+  border-radius: var(--r-pill);
+  background: color-mix(in srgb, var(--tone) 30%, var(--surface-card));
+  transition:
+    transform var(--motion-slow) var(--motion-ease-out),
+    background var(--motion-slow);
+}
+.line [data-side] i {
+  background: color-mix(in srgb, var(--skill-writing) 30%, var(--surface-card));
+}
+.line button {
+  display: grid;
+  gap: 4px;
+  width: 100%;
+  color: var(--ink-muted);
+  font-size: var(--type-sm);
+  font-weight: 700;
+}
+.line button:hover i,
+.line i[data-on] {
+  transform: scaleY(1.8);
+}
+.line button i[data-right="true"] {
+  background: color-mix(in srgb, var(--state-correct) 55%, var(--surface-card));
+}
+.line button i[data-right="false"] {
+  background: color-mix(in srgb, var(--state-incorrect) 60%, var(--surface-card));
+}
+.line i[data-on] + small {
+  color: var(--ink);
+}
+
+/* ---- one text, in two columns, its first letter large ---- */
+.texts article {
+  font-size: var(--type-xl);
+  line-height: 1.75;
+}
+.title {
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+.title h2 {
+  font-size: var(--type-4xl);
+  font-weight: 750;
+  line-height: 1.15;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+}
+.texts:not([data-two]) article:not([data-conversation]) {
+  columns: 2;
+  column-gap: calc(2 * var(--space-6));
+  column-rule: 1px solid color-mix(in srgb, var(--tone) 16%, transparent);
+}
+.texts:not([data-two]) .title {
+  margin-bottom: 0.9em;
+  column-span: all;
+}
+.texts article > p {
+  margin-bottom: 1em;
+  break-inside: avoid;
+}
+.texts:not([data-two]) .title + p::first-letter {
+  float: left;
+  margin: 0.06em 0.05em 0 0;
+  color: var(--tone);
+  font-size: 3.3em;
+  font-weight: 750;
+  line-height: 0.82;
+}
+
+/* ---- two texts, a colour each ---- */
+.texts[data-two] {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4);
+}
+.texts[data-two] article {
+  padding: var(--space-5);
+  border-radius: var(--r-xl);
+  background: color-mix(in srgb, var(--tone) 7%, var(--surface-card));
+  line-height: 1.7;
+}
+.texts[data-two] [data-side] {
+  background: color-mix(in srgb, var(--skill-writing) 7%, var(--surface-card));
+}
+.texts[data-two] .title {
+  margin-bottom: var(--space-3);
+}
+.texts[data-two] h2 {
+  color: color-mix(in srgb, var(--tone) 72%, var(--ink));
+  font-size: var(--type-2xl);
+}
+.texts[data-two] [data-side] h2 {
+  color: color-mix(in srgb, var(--skill-writing) 72%, var(--ink));
+}
+
+/* ---- a conversation is never cut in two: one thread, which scrolls in its own box ---- */
+.talk {
+  display: block;
+  max-height: min(34rem, 62vh);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  mask-image: linear-gradient(to bottom, black calc(100% - 2.5rem), transparent);
+  font-size: var(--type-xl);
+  line-height: 1.6;
+}
+.talk li {
+  display: grid;
+  grid-template-columns: 3rem minmax(0, auto);
+  justify-content: start;
+  gap: var(--space-3);
+  max-width: min(80%, 48rem);
+  margin-bottom: 6px;
+}
+.talk li > p {
+  grid-column: 2;
+  padding: var(--space-3) var(--space-5);
+  border-radius: var(--r-xs) var(--r-xl) var(--r-xl);
+  background: color-mix(in srgb, var(--tone) 9%, var(--surface-card));
+}
+.talk b {
+  display: block;
+  color: color-mix(in srgb, var(--tone) 78%, var(--ink));
+  font-size: var(--type-base);
+  font-weight: 700;
+}
+.talk [data-right] {
+  grid-template-columns: minmax(0, auto) 3rem;
+  justify-content: end;
+  margin-left: auto;
+}
+.talk [data-right] > p {
+  grid-area: 1 / 1;
+  border-radius: var(--r-xl) var(--r-xs) var(--r-xl) var(--r-xl);
+  background: color-mix(in srgb, var(--skill-writing) 9%, var(--surface-card));
+}
+.talk [data-right] b {
+  color: color-mix(in srgb, var(--skill-writing) 78%, var(--ink));
+}
+.page ol.talk {
+  padding: var(--space-2) var(--space-4) var(--space-6) 0;
+}
+.page .talk li > p {
+  padding: var(--space-3) var(--space-5);
+}
+
+/* ---- the proofs ---- */
+.proof {
+  cursor: pointer;
+  border-radius: var(--r-xs);
+  background: color-mix(in srgb, var(--state-correct) 13%, transparent);
+  box-decoration-break: clone;
+}
+.proof[data-wrong] {
+  background: color-mix(in srgb, var(--state-incorrect) 13%, transparent);
+}
+.proof sup {
+  margin-left: 2px;
+  color: var(--state-correct-ink);
+  font-size: 0.62em;
+  font-weight: 750;
+}
+.proof[data-wrong] sup {
+  color: var(--state-incorrect-ink);
+}
+.proof[data-on] {
+  background: color-mix(in srgb, var(--tone) 28%, var(--surface-card));
+  font-weight: 600;
+}
+/* ---- a piece of the text, its proof drawn in as with a highlighter ---- */
+.excerpt {
+  position: relative;
+  display: grid;
+  gap: var(--space-2);
+  width: 100%;
+  padding: var(--space-4) var(--space-5);
+  overflow: hidden;
+  border-radius: var(--r-xs) var(--r-lg) var(--r-lg);
+  background: var(--surface-card);
+  color: color-mix(in srgb, var(--ink) 48%, var(--surface-card));
+  font-size: var(--type-lg);
+  line-height: 1.7;
+  text-align: left;
+}
+.excerpt:hover mark {
+  background-color: color-mix(in srgb, var(--tone) 14%, transparent);
+}
+.excerpt b {
+  display: block;
+  color: var(--tone);
+  font-size: var(--type-md);
+  line-height: 1.4;
+}
+.excerpt mark {
+  padding: 0.12em 0.15em;
+  border-radius: 3px;
+  background: linear-gradient(color-mix(in srgb, var(--tone) 28%, var(--surface-card)), color-mix(in srgb, var(--tone) 28%, var(--surface-card))) no-repeat;
+  background-size: 100% 100%;
+  box-decoration-break: clone;
+  color: var(--ink);
+  font-weight: 600;
+  animation: draw calc(var(--motion-slow-reveal) * 1.4) var(--motion-ease-glide) var(--motion-slow) backwards;
+}
+@keyframes draw {
+  from {
+    background-size: 0 100%;
+  }
+}
+.excerpt p {
+  margin: 0;
+}
+@media (max-width: 1000px) {
+  .texts[data-two] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .page {
+    padding: var(--space-5);
+  }
+}
+@media (max-width: 800px) {
+  .texts:not([data-two]) article:not([data-conversation]) {
+    columns: auto;
+  }
+  .line {
+    display: none;
+  }
+  .title h2 {
+    font-size: var(--type-3xl);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .excerpt mark {
+    animation: none;
+  }
+}

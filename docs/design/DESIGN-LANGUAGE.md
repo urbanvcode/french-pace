@@ -122,8 +122,9 @@ The user: "can make the icons like the side bar compact ones and animaate them, 
 - **A line icon in a tint, on a soft circle of that tint.** The tint says what it belongs to: the caller's `--control-tint`, else `--screen-tint` (the flag's blue, or the competence's colour on a screen with `<PageWash skill>`, through `:has` in `tokens.css`). Delete is red. The flag's two colours as tints are `--tint-flag-a` and `--tint-flag-b`.
 - **Two looks, the learner's choice** in Réglages, Apparence, Menu et boutons, « Boutons ronds » (`lib/icon-look.ts`, `data-icon-look` on `<html>`): « Blanc », the default, a white circle with a thin neutral edge and the icon in its tint ("alot of faint blue icons ... should be all made white like Créer une activité"; "blanc will be default"); « Cercle », a soft circle of the tint, as in the compact menu. Inside a `ControlGroup` capsule neither paints a circle at rest. Hover lifts the circle (shadow, a breath of the tint, the icon grows); selected or open shows an edge of the tint, no shadow.
 - **No solid colour and no charcoal.** The user: solid fills are "too dark and jarring", and "wherever there were black buttons, we should have made them white". The main labelled action is a white pill with a dark label and only its icon in the tint; `emphasis` (send) and a card's own round action are a white circle, lifted, with the icon in the tint. The compact menu's current page keeps its fill: it is the model.
-- **Motion on change only**: the icon grows a little on hover, the circle gives on press. The bottom row's marks are the drawn `ShelfMark`s (bell swings, envelope opens, profile nods), the tutor's bubble rises, the queue's tick blooms when a job ends. Under reduced motion nothing moves.
-- **The bottom row**: tutor, queue, sound, bell, messages and profile are separate white circles, lifted, their drawn marks taking turns in the flag's two colours. A count is the flag's red, `--mark-badge`, white figures.
+- **Motion on change only**: the icon grows a little on hover, the circle gives on press. The bottom row's marks are the drawn `ShelfMark`s (bell swings, envelope opens, profile nods), the tutor's bubble rises, the making's ring turns while it works and its tick blooms when a job ends. Under reduced motion nothing moves.
+- **The bottom row** (`components/shelf/Row.tsx`): one row in three styles the learner chooses (a capsule, one button that unfolds, a bar in words), and always the same windows. The sound comes and goes in it. Its marks take turns in the flag's two colours.
+- **The row's windows**: one at a time, an opaque card with a large title, no visible scrollbar (what goes on fades at the foot), a « Vider » beside a group's title. Clearing only tidies the list, and can be undone. Many of a kind fold into one line. The tutor's window stands beside the page, which makes room; the others close on a click elsewhere. A count is the flag's red, `--mark-badge`, white figures.
 - **Play and pause** are one soft filled mark that folds from the pause's bars into the play triangle (`ui/PlayPauseMark`), in a capsule with no circle at rest (the user picked « B · sans cercle »). Stop is `StopMark`.
 - **The compact menu's circle stays liquid glass**, with the logo's initial and no tint (the user: "i want the glas icon for F logo not blue tint").
 - Home's « Créer » menu: a solid card (the header's fade-in keeps a frost from blurring), each choice with a tinted mark.
@@ -182,11 +183,16 @@ The colourful set and the plain ring and bars are one setting, « Animations de 
 
 ## Ma série: the flame, the badges, the stamps (22 Dec 2026)
 
-- **The flame** is `FlameMascot`: drawn at every frame, with a face. From 80 px up it burns, smaller it is still. Its colour is the streak's length, or in the défi, the combo.
+- **The flame** is `FlameMascot`: drawn at every frame, with a face. It burns at every size; a small one leaves out the sparks and the glow. Where the streak is meant, use it, never the outlined flame icon. Its colour is the streak's length, or in the défi, the combo.
 - **A badge is one thing that grows, in five drawings.** Stages 1 to 4 share exactly the same look and only gain in story; stage 5 is a jewelled finale. Never show a stage by changing the light or the colour of one drawing, and add no metal rims, rings of progress or shine over a drawing.
 - **Each collection has its own style:** stained glass (Régularité), silk embroidery (Mots et Révision), Art Deco posters (Travail et examens), comic (Défis et réussites), tarot (Oral et écriture). A badge keeps its style through all its stages. Stamps are for small things, won once.
 - Not won yet: the drawing in grey, coloured in from the bottom as far as the learner has come. Files are named in `src/lib/badges/catalogue.ts` and `stamps.ts`.
 - **The défi** plays in its own window (`DefiGame`): the path and the lives on top, the flame, one question. Blue, then red for the boss.
+
+**Winning something (23 Dec 2026).** `WonWatcher` shows it, on any page, as one band (`WonBand`) over the foot of the page; `WonWhole` holds the two other ways, chosen in Réglages (`won-look.ts`). The rules that made it smooth, for any moment like it:
+- Decode every picture before anything moves, and mount every step at once: a step only changes place, so a press at any time carries on from where things are.
+- Move only `transform` and `opacity` (and the cover that opens). Nothing blurs the page behind.
+- No light rays, sparks or bursts behind a picture (the user: "looks cartoony"). The colour, the size and the number carry it.
 
 ## Activités, Révision and Créer (22 Dec 2026)
 
@@ -198,6 +204,35 @@ The colourful set and the plain ring and bars are one setting, « Animations de 
 - **A page keeps its tabs.** The learner knows them; what lies under them may change. The two big words as a switch, and overlapping cards, were both turned down.
 - **Nothing found is never the end:** say it in a sentence, then show the nearest that does exist.
 - **« Créer » asks one large question at a time, three at most** (`components/create/CreateFlow`): a path of dots, large answers that move on by themselves, « Retour ». Finer settings are lines that already hold their answer and open their own question. Open it with `openCreator()`. A window with a preview card at the left was turned down.
+
+## Popups (23 Dec 2026)
+
+- One component, `Dialog`, in the way the learner chose (`src/lib/popup-look.ts`): band (default), window or no box. Never style a popup for one way only. `look="window"` is for « Créer », which always stands in the middle.
+- The band is one slim row: a small drawing without a box, the words, then the actions. It never grows into the window's layout.
+- Every popup with a « Fermer » has « Réduire » (`minimize`); its pill (`TuckedPills`) has the row's exact height and baseline. Work goes on with the page left when `minimize.job` is given. Yes/no questions have none.
+- What acts on the popup itself is a round button in its corner (`tools`, « Réduire », « Fermer »); what acts on work under way sits beside its clock (`Making controls`). No row of text pills under the title.
+- A band only moves with its own animation: `FloatingLayer` waits for it to be still, and « Réduire » sets `animation: none` before it shrinks. Check any change with `popup-band.spec.ts`.
+- Work whose page was left keeps its pill until it ends (`src/lib/tucked.ts`); a press opens its popup over the current page, and only a ready one opens the page.
+- Give a popup the `tone` of what it is about. Work under way uses `Making`; a failure uses `Trouble`, which reads the message with `problemOf` (`src/lib/problem.ts`) and always says what is safe. No red box.
+
+## Workshops (23 Dec 2026)
+
+`AtelierPlayer` holds the state; `WorkshopPath`, `WorkshopQuestion` and `WorkshopScreens` draw it: one tinted card, no card inside it, no title said twice. The stage and the question you are on both keep a ring, answered or not. The last step is `WritingEditor` in the workshop's colour, on a prompt of its own (`atelier-<attemptId>`) that no list of writing exercises shows.
+
+## Highlighted words (23 Dec 2026)
+
+A word is lit with a soft colour **or** underlined, never both at once (`tests/highlights.test.ts`). The colour is the default; use an underline alone only when the user asks for it.
+
+## Questions, corrections and readings (23 Dec 2026)
+
+Activities use the `stage` look of the quiz system (`QuizShell look="stage"`). Révision keeps `deck`; exams keep `framed`.
+
+- **One wide card in the skill's soft colour, no frame.** The path of stops is on top, the number is very large, the question is on the left and the work on the right. Under 900px they stack.
+- **White is what you read or press.** Answers are white tiles with their letter in a soft circle (`AnswerRow letter`); a statement has V, F and ?. The question and every French answer keep their own listen button, next to the row and never inside it.
+- **A correction never moves an answer.** `Seats` in `StageBody.tsx`: the right one is a large raised card with a small tick on its letter, the learner's own is crossed out in its place, the others are quiet. No red or green boxes. `Mended` corrects inside the conversation, `Couples` joins two by colour, `Sentence` shows the whole sentence.
+- **Result, mistakes and corrections share the card** (`StageResults`); a stop opens its question, and a second press closes it.
+- **A reading starts with its text** (`ReadingDesk`): one text in two columns, two side by side with a colour each, a dialogue never cut in two but scrolling in its box. The question is under the text, never beside or inside it.
+- **A proof is the text's own words**, lit like a highlighter once corrected, both ways: from the text to its question and back. When a question has no proof, show nothing; « Le texte n’en dit rien » is only for an answer that says so.
 
 ## Nothing hardcoded
 

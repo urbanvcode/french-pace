@@ -2,11 +2,12 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Chip, { ChipRow } from "@/components/ui/Chip";
 import ControlButton from "@/components/ui/ControlButton";
-import { OptionsIcon, iconSize } from "@/components/ui/icons";
+import { LevelIcon, iconSize } from "@/components/ui/icons";
 import Popover from "@/components/ui/Popover";
+import SurfaceButton from "@/components/ui/SurfaceButton";
 import Toggle from "@/components/ui/Toggle";
+import { welcome } from "@/lib/help-content";
 import { CEFR_LEVELS, TUTOR_DEPTHS, type TutorDepth } from "@/lib/tutor/prompt";
 import s from "./TutorPage.module.css";
 
@@ -56,15 +57,13 @@ export function useLevelSettings() {
   };
 }
 
-/** Level and French-only, in one small control. */
+/** Level and French-only, in one small control beside the length of the answers. */
 export default function LevelControl({
   level,
   onLevel,
   frenchOnly,
   onFrenchOnly,
-  compact = false,
 }: {
-  compact?: boolean;
   level: string;
   onLevel: (next: string) => void;
   frenchOnly: boolean;
@@ -73,28 +72,26 @@ export default function LevelControl({
   return (
     <Popover
       label="Niveau et langue"
+      align="start"
       trigger={(props) => (
-        <ControlButton
-          {...props}
-          size="row"
-          icon={<OptionsIcon size={iconSize.md} />}
-          data-level-control
-          className={s.levelButton}
-        >
+        <ControlButton {...props} variant="quiet" size="comfortable" icon={<LevelIcon size={iconSize.md} />} data-level-control className={s.depthButton} aria-label={`Niveau : ${level}${frenchOnly ? ", français uniquement" : ""}`}>
           {level}
-          {frenchOnly && !compact ? " · Français" : ""}
+          {frenchOnly ? " · FR" : ""}
         </ControlButton>
       )}
     >
       <div className={s.levelPopover}>
-        <ChipRow label="Niveau">
-          {CEFR_LEVELS.map((name) => (
-            <Chip key={name} selected={name === level} onClick={() => onLevel(name)}>
-              {name}
-            </Chip>
+        <h3>Votre niveau</h3>
+        <div className={s.levels} role="group" aria-label="Niveau">
+          {CEFR_LEVELS.map((name, index) => (
+            <SurfaceButton key={name} aria-pressed={name === level} aria-label={name} onClick={() => onLevel(name)}>
+              <b>{name}</b>
+              <small>{welcome.levelNotes.fr[index]}</small>
+            </SurfaceButton>
           ))}
-        </ChipRow>
+        </div>
         <Toggle
+          layout="row"
           label="Français uniquement"
           hint="Le tuteur répond toujours en français."
           checked={frenchOnly}

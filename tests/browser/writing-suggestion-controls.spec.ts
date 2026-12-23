@@ -185,7 +185,6 @@ test("editor suggestion controls stay centered, animate and fit light, dark and 
       exact: false,
     });
     await toggle.hover();
-    await expect(toggle).toHaveCSS("border-radius", "50%");
     await trigger.focus();
     await expect(trigger).toHaveCSS("border-radius", "50%");
     await tools.screenshot({
@@ -202,8 +201,7 @@ test("editor suggestion controls stay centered, animate and fit light, dark and 
           box.right <= capsule.right &&
           box.top >= capsule.top &&
           box.bottom <= capsule.bottom &&
-          Math.abs(icon.left + icon.width / 2 - (box.left + box.width / 2)) <
-            1 &&
+          (button.textContent!.trim() !== "" || Math.abs(icon.left + icon.width / 2 - (box.left + box.width / 2)) < 1) &&
           Math.abs(icon.top + icon.height / 2 - (box.top + box.height / 2)) < 1
         );
       });
@@ -223,17 +221,11 @@ test("editor suggestion controls stay centered, animate and fit light, dark and 
     await expect(dialog).toBeVisible();
     await expect(dialog).toBeFocused();
     const word = dialog.getByRole("switch", { name: "Mots", exact: true });
-    const thumb = word.locator("span").last();
-    const before = await thumb.boundingBox();
+    const before = await word.evaluate((tile) => getComputedStyle(tile).backgroundColor);
     const wasChecked = await word.isChecked();
     await word.click();
     await expect(word).toHaveAttribute("aria-checked", String(!wasChecked));
-    await expect
-      .poll(
-        async () =>
-          ((await thumb.boundingBox())!.x - before!.x) * (wasChecked ? -1 : 1),
-      )
-      .toBeGreaterThan(10);
+    await expect.poll(() => word.evaluate((tile) => getComputedStyle(tile).backgroundColor)).not.toBe(before);
     await page.mouse.move(0, 0);
     await page.screenshot({
       path: `.tmp-ui/suggestion-options-${width}.png`,

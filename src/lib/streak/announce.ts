@@ -6,3 +6,5 @@ export const STREAK_EVENT = "frenchprep:streak";
 export function announceStreakCheck() {
   if (typeof window !== "undefined") window.dispatchEvent(new Event(STREAK_CHECK_EVENT));
 }
+/** Today just started to count, with the days in a row it makes: the band of what is won shows it. */
+export const STREAK_SECURED_EVENT = "frenchprep:streak-secured";

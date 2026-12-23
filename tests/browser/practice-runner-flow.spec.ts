@@ -135,6 +135,8 @@ test.describe("grammar dialog, through /api/practice", () => {
       const ids = await seedLesson();
       await page.setViewportSize({ width, height: 900 });
       const dialog = await startInDialog(page, ids);
+      // It grows a little as it opens.
+      await expect.poll(async () => (await dialog.boundingBox())!.width).toBe(width === 390 ? 390 : 920);
       const box = (await dialog.boundingBox())!;
       // The numbers it had before this mount: 920 px, centred, and the whole screen on a phone.
       expect(box.width).toBe(width === 390 ? 390 : 920);

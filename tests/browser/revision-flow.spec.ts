@@ -4,7 +4,7 @@ import path from "node:path";
 import { db } from "../../src/lib/db";
 import { settle } from "./capture-helpers";
 import { expectControlRowsMatch } from "./control-rows";
-import { shelfCovers, showJob, showSound } from "./shelf-helpers";
+import { shelfCovers, shelfCoversAnyInReach, showJob, showSound } from "./shelf-helpers";
 import { test, expect, type Page } from "./fixtures";
 
 /**
@@ -169,7 +169,7 @@ for (const [label, width, height] of [["desktop", 1440, 900], ["phone", 390, 844
     await showJob(page);
     await showSound(page);
     await page.waitForTimeout(300);
-    const { touching, seen } = await shelfCovers(page, "[data-quiz-primary], [data-quiz-question] [role=radio]");
+    const { touching, seen } = await (label === "phone" ? shelfCoversAnyInReach : shelfCovers)(page, "[data-quiz-primary], [data-quiz-question] [role=radio]");
     expect(seen).toBeGreaterThan(0);
     expect(touching).toEqual([]);
   });
@@ -352,7 +352,7 @@ test.describe("cards", () => {
       await showJob(page);
       await showSound(page);
       await page.waitForTimeout(300);
-      const { touching, seen } = await shelfCovers(page, "[data-quiz-primary], [data-flashcard-ratings] [role=radio]");
+      const { touching, seen } = await (label === "phone" ? shelfCoversAnyInReach : shelfCovers)(page, "[data-quiz-primary], [data-flashcard-ratings] [role=radio]");
       expect(seen).toBe(5);
       expect(touching).toEqual([]);
     });

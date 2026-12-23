@@ -111,9 +111,6 @@
 .flame[data-mood="cheer"] .body {
   animation: hop 1.9s var(--motion-ease-out) infinite;
 }
-.flame[data-still] :is(.body, .eyes) {
-  animation: none;
-}
 .flame[data-played] svg {
   transform-origin: 50% 100%;
   animation: arrive var(--motion-emphasis) var(--motion-ease-out);

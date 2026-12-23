@@ -47,7 +47,7 @@ export const guides: Guide[] = [
     mark: "/",
     tone: "flag-1",
     href: "/",
-    name: T("Tableau de bord", "Dashboard"),
+    name: T("Accueil", "Home"),
     line: T("Votre journée en un coup d'œil", "Your day at a glance"),
     what: T(
       "La page d'accueil. Elle montre votre journée étape par étape, le mot du jour et trois petites choses pour un court moment.",
@@ -223,6 +223,10 @@ export const guides: Guide[] = [
       ),
     ],
     tips: [
+      T(
+        "Une fois l'activité corrigée, touchez un point du chemin pour revoir sa question : chaque réponse reste à sa place. Dans une lecture récente, les mots qui prouvent la réponse s'allument dans le texte.",
+        "Once an activity is corrected, touch a stop on the path to see its question again: every answer stays in its place. In a recent reading, the words that prove the answer light up in the text.",
+      ),
       T(
         "Le signet d'une activité, au dos de sa carte, la garde sous « Enregistrées », pour la refaire plus tard.",
         "An activity's bookmark, on the back of its card, keeps it under « Enregistrées », to do it again later.",
@@ -436,6 +440,10 @@ export const guides: Guide[] = [
         "Un badge ou un timbre gagné s'affiche tout de suite, sur n'importe quelle page. Pendant un exercice, il attend que vous ayez fini.",
         "A badge or stamp you win shows right away, on any page. During an exercise, it waits until you have finished.",
       ),
+      T(
+        "Dans Réglages, Apparence, choisissez comment vos badges arrivent : un bandeau, un voyage le long des étapes, ou le mur.",
+        "In Réglages, Apparence, choose how your badges arrive: a band, a journey along their stages, or the wall.",
+      ),
     ],
     problems: [
       {
@@ -500,8 +508,8 @@ export const guides: Guide[] = [
     name: T("Tuteur IA", "AI tutor"),
     line: T("Une question ? Demandez", "A question? Ask"),
     what: T(
-      "Un tuteur de français qui connaît ce que vous étudiez : votre plan du jour, vos erreurs récentes, vos mots et votre dernier écrit. En pleine page ou dans la bulle en bas, sur n'importe quelle page.",
-      "A French tutor that knows what you study: today's plan, recent mistakes, your words and your last writing. Full page or in the bubble at the bottom, on any page.",
+      "Un tuteur de français qui connaît ce que vous étudiez : votre plan du jour, vos erreurs récentes, vos mots et votre dernier écrit. En pleine page, ou dans sa fenêtre en bas de n'importe quelle page : une compétence touchée vous propose ses questions.",
+      "A French tutor that knows what you study: today's plan, recent mistakes, your words and your last writing. Full page, or in its window at the foot of any page: touch a skill and it offers you questions.",
     ),
     steps: [
       T(
@@ -969,8 +977,8 @@ export const guides: Guide[] = [
     ),
     steps: [
       T(
-        "Apparence : thème clair, sombre ou système, couleur d'accent, verre et voile de couleur, menu complet ou compact, place des boutons du bas.",
-        "Apparence: light, dark or system theme, accent colour, glass and colour wash, full or compact menu, where the bottom buttons sit.",
+        "Apparence : thème clair, sombre ou système, couleur d'accent, verre et voile de couleur, menu complet, grille ou rail, place des boutons du bas.",
+        "Apparence: light, dark or system theme, accent colour, glass and colour wash, full, grid or rail menu, where the bottom buttons sit.",
       ),
       T(
         "Apprentissage : niveau par défaut, aide à l'écriture, taille du texte, réduire les animations, aides en anglais, lecture audio automatique, sources du Français libre.",
@@ -995,8 +1003,8 @@ export const guides: Guide[] = [
     ],
     tips: [
       T(
-        "Le profil (rond en bas à droite) garde les réglages rapides : thème, menu, sauvegarde et « Report a problem ».",
-        "The profile (round button at the bottom) holds quick settings: theme, menu, backup and « Report a problem ».",
+        "« Vous », en bas, garde les réglages rapides : thème, menu, rangée du bas, sons et sauvegarde.",
+        "« Vous » (you), at the bottom, holds the quick settings: theme, menu, bottom row, sounds and backup.",
       ),
     ],
     problems: [],
@@ -1254,20 +1262,20 @@ export const guides: Guide[] = [
     ),
     steps: [
       T(
-        "Quand quelque chose se prépare, la file apparaît en bas ; touchez-la pour la déplier.",
-        "When something is being prepared, the queue appears at the bottom; touch it to unfold it.",
+        "Quand quelque chose se prépare, la marque « Préparations » apparaît en bas et tourne ; touchez-la pour ouvrir la liste.",
+        "When something is being prepared, the « Préparations » mark appears at the bottom and turns; touch it to open the list.",
       ),
       T(
-        "Chaque travail montre ses étapes et son temps. Un travail fini est à un clic de son résultat.",
-        "Each job shows its steps and time. A finished job is one click from its result.",
+        "Chaque travail montre ses étapes, et son temps dans « Détails et actions ». Ce qui est prêt est à un clic. « Vider » range la liste ; vos résultats restent.",
+        "Each job shows its steps, and its time under « Détails et actions ». What is ready is one click away. « Vider » tidies the list; your results stay.",
       ),
       T(
         "En attente : « Lancer ensuite » ou « Monter d'une place » change l'ordre. « Tout arrêter » arrête aussi la préparation en arrière-plan.",
         "Waiting: « Lancer ensuite » or « Monter d'une place » changes the order. « Tout arrêter » also stops background preparation.",
       ),
       T(
-        "Un échec dit pourquoi en une phrase, avec « Réessayer » et « Report this problem ».",
-        "A failure says why in one sentence, with « Réessayer » and « Report this problem ».",
+        "Un échec dit pourquoi en une phrase, avec « Réessayer » et « Signaler un problème ».",
+        "A failure says why in one sentence, with « Réessayer » and « Signaler un problème » (report a problem).",
       ),
     ],
     tips: [
@@ -1360,8 +1368,8 @@ export const guides: Guide[] = [
         "Play any audio (a word, a sentence, an article, a listening): the sound button at the bottom comes alive.",
       ),
       T(
-        "Touchez-le pour la carte son : pause, barre, 10 s en arrière ou en avant, vitesse.",
-        "Touch it for the sound card: pause, bar, 10 s back or forward, speed.",
+        "Son temps et sa pause sont dans la rangée. Touchez-le pour le petit lecteur : barre, 10 s en arrière ou en avant, vitesse, suivre les mots, et la voix qui lit.",
+        "Its time and pause are in the row. Touch it for the small player: bar, 10 s back or forward, speed, follow the words, and which voice reads.",
       ),
       T(
         "Dans les écoutes et leçons, le lecteur ajoute la transcription minutée et le Karaoké, qui suit les mots lus.",
@@ -1401,16 +1409,16 @@ export const guides: Guide[] = [
         "Découvrir: find the rule, or see which words you already know. « La règle » is a cheat sheet with « Vérifiez-vous ».",
       ),
       T(
-        "Jouer : touchez une option pour répondre, la correction vient tout de suite. Les flèches à côté de « 1 sur 6 » naviguent.",
-        "Jouer: touch an option to answer, marked at once. The arrows beside « 1 sur 6 » move between questions.",
+        "Jouer : touchez une option pour répondre, la correction vient tout de suite. Les ronds en haut de la carte ouvrent chaque question.",
+        "Jouer: touch an option to answer, marked at once. The circles at the top of the card open each question.",
       ),
       T(
-        "Utiliser : « De mémoire » (choisissez dans la banque de mots ; un mot peut revenir, certains ne servent pas), puis écrivez vos propres phrases.",
-        "Utiliser: « De mémoire » (choose from the word bank; a word can come back, some aren't used), then write your own sentences.",
+        "Utiliser : « De mémoire » (choisissez dans la banque de mots ; un mot peut revenir, certains ne servent pas). « Revoir » montre ensuite toutes vos réponses, et « Reprendre » repose celles que vous avez manquées.",
+        "Utiliser: « De mémoire » (choose from the word bank; a word can come back, some aren't used). « Revoir » then shows all your answers, and « Reprendre » asks the ones you missed again.",
       ),
       T(
-        "À la fin, le bilan montre les points à travailler ; « Revoir le paquet » rouvre chaque manche en lecture seule.",
-        "At the end, the report shows points to work on; « Revoir le paquet » reopens each round read-only.",
+        "Écrire : vos propres phrases, avec les aides et l'évaluation de la page Écriture. Puis le bilan montre les points à travailler ; « Revoir mes réponses » rouvre chaque question.",
+        "Écrire: your own sentences, with the writing page's aids and evaluation. Then the report shows points to work on; « Revoir mes réponses » reopens each question.",
       ),
     ],
     tips: [
@@ -1505,11 +1513,19 @@ export const guides: Guide[] = [
         "Suggestions appear as you type; they're only inserted when you accept them. They follow agreement, tense and person.",
       ),
       T(
-        "L'aide : Idées, Plan, Formules (avec des trous à remplir) et Exemple (« Voir un exemple »).",
-        "The help: Idées, Plan, Formules (with blanks to fill) and Exemple (« Voir un exemple »).",
+        "À côté de votre texte, un panneau : la consigne à cocher point par point, puis Idées, Plan, Exemple et Formules. Il se replie par son bord pour laisser plus de place.",
+        "Beside your text, one panel: the task to tick point by point, then Idées, Plan, Exemple and Formules. It folds from its edge to leave more room.",
       ),
     ],
     tips: [
+      T(
+        "Dans « Exemple », choisissez Parties, Liens, Mots ou Style pour voir ce qui fait un bon texte, puis « Recopier » pour l'écrire à votre tour.",
+        "In « Exemple », choose Parties, Liens, Mots or Style to see what makes a good text, then « Recopier » to write it yourself.",
+      ),
+      T(
+        "Dans « Mon évaluation », « Corriger » travaille sur une copie de votre texte, et « Essais » garde et compare vos versions.",
+        "In « Mon évaluation », « Corriger » works on a copy of your text, and « Essais » keeps and compares your versions.",
+      ),
       T(
         "Réglages › Apprentissage › « Aide à l'écriture » règle les suggestions pour tous les éditeurs ; chaque éditeur peut aussi les changer.",
         "Réglages › Apprentissage › « Aide à l'écriture » sets suggestions for all editors; each editor can change them too.",
@@ -1598,27 +1614,27 @@ export const guides: Guide[] = [
       "Bell, messages, profile, tutor, sound",
     ),
     what: T(
-      "La rangée de boutons ronds en bas de la fenêtre (une bande en haut sur téléphone) : tuteur, travaux, son, notifications, messages et profil. Elle reste utilisable au-dessus des fenêtres ouvertes.",
-      "The row of round buttons at the bottom of the window (a strip at the top on a phone): tutor, jobs, sound, notifications, messages and profile. It stays usable above open windows.",
+      "La rangée en bas de chaque page : le son, le tuteur, les préparations, les notifications, les messages et vous. Elle reste utilisable au-dessus des fenêtres ouvertes.",
+      "The row at the foot of every page: the sound, the tutor, preparations, notifications, messages and you. It stays usable above open windows.",
     ),
     steps: [
       T(
-        "La cloche : ce qui est prêt ou a échoué, le programme du jour, les rappels de série, le récapitulatif de la semaine, les étapes franchies et les nouvelles versions.",
-        "The bell: what's ready or failed, today's plan, streak reminders, the weekly recap, milestones and new versions.",
+        "La cloche : ce qui est prêt ou a échoué, le programme du jour, les rappels de série, le récapitulatif de la semaine, les étapes franchies et les nouvelles versions. Ce qui vous attend vient d'abord ; plusieurs du même genre tiennent sur une ligne, et la coche range.",
+        "The bell: what's ready or failed, today's plan, streak reminders, the weekly recap, milestones and new versions. What waits for you comes first; several of a kind fold into one line, and the tick puts one away.",
       ),
       T(
         "Messages : une place réservée, à venir.",
         "Messages: a place kept for later.",
       ),
       T(
-        "Profil : votre nom et photo, thème, menu, sauvegarde et « Report a problem ».",
-        "Profile: your name and picture, theme, menu, backup and « Report a problem ».",
+        "Vous : votre nom, une image et un décor (certains se gagnent en apprenant), votre semaine, et l'allure de l'application.",
+        "Vous (you): your name, a picture and a backdrop (some are earned by learning), your week, and how the app looks.",
       ),
     ],
     tips: [
       T(
-        "Réglages › Apparence › « Boutons en bas » place la rangée à gauche, au centre ou à droite.",
-        "Réglages › Apparence › « Boutons en bas » puts the row left, centre or right.",
+        "Trois styles : une capsule, un seul bouton qui se déplie, ou une barre avec un champ pour le tuteur. Choisissez dans « Vous » › « L'application ». Sa place, à gauche, au centre ou à droite, est dans Réglages › Apparence.",
+        "Three styles: a capsule, one button that unfolds, or a bar with a field for the tutor. Choose in « Vous » › « L'application ». Its place, left, centre or right, is in Réglages › Apparence.",
       ),
     ],
     problems: [],

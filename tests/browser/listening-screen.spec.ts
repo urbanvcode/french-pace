@@ -152,7 +152,7 @@ for (const theme of ["light", "dark"] as const)
     }
   });
 
-test("the recording, the question and the text share one card; the text opens beside the question and pushes nothing", async ({ page }) => {
+test("the recording stands over the question; the text opens beside the question and pushes nothing", async ({ page }) => {
   await activity(page);
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto(URL);
@@ -169,17 +169,12 @@ test("the recording, the question and the text share one card; the text opens be
   const [after, beside] = [(await question.boundingBox())!, (await text.boundingBox())!];
   expect(Math.abs(after.y - before.y)).toBeLessThan(2);
   expect(beside.x).toBeGreaterThan(after.x + after.width);
-  // The chosen answer takes the listening colour.
+  // The chosen answer takes the listening colour, over white ones.
   await page.getByRole("radio").first().click();
-  const listening = await page.evaluate(() => {
-    const probe = document.createElement("span");
-    probe.style.color = "var(--skill-listening)";
-    document.body.append(probe);
-    const colour = getComputedStyle(probe).color;
-    probe.remove();
-    return colour;
-  });
-  await expect(page.locator('[data-state="picked"] span').first()).toHaveCSS("background-color", listening);
+  const [picked, other] = [page.getByRole("radio").first(), page.getByRole("radio").nth(1)];
+  await expect(picked).toHaveAttribute("aria-checked", "true");
+  const fill = (row: typeof picked) => row.evaluate((element) => getComputedStyle(element).backgroundColor);
+  await expect.poll(async () => (await fill(picked)) !== (await fill(other))).toBe(true);
   // The path marks it, and goes to any question; the ring follows.
   const path = page.locator("[data-quiz-path]");
   await expect(path.getByRole("button", { name: "Question 1, faite" })).toBeVisible();
@@ -219,6 +214,7 @@ test("the correction starts from who said the answer, plays only that, and marks
     }),
   );
   await page.goto(URL);
+  await page.getByRole("button", { name: "Revoir mon erreur" }).click();
   const proof = page.locator("[data-listening-proof]");
   await expect(proof).toContainText(speaker.name);
   await expect(proof).toContainText(quote.slice(0, 30));
@@ -229,7 +225,7 @@ test("the correction starts from who said the answer, plays only that, and marks
   await expect(player(page).getByRole("button", { name: "Continuer l’écoute" })).toBeVisible({ timeout: 4000 });
   expect(Number(await player(page).getByRole("slider", { name: "Position d’écoute" }).inputValue())).toBeLessThanOrEqual(turn + 1.1);
   const why = page.locator("[data-review-why]");
-  await why.getByRole("button", { name: "En anglais" }).click();
+  await page.getByRole("button", { name: "En anglais" }).click();
   await expect(why).toContainText("The dialogue says so clearly.");
   await contrastIn(page, "correction", [DESK]);
 });

@@ -13,11 +13,9 @@
 }
 .connector {
   background: color-mix(in srgb, var(--paper) 65%, var(--state-partial)) !important;
-  border-bottom: 2px solid var(--state-partial) !important;
 }
 .word {
   background: color-mix(in srgb, var(--paper) 83%, var(--skill-vocabulary)) !important;
-  border-bottom: 2px solid color-mix(in srgb, var(--skill-vocabulary) 70%, transparent) !important;
 }
 .highlight:focus-visible {
   outline: 2px solid var(--green);

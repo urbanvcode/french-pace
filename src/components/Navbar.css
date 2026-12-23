@@ -1,388 +1,47 @@
 /* SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0 */
-/* The menu: full, compact, and a phone's drawer. Everything from tokens. Full or compact is set in
- * Réglages, Apparence; html[data-sidebar-hidden] says which, from before the first paint. */
+/* The room each menu leaves the page. html[data-menu] says which one, from before the first paint;
+ * the menus themselves are in Navbar.module.css. */
 :root {
-  --menu-flag-a: var(--flag-1);
-  --menu-flag-b: var(--flag-3);
-  --menu-w: calc(var(--shelf-menu-w) + var(--space-5));
-  /* Beside the full menu the page starts here. Compact: nothing, so the page is centred in the window. */
-  --page-gutter: calc(var(--shelf-menu-w) + var(--space-7));
+  --menu-w: 18.8rem;
+  --menu-rail-w: 6.3rem;
+  --menu-more-w: 16.8rem;
+  --menu-phone-top: calc(var(--space-3) + var(--control-row-h));
+  --page-gutter: calc(var(--menu-w) + var(--space-5));
 }
-html[data-theme="dark"] {
-  --menu-flag-a: var(--flag-1-bright);
-  --menu-flag-b: var(--flag-3-bright);
-}
-html[data-sidebar-hidden="true"] {
+/* The grid opens over the page, which is centred in the window. */
+html[data-menu="grid"] {
   --page-gutter: 0px;
 }
+html[data-menu="rail"] {
+  --page-gutter: calc(var(--menu-rail-w) + var(--space-5));
+}
+/* The rail's second column moves the page over, so nothing is ever under it. */
+@media (min-width: 1100px) {
+  html[data-menu="rail"][data-menu-open] {
+    --page-gutter: calc(var(--menu-rail-w) + var(--menu-more-w) + var(--space-5));
+  }
+}
 @media (max-width: 780px) {
-  :root {
+  :root:root {
     --page-gutter: 0px;
   }
+  /* The page starts under the circle, so no first line sits behind it. */
+  html body .main {
+    padding-top: var(--menu-phone-top);
+  }
 }
-
 html body .main {
   margin-left: var(--page-gutter);
-  transition: margin-left var(--motion-enter) var(--motion-ease-out);
-}
-
-/* ------------------------------------------- The full menu ------------------------------------------ */
-
-.app-menu {
-  position: fixed;
-  z-index: 80;
-  top: var(--space-3);
-  bottom: var(--space-3);
-  left: var(--space-3);
-  display: flex;
-  flex-direction: column;
-  box-sizing: border-box;
-  width: var(--menu-w);
-  padding: var(--space-4) var(--space-3) var(--space-3);
-  border-radius: var(--r-xl);
-  color: var(--ink);
-  transition:
-    transform var(--motion-enter) var(--motion-ease-out),
-    visibility var(--motion-enter);
-}
-/* On the left the row of marks has the corner to itself, so it isn't part of the menu. */
-html[data-shelf-side="left"] .app-menu {
-  bottom: calc(var(--space-3) + var(--control-row-h) + var(--space-2));
-}
-html[data-sidebar-hidden="true"] .app-menu {
-  visibility: hidden;
-  transform: translateX(calc(-100% - var(--space-5)));
-}
-.app-menu-head {
-  flex: none;
-  padding: 0 var(--space-1) var(--space-4) var(--space-2);
-}
-.menu-logo {
-  display: inline-flex;
-  border: 0;
-  border-radius: var(--r-sm);
-  background: transparent;
-}
-.app-menu-list {
-  position: relative;
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
-  scrollbar-width: none;
-}
-.menu-label {
-  margin: var(--space-3) 0 var(--space-1);
-  padding: 0 var(--space-2);
-  color: var(--ink-muted);
-  font-size: var(--type-xxs);
-  font-weight: 500;
-}
-.menu-row {
-  position: relative;
-  z-index: 1;
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  width: 100%;
-  padding: var(--space-1) var(--space-2);
-  border: 0;
-  border-radius: var(--r-pill);
-  background: transparent;
-  color: var(--ink);
-  font-size: var(--type-sm);
-  line-height: 1.2;
-  transition: background var(--motion-enter) var(--motion-ease-out);
-}
-.menu-row:hover:not([data-current]) {
-  background: color-mix(in srgb, var(--ink) 6%, transparent);
-}
-.menu-row[data-current] {
-  font-weight: 600;
-}
-.menu-mark {
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: calc(var(--icon-lg) + var(--space-1));
-  height: calc(var(--icon-lg) + var(--space-1));
-  border-radius: var(--r-circle);
-  background: color-mix(in srgb, var(--row) 13%, transparent);
-  color: var(--row);
-}
-.menu-mark svg {
-  width: var(--icon-md);
-  height: var(--icon-md);
-  stroke-width: var(--icon-stroke);
-}
-.menu-row[data-current] .menu-mark {
-  background: var(--row);
-  color: var(--surface-card);
-}
-.menu-row[data-menu-group] .menu-mark {
-  background: transparent;
-  color: var(--ink-muted);
-}
-.menu-row-name {
-  flex: 1;
-  min-width: 0;
-}
-.menu-chevron {
-  flex: none;
-  color: var(--ink-muted);
-  transition: transform var(--motion-enter) var(--motion-ease-out);
-}
-.menu-chevron[data-open] {
-  transform: rotate(180deg);
-}
-.menu-reveal {
-  display: grid;
-  grid-template-rows: 0fr;
-  transition: grid-template-rows var(--motion-enter) var(--motion-ease-out);
-}
-.menu-reveal[data-open] {
-  grid-template-rows: 1fr;
-}
-.menu-reveal-inner {
-  min-height: 0;
-  overflow: hidden;
-}
-/* The one moving piece: it glides to the current row and takes that row's colour. */
-.menu-pill {
-  position: absolute;
-  top: 0;
-  left: 0;
-  z-index: 0;
-  box-sizing: border-box;
-  border-radius: var(--r-pill);
-  background: color-mix(in srgb, var(--row) 14%, var(--surface-card));
-  box-shadow:
-    var(--shadow-control),
-    inset 0 0 0 1px color-mix(in srgb, var(--row) 18%, transparent);
-  transition:
-    transform var(--motion-enter) var(--motion-ease-out),
-    background var(--motion-enter) var(--motion-ease-out);
-}
-
-/* ------------------------------------------ The compact menu ---------------------------------------- */
-
-.compact-menu {
-  --drop-size: var(--control-capsule-icon);
-  --drop-gap: var(--space-1);
-  --drop-step: calc(var(--drop-size) + var(--drop-gap));
-  position: fixed;
-  z-index: 80;
-  top: var(--space-3);
-  left: var(--space-3);
-  display: none;
-  justify-items: center;
-  gap: var(--space-2);
-  width: var(--control-row-h);
-}
-html[data-sidebar-hidden="true"] .compact-menu {
-  display: grid;
-}
-/* The circle is real liquid glass (12.21): the glass carries the shadow and rim, the button stays clear. */
-.compact-menu .compact-glass {
-  border-radius: var(--r-pill);
-}
-/* The circle is the glass itself: no ring or tint of its own, the logo's initial in ink, a faint
- * ink wash on hover. Stated strongly enough to win over the round buttons' looks and states. */
-.compact-menu .compact-glass .compact-circle.compact-circle.compact-circle {
-  --icon-fill: transparent;
-  --icon-edge: transparent;
-  --icon-ink: var(--ink);
-}
-.compact-menu .compact-glass .compact-circle.compact-circle.compact-circle:hover:not(:disabled) {
-  --icon-fill: color-mix(in srgb, var(--ink) 9%, transparent);
-}
-.compact-face {
-  display: grid;
-  place-items: center;
-}
-.compact-drop {
-  display: grid;
-  justify-items: center;
-  gap: var(--drop-gap);
-}
-/* Down out of the circle one after another, and back up the same way, last one first. */
-.compact-item {
-  position: relative;
-  display: grid;
-  place-items: center;
-  width: var(--drop-size);
-  height: var(--drop-size);
-  padding: 0;
-  border: 0;
-  border-radius: var(--r-circle);
-  background: transparent;
-  opacity: 0;
-  visibility: hidden;
-  transform: translateY(calc((var(--drop-order) + 1) * var(--drop-step) * -1)) scale(0.6);
-  transition:
-    transform var(--motion-enter) var(--motion-ease-in),
-    opacity var(--motion-enter) var(--motion-ease-in),
-    visibility 0s linear calc(var(--motion-enter) + var(--drop-rest) * var(--motion-stagger) / 2);
-  transition-delay: calc(var(--drop-rest) * var(--motion-stagger) / 2);
-}
-.compact-item[data-section-start] {
-  margin-top: var(--space-2);
-}
-.compact-menu[data-open] .compact-item {
-  opacity: 1;
-  visibility: visible;
-  transform: none;
-  transition:
-    transform var(--motion-enter) var(--motion-ease-out),
-    opacity var(--motion-enter) var(--motion-ease-out),
-    visibility 0s;
-  transition-delay: calc(var(--drop-order) * var(--motion-stagger) / 2);
-}
-.compact-mark {
-  display: grid;
-  place-items: center;
-  width: 100%;
-  height: 100%;
-  border-radius: var(--r-circle);
-  background: color-mix(in srgb, var(--row) 13%, var(--surface-card));
-  box-shadow: var(--shadow-control);
-  color: var(--row);
-  transition: transform var(--motion-enter) var(--motion-ease-out);
-}
-.compact-mark svg {
-  stroke-width: var(--icon-stroke);
-}
-.compact-item[data-current] .compact-mark {
-  background: var(--row);
-  color: var(--surface-card);
-}
-/* Its name slides out beside it. */
-.compact-name {
-  position: absolute;
-  top: 50%;
-  left: calc(100% + var(--space-2));
-  padding: var(--space-1) var(--space-3);
-  border-radius: var(--r-pill);
-  color: var(--ink);
-  font-size: var(--type-sm);
-  font-weight: 500;
-  white-space: nowrap;
-  opacity: 0;
-  pointer-events: none;
-  transform: translate(calc(var(--space-2) * -1), -50%);
-  transition:
-    opacity var(--motion-enter) var(--motion-ease-out),
-    transform var(--motion-enter) var(--motion-ease-out);
-}
-.compact-item:is(:hover, :focus-visible) .compact-name {
-  opacity: 1;
-  transform: translate(0, -50%);
-}
-.compact-item:is(:hover, :focus-visible) .compact-mark {
-  transform: scale(1.1);
-}
-/* A short window: the icons sit closer, and scroll if they still can't all clear the row of marks. */
-@media (max-height: 829px) {
-  .compact-menu {
-    --drop-size: calc(var(--control-capsule-icon) - var(--space-1));
-    --drop-gap: 0px;
-  }
-  .compact-item[data-section-start] {
-    margin-top: var(--space-1);
-  }
-}
-@media (max-height: 679px) {
-  .compact-menu {
-    --drop-size: calc(var(--control-capsule-icon) - var(--space-2));
-  }
+  transition: margin-left var(--motion-emphasis) var(--motion-ease-out);
 }
 /* The page's top line starts clear of the circle, on every screen. */
 @media (min-width: 781px) {
-  html[data-sidebar-hidden="true"] .main > .topbar {
+  html[data-menu="grid"] .main > .topbar {
     padding-left: calc(var(--space-3) + var(--control-row-h) + var(--space-5));
   }
 }
-
-/* ------------------------------------------- A phone's drawer --------------------------------------- */
-
-.sidebar-scrim,
-.sidebar-reopen,
-.sidebar-edge-close {
-  display: none;
-}
 @media (max-width: 780px) {
-  html body .main {
-    padding-top: calc(var(--control-row-h) + var(--space-3));
-    /* The menu overlays here; the page doesn't move. */
-    transition: none;
-  }
-  .compact-menu,
-  html[data-sidebar-hidden="true"] .compact-menu {
-    display: none;
-  }
-  .app-menu,
-  html[data-shelf-side="left"] .app-menu {
-    z-index: 82;
-    top: var(--space-2);
-    bottom: var(--space-2);
-    left: var(--space-2);
-    width: min(calc(var(--menu-w) + var(--space-5)), calc(100vw - var(--space-6) - var(--space-2)));
-  }
-  .menu-row {
-    padding-block: var(--space-2);
-  }
-  .sidebar-scrim {
-    display: block;
-    position: fixed;
-    z-index: 81;
-    inset: 0;
-    border: 0;
-    padding: 0;
-    background: var(--material-scrim);
-  }
-  /* A quiet strip on the edge, reachable at every scroll position. */
-  .sidebar-reopen {
-    position: fixed;
-    z-index: 80;
-    inset: 0 auto 0 0;
-    display: grid;
-    align-items: center;
-    width: var(--space-4);
-    height: 100dvh;
-    padding: 0;
-    border: 0;
-    background: transparent;
-    touch-action: pan-y;
-  }
-  .sidebar-edge-close {
-    position: fixed;
-    z-index: 83;
-    top: 50%;
-    left: calc(var(--space-2) + min(calc(var(--menu-w) + var(--space-5)), calc(100vw - var(--space-6) - var(--space-2))));
-    display: block;
-    padding: 0;
-    border: 0;
-    background: transparent;
-    transform: translateY(-50%);
-  }
-  .sidebar-reopen[hidden],
-  .sidebar-edge-close[hidden] {
-    display: none;
-  }
-  .sidebar-edge-grip {
-    display: grid;
-    place-items: center;
-    width: var(--space-3);
-    height: calc(var(--space-7) + var(--space-4));
-    border: 1px solid var(--line);
-    border-left: 0;
-    border-radius: 0 var(--r-xs) var(--r-xs) 0;
-    background: var(--surface-card);
-    color: var(--ink-muted);
-  }
-  .sidebar-edge-close .sidebar-edge-grip {
-    width: var(--space-4);
-  }
-  /* Only universal search stays, as a round button opposite the tab. */
+  /* Only universal search stays, as a round button opposite the menu. */
   html body .main > .topbar {
     position: fixed;
     z-index: 80;
@@ -413,26 +72,10 @@ html[data-sidebar-hidden="true"] .compact-menu {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  html body .main,
-  .app-menu,
-  .menu-pill,
-  .menu-row,
-  .menu-reveal,
-  .menu-chevron,
-  .compact-mark,
-  .compact-name {
+  html body .main {
     transition: none;
   }
-  .compact-item,
-  .compact-menu[data-open] .compact-item {
-    transform: none;
-    transition: opacity var(--motion-enter) linear, visibility 0s;
-    transition-delay: 0s;
-  }
 }
-html[data-reduced-motion="true"] .compact-item,
-html[data-reduced-motion="true"] .compact-menu[data-open] .compact-item {
-  transform: none;
-  transition: opacity var(--motion-enter) linear, visibility 0s;
-  transition-delay: 0s;
+html[data-reduced-motion="true"] body .main {
+  transition: none;
 }

@@ -1764,7 +1764,6 @@ html[data-theme="dark"] .settings-language button.active {
   font-weight: 700 !important;
   padding: 1px 5px !important;
   border-radius: var(--r-xs) !important;
-  border-bottom: 2px solid var(--green) !important;
 }
 .interactive-word {
   display: inline;
@@ -2999,7 +2998,6 @@ html[data-theme="dark"] .settings-language button.active {
   border-radius: var(--r-xs);
   background: var(--soft);
   color: var(--green);
-  border-bottom: 2px solid var(--green);
   font-weight: 600;
   cursor: pointer;
   transition: all var(--motion-exit) ease;
@@ -3008,7 +3006,6 @@ html[data-theme="dark"] .settings-language button.active {
 .keyword-highlight:hover {
   background: var(--soft);
   color: var(--green);
-  border-bottom-color: var(--green);
   transform: translateY(-1px);
 }
 
@@ -3091,7 +3088,6 @@ html[data-theme="dark"] .settings-language button.active {
   border-radius: var(--r-xs);
   background: var(--kept-amber-89);
   color: var(--kept-orange-31-2);
-  border-bottom: 2px solid var(--kept-orange-50-2);
   font-weight: 600;
   transition: all var(--motion-exit) ease;
 }
@@ -4542,7 +4538,6 @@ html[data-theme="dark"] .word-hover-box-focus {
   background: var(--soft);
   color: var(--green);
   border: 0;
-  border-bottom: 1px solid var(--green);
   font: inherit;
   font-weight: 700;
   cursor: pointer;
@@ -4550,7 +4545,6 @@ html[data-theme="dark"] .word-hover-box-focus {
 .plain-keyword-highlight:hover {
   background: var(--kept-neutral-91-3);
   color: var(--green);
-  border-bottom-color: var(--kept-neutral-30);
   transform: none;
 }
 .grammar-ai-icon {

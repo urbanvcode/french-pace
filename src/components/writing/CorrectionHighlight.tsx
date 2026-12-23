@@ -20,10 +20,13 @@ export default function CorrectionHighlight({
   correction,
   index,
   onSelect,
+  picked = false,
 }: {
   correction: Evaluation["corrections"][number];
   index: number;
   onSelect: () => void;
+  /** Open in the panel beside the text. */
+  picked?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const anchor = useRef<HTMLButtonElement>(null);
@@ -105,6 +108,7 @@ export default function CorrectionHighlight({
         ref={anchor}
         className={`${s.annotation} ${optional ? s.optional : ""}`}
         aria-label={`Voir le point ${index + 1} : ${correction.original}`}
+        data-picked={picked || undefined}
         aria-haspopup="dialog"
         aria-expanded={open}
         aria-controls={open ? id : undefined}

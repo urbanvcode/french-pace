@@ -7,14 +7,12 @@ import { BRAND_REVEAL_SCRIPT } from "@/components/ui/brand-session";
 import { STORAGE_FALLBACK_SCRIPT } from "@/lib/storage-fallback";
 import { THEME_BOOT_SCRIPT } from "@/lib/theme-boot";
 import Navbar from "@/components/Navbar";
-import AIJobBar from "@/components/AIJobBar";
 import WordCardOverlay from "@/components/vocabulary/WordCardOverlay";
-import ShelfButtons from "@/components/shelf/ShelfButtons";
+import Row from "@/components/shelf/Row";
 import ShelfProvider from "@/components/shelf/ShelfProvider";
 import SelectionToolbar from "@/components/SelectionToolbar";
 import TutorDock from "@/components/tutor/TutorDock";
 import { TutorProvider } from "@/components/tutor/TutorProvider";
-import GlobalAudioControl from "@/components/GlobalAudioControl";
 import ActivityCreator from "@/components/create/ActivityCreator";
 import LessonCreator from "@/components/lesson-creator/LessonCreator";
 import AppPreferences from "@/components/AppPreferences";
@@ -23,6 +21,8 @@ import SpotlightSearch from "@/components/search/SpotlightSearch";
 import DailyWelcome from "@/components/game/DailyWelcome";
 import StreakWatcher from "@/components/game/StreakWatcher";
 import WonWatcher from "@/components/game/WonWatcher";
+import TuckedPills from "@/components/ui/TuckedPills";
+import { Suspense } from "react";
 import appPackage from "../../package.json";
 import ProblemReportHost from "@/components/ui/ProblemReport";
 import Onboarding from "@/components/onboarding/Onboarding";
@@ -91,12 +91,10 @@ export default function RootLayout({
         <AppPreferences />
         <DevIndicatorToggle />
         <Navbar />
-        <AIJobBar />
-        <ShelfButtons />
+        <Row />
         <WordCardOverlay />
         <TutorDock />
         <SelectionToolbar />
-        <GlobalAudioControl />
         <LessonCreator />
         <ActivityCreator />
         <main className="main">
@@ -119,6 +117,7 @@ export default function RootLayout({
           <DailyWelcome />
           <StreakWatcher />
           <WonWatcher />
+          <Suspense fallback={null}><TuckedPills /></Suspense>
           <ProblemReportHost />
           <Onboarding />
           <footer className={`footer ${chrome.footer}`} data-footer>

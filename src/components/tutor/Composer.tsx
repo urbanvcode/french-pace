@@ -3,7 +3,6 @@
 
 import { forwardRef, useRef, type ClipboardEvent, type DragEvent, type KeyboardEvent, type ReactNode } from "react";
 import ControlButton from "@/components/ui/ControlButton";
-import Surface from "@/components/ui/Surface";
 import { ImageIcon, SendIcon, iconSize } from "@/components/ui/icons";
 import s from "./TutorPage.module.css";
 
@@ -21,7 +20,7 @@ const Composer = forwardRef<
     /** Given only on a connection that accepts pictures: the control, paste and drop all need it. */
     onImage?: (file: File) => void;
     placeholder?: string;
-    /** Beside the send button: how deep the reply goes. */
+    /** Under the field: how deep the reply goes. */
     tools?: ReactNode;
   }
 >(function Composer({ value, onChange, onSend, sending, disabled, waitingForConnection, attached, onImage, placeholder, tools }, ref) {
@@ -44,22 +43,38 @@ const Composer = forwardRef<
     event.preventDefault();
     onImage(file);
   }
+  const taking = onImage ? { onDragOver: (event: DragEvent<HTMLFormElement>) => event.preventDefault(), onDrop } : {};
   return (
-    <Surface
-      as="form"
-      material="surface"
-      padding="none"
+    <form
       className={s.composer}
       data-composer
-      onDragOver={onImage ? (event) => event.preventDefault() : undefined}
-      onDrop={onImage ? (onDrop as never) : undefined}
+      {...taking}
       onSubmit={(event) => {
         event.preventDefault();
         if (canSend) onSend(value);
       }}
     >
-      {attached}
-      <div className={s.composerRow}>
+      {/* A press anywhere in the field writes. */}
+      <label className={s.field} data-off={disabled || undefined}>
+        <textarea
+          ref={ref}
+          // Browsers without automatic sizing still grow with each line typed.
+          rows={Math.min(6, value.split("\n").length)}
+          className={s.input}
+          aria-label="Votre message au tuteur"
+          placeholder={disabled ? "Le tuteur a besoin d’une connexion" : (placeholder ?? "Écrivez au tuteur…")}
+          disabled={disabled}
+          value={value}
+          onChange={(event) => onChange(event.target.value)}
+          onKeyDown={onKeyDown}
+          onPaste={onPaste}
+        />
+        <ControlButton variant="icon" size="row" tooltip="Envoyer" type="submit" className={s.send} disabled={!canSend}>
+          <SendIcon size={iconSize.lg} aria-hidden="true" />
+        </ControlButton>
+      </label>
+      {/* What goes with the message, on a line of its own. */}
+      <div className={s.setup}>
         {onImage && (
           <>
             <input
@@ -74,37 +89,15 @@ const Composer = forwardRef<
                 event.target.value = "";
               }}
             />
-            <ControlButton
-              variant="icon"
-              size="comfortable"
-              tooltip="Joindre une image"
-              data-image-control
-              disabled={disabled}
-              onClick={() => picker.current?.click()}
-            >
-              <ImageIcon size={iconSize.md} />
+            <ControlButton variant="icon" size="comfortable" className={s.setting} tooltip="Joindre une image" data-image-control disabled={disabled} onClick={() => picker.current?.click()}>
+              <ImageIcon size={iconSize.md} aria-hidden="true" />
             </ControlButton>
           </>
         )}
-        <textarea
-          ref={ref}
-          // Browsers without automatic sizing still grow with each line typed.
-          rows={Math.min(6, value.split("\n").length)}
-          className={s.input}
-          aria-label="Votre message au tuteur"
-          placeholder={disabled ? "Le tuteur a besoin d’une connexion" : (placeholder ?? "Écrivez au tuteur…")}
-          disabled={disabled}
-          value={value}
-          onChange={(event) => onChange(event.target.value)}
-          onKeyDown={onKeyDown}
-          onPaste={onPaste}
-        />
         {tools}
-        <ControlButton variant="icon" size="comfortable" emphasis tooltip="Envoyer" type="submit" disabled={!canSend}>
-          <SendIcon size={iconSize.md} />
-        </ControlButton>
+        {attached}
       </div>
-    </Surface>
+    </form>
   );
 });
 export default Composer;

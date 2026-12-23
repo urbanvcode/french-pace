@@ -9,6 +9,8 @@ import { practiceFormats } from "@/lib/interactive-practice";
 import type { Activity } from "./planner";
 import { grammarDecisionRules } from "./thread-context";
 import { quizQualityGuidance } from "@/lib/quiz-quality";
+import { quoteInDocument, snapQuote } from "@/lib/quiz/quote";
+import { TRUTH_OPTIONS, isTruth } from "@/lib/quiz/truth";
 import { listeningExerciseSchema, listeningGenerationPrompt, repairListeningLabels, validateListeningExercise } from "./listening-content";
 import { activityWritingTask, writingTaskSpec } from "./writing-task";
 
@@ -102,10 +104,18 @@ export function validateNewReadingQuiz(exercise: ActivityExercise, passageCount:
     throw new Error("Chaque texte doit inclure englishTranslation : sa traduction anglaise complète, générée avec l’activité.");
   }
   if (exercise.questions.length < 6 || exercise.questions.length > 8 || exercise.questions.some((question) =>
-    question.practiceFormat !== "choice" || question.responseType !== "choice" || question.options.length !== 4,
+    question.practiceFormat !== "choice" || question.responseType !== "choice" || (question.options.length !== 4 && !isTruth(question.options)),
   )) {
     throw new Error("Le quiz de lecture doit contenir de six à huit QCM à quatre choix, sans réponse libre.");
   }
+  // The proof is shown in the text once corrected. It must be the text's own words: a quote the
+  // model reworded is brought back to them, and one that isn't there is left out, never refused.
+  exercise.questions = exercise.questions.map(({ evidence, ...question }) => {
+    const source = evidence && !(isTruth(question.options) && question.correctIndex === 2)
+      ? exercise.passages.find(({ text }) => quoteInDocument(snapQuote(evidence, text), text))
+      : undefined;
+    return source ? { ...question, evidence: snapQuote(evidence!, source.text) } : question;
+  });
   return exercise;
 }
 /** Models put most correct answers in the first two slots. Rotate every
@@ -135,10 +145,20 @@ export function balanceChoiceAnswers(exercise: ActivityExercise, attemptId: stri
       ...question,
       options: rotate(question.options),
       optionsEnglish: question.optionsEnglish?.length === 4 ? rotate(question.optionsEnglish) : question.optionsEnglish,
+      // An explanation with one numbered line for each answer follows its answers (23 Dec 2026).
+      ...(question.explanation ? { explanation: rotateNumbered(question.explanation, rotate) } : {}),
+      ...(question.explanationEnglish ? { explanationEnglish: rotateNumbered(question.explanationEnglish, rotate) } : {}),
       correctIndex: target,
     };
   });
   return { ...exercise, questions } as ActivityExercise;
+}
+/** « 1. … 2. … 3. … 4. … », one line for each answer, put in the answers' new order; any other text is left as it is. */
+export function rotateNumbered(text: string, rotate: (items: string[]) => string[]) {
+  const lines = text.split(/\n+/u).map((line) => line.trim()).filter(Boolean);
+  const said = lines.map((line, index) => line.match(new RegExp(`^${index + 1}[.)]\\s+(.+)$`, "su"))?.[1]);
+  if (lines.length !== 4 || !said.every((line): line is string => !!line)) return text;
+  return rotate(said).map((line, index) => `${index + 1}. ${line}`).join("\n");
 }
 /** Fewest questions that fill the planned time: about one per four minutes,
  * between three and eight. Three short questions cannot fill half an hour. */
@@ -283,7 +303,7 @@ Retourne uniquement un objet JSON. Le champ racine "format" doit être exactemen
 writing: {"format":"writing","title":"...","instructions":"...","suggestedWords":60,"hints":["..."]}
 interactive: {"format":"interactive","title":"...","instructions":"...","hints":["..."],"questions":[...]}
 reading: {"format":"reading","title":"...","instructions":"Lisez les deux textes, puis répondez aux questions en vous appuyant sur les passages.","passages":[{"genre":"...","title":"Texte A — ...","text":"..."},{"genre":"...","title":"Texte B — ...","text":"..."}],"hints":["..."],"questions":[...]}
-Pour interactive: ${interactiveQuestionFloor(activity.minutes)} à 10 questions, et une consigne courte qui décrit uniquement les questions réellement présentes, sans annoncer d’étape absente. Pour reading: chaque texte indique son genre dans "genre", en un ou deux mots que l’apprenant voit (Dialogue, Lettre, Courriel, Article, Annonce, Message, Témoignage…). Un dialogue s’écrit une réplique par ligne sous la forme « Prénom : réplique », sans tiret ni incise comme « demande Julien » ; vérifie que chaque question, option et explication attribue les paroles et les projets à la bonne personne. Pour reading: 6 à 8 questions, toutes des QCM avec practiceFormat "choice", responseType "choice", 4 options distinctes et correctIndex 0..3; aucune question à réponse écrite ou typed_gap. Inclus au moins une question d'inférence et une de justification fondées sur les textes. Questions adaptées à ${activity.minutes} minutes, identifiants uniques. Interactive utilise uniquement des réponses par clic : choice, sentence_builder, listen_build, matching ou conversation_gaps ; aucune réponse à saisir. Chaque question contient id, question, questionEnglish, practiceFormat, responseType, options, explanation détaillée et correcte. Pour reading, chaque réponse doit être justifiable par un passage précis des deux textes et les distracteurs ne doivent pas être ambigus. Vérifie que correctIndex désigne réellement la bonne option et répartis les bonnes réponses entre A, B, C et D. Hints et corrections sont séparés des consignes; ne divulgue jamais les réponses dans question ou instructions. Pour writing n'ajoute pas un exemple de réponse à instructions. Les hints sont facultatifs et cachés pendant le rappel.`;
+Pour interactive: ${interactiveQuestionFloor(activity.minutes)} à 10 questions, et une consigne courte qui décrit uniquement les questions réellement présentes, sans annoncer d’étape absente. Pour reading: chaque texte indique son genre dans "genre", en un ou deux mots que l’apprenant voit (Dialogue, Lettre, Courriel, Article, Annonce, Message, Témoignage…). Un dialogue s’écrit une réplique par ligne sous la forme « Prénom : réplique », sans tiret ni incise comme « demande Julien » ; vérifie que chaque question, option et explication attribue les paroles et les projets à la bonne personne. Pour reading: 6 à 8 questions, toutes des QCM avec practiceFormat "choice", responseType "choice", 4 options distinctes et correctIndex 0..3; aucune question à réponse écrite ou typed_gap. Exception : une ou deux de ces questions sont des affirmations à juger, avec exactement les trois options ${JSON.stringify(TRUTH_OPTIONS)} dans cet ordre ; question est alors l’affirmation seule, une phrase complète, et le texte tranche sans ambiguïté (« Le texte ne le dit pas » seulement si aucun passage ne permet de répondre). Chaque question de lecture contient aussi evidence : la phrase ou le groupe de mots qui prouve la bonne réponse, copié exactement, caractère pour caractère, d’un seul endroit continu d’un texte, sans le nom du personnage qui parle ; omets evidence uniquement quand la réponse est « Le texte ne le dit pas ». Inclus au moins une question d'inférence et une de justification fondées sur les textes. Questions adaptées à ${activity.minutes} minutes, identifiants uniques. Interactive utilise uniquement des réponses par clic : choice, sentence_builder, listen_build, matching ou conversation_gaps ; aucune réponse à saisir. Chaque question contient id, question, questionEnglish, practiceFormat, responseType, options, explanation détaillée et correcte. Pour reading, chaque réponse doit être justifiable par un passage précis des deux textes et les distracteurs ne doivent pas être ambigus. Vérifie que correctIndex désigne réellement la bonne option et répartis les bonnes réponses entre A, B, C et D. Hints et corrections sont séparés des consignes; ne divulgue jamais les réponses dans question ou instructions. Pour writing n'ajoute pas un exemple de réponse à instructions. Les hints sont facultatifs et cachés pendant le rappel.`;
   if (singleText) prompt = prompt
     .replaceAll("des deux textes", "du texte")
     .replaceAll("les deux textes", "le texte")

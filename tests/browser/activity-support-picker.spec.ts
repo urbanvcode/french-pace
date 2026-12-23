@@ -84,8 +84,9 @@ test("activity vocabulary series stay compact inside the brief and support searc
   }
   await picker.getByRole("searchbox").fill("");
   await page.setViewportSize({ width: 390, height: 844 });
-  expect(
-    await picker.evaluate(
+  // The panel settles to the new width on the next frame.
+  await expect.poll(() =>
+    picker.evaluate(
       (element) => element.scrollWidth > element.clientWidth,
     ),
   ).toBe(false);

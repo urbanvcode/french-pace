@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
+import { queueWindow, openQueue, closeQueue } from "./shelf-helpers";
 import vocabularyFive from "../fixtures/vocabulary-five-formats.json";
 import grammarFive from "../fixtures/grammar-si-five-formats.json";
 import { test, expect, type Page } from "./fixtures";
@@ -101,10 +102,11 @@ test("a story made of notes and a message shows each in its own box, the message
   // Side by side, both boxes have the same height.
   expect(Math.abs(notesBox!.height - messageBox!.height)).toBeLessThan(2);
   await page.setViewportSize({ width: 390, height: 844 });
-  const stackedNotes = await passage.getByRole("article", { name: "Les notes de Léo" }).boundingBox();
-  const stackedMessage = await message.boundingBox();
-  expect(stackedMessage!.y).toBeGreaterThan(stackedNotes!.y + stackedNotes!.height - 1);
-  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await expect.poll(async () => {
+    const [stackedNotes, stackedMessage] = [await passage.getByRole("article", { name: "Les notes de Léo" }).boundingBox(), await message.boundingBox()];
+    return stackedMessage!.y - stackedNotes!.y - stackedNotes!.height;
+  }).toBeGreaterThan(-1);
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await page.screenshot({ path: test.info().outputPath("story-documents-mobile.png") });
   await page.setViewportSize({ width: 1440, height: 1050 });
   // As generated from now on: structured documents with sender and recipient.
@@ -489,21 +491,19 @@ test("reading correction separates the chosen and correct answers", async ({ pag
   } }));
   await page.goto("/flashcards?tab=activities&schedule=browser-schedule&activity=reading-review");
   const results = page.locator("[data-quiz-results]");
+  await expect(results.locator("[data-results-next]")).toContainText("Repérez le conseil dans le texte B.");
+  await results.getByRole("button", { name: "Revoir mon erreur" }).click();
   await expect(results.locator('[data-review-cell="Votre réponse"]')).toContainText("Installer soi-même");
   await expect(results.locator('[data-review-cell="Bonne réponse"]')).toContainText("Demander un devis");
   await expect(results.locator("[data-review-why]")).toContainText("Le texte B recommande un devis détaillé.");
-  await expect(results.locator("[data-results-next]")).toContainText("Repérez le conseil dans le texte B.");
-  // The texts leave the results, and come back with the questions.
-  await expect(page.getByText("Un texte de lecture.")).toHaveCount(0);
-  await page.locator("[data-results-open]").click();
+  // The texts stay above the corrections.
   await expect(page.getByText("Un texte de lecture.")).toBeVisible();
-  const correctedOption = page.getByRole("radio", { name: /Demander un devis/ });
-  await expect(correctedOption).toContainText("Bonne réponse");
-  await expect(page.getByRole("radio", { name: /Installer soi-même/ })).toContainText("Votre réponse");
-  // The row is locked, but its words still explain themselves.
+  // Every answer keeps its place, its own listening and its words' explanations.
+  await expect(results.locator("[data-review-kind] ol li")).toHaveCount(4);
+  await expect(results.getByRole("button", { name: /^Écouter la réponse/ })).toHaveCount(4);
+  const correctedOption = results.locator('[data-review-cell="Bonne réponse"]');
   await correctedOption.locator(".interactive-word", { hasText: "devis" }).hover();
   await expect(page.locator(".interactive-word-hover-box")).toBeVisible();
-  await expect(correctedOption).toHaveAttribute("aria-checked", "false");
 });
 test("reading activity keeps its current question and unsaved answer after an immediate refresh", async ({ page }) => {
   await setup(page);
@@ -1027,7 +1027,7 @@ test("automatic AI generation opens a writing mission and preserves its draft wi
     await historyControl.evaluate((el) => getComputedStyle(el).borderRadius),
   );
   await expect(
-    page.getByRole("tab", { name: "Exemple", exact: true }),
+    page.getByRole("complementary", { name: "Consigne et aides de rédaction" }).getByRole("button", { name: "Exemple", exact: true }),
   ).toHaveCount(0);
   await page
     .getByLabel("Votre réponse", { exact: true })
@@ -1047,7 +1047,7 @@ test("automatic AI generation opens a writing mission and preserves its draft wi
     .getByRole("button", { name: "Afficher l’aide", exact: true })
     .click();
   await expect(
-    page.getByRole("tab", { name: "Exemple", exact: true }),
+    page.getByRole("complementary", { name: "Consigne et aides de rédaction" }).getByRole("button", { name: "Exemple", exact: true }),
   ).toBeVisible();
 });
 
@@ -1160,6 +1160,8 @@ test("common short words have hover help without dictionary lookups or saved car
   await page.goto("/flashcards?tab=activities&schedule=browser-schedule&activity=browser-mission");
   const heading = page.getByText("C’est sa place. Ce billet te permet de venir.", { exact: true });
   const tooltip = page.locator(".interactive-word-hover-tooltip");
+  // In the middle of the view, so no scroll closes the tooltip between two words.
+  await heading.evaluate((element) => element.scrollIntoView({ block: "center" }));
   for (const [word, label] of [["sa", "possessif"], ["te", "complément"], ["C’", "pronom démonstratif"]]) {
     await heading.locator(".interactive-word").filter({ hasText: new RegExp(`^${word}$`) }).hover();
     await expect(tooltip).toContainText(label);
@@ -1205,7 +1207,7 @@ test("Dans cette phrase opens a saved contextual explanation inside the word men
     await expect(panel).not.toContainText("»");
     if (step === 0) await menu.screenshot({ path: test.info().outputPath("context-word-menu.png") });
     await panel.getByRole("button", { name: "Fermer l’explication" }).click();
-    await count(page).click();
+    await page.mouse.click(700, 8);
   }
   // The explanation is remembered in the page: reopening it makes no second request.
   expect(requests).toBe(1);
@@ -1236,31 +1238,29 @@ test("completed quiz has a visual score, targeted review and formatted explanati
   const results = page.locator("[data-quiz-results]");
   await expect(results.locator("[data-results-score]")).toContainText("5 sur 6");
   await expect(results.locator("[data-results-next]")).toContainText("Distinguez ce que l’on achète");
-  // « Revoir le paquet »: a dot per question, and one card at a time, the mistakes first.
+  // A stop per question, and the mistakes by name; a press opens the correction in the same place.
   const deck = results.locator("[data-results-deck]");
-  const dots = deck.getByRole("group", { name: "Toutes les questions" }).getByRole("button");
-  await expect(dots).toHaveCount(6);
+  await expect(deck.getByRole("list", { name: "Toutes les questions" }).getByRole("button")).toHaveCount(6);
   await expect(deck.getByRole("button", { name: "Question 4 : à revoir" })).toBeVisible();
-  await expect(deck).toContainText("Erreur 1 sur 1");
-  await deck.getByRole("tab", { name: /Tout/ }).click();
-  await expect(deck).toContainText("Question 1 sur 6");
-  await deck.getByRole("tab", { name: /Les erreurs/ }).click();
-  await expect(deck).toContainText("Erreur 1 sur 1");
+  await expect(deck.getByRole("list", { name: "À revoir" }).getByRole("button")).toHaveCount(1);
   await results.screenshot({ path: test.info().outputPath("quiz-results-desktop.png") });
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(results).toBeVisible();
   // The deck's tabs settle to the new width on the next frame.
   await expect.poll(() => results.evaluate((element) => element.scrollWidth > element.clientWidth)).toBe(false);
   await results.screenshot({ path: test.info().outputPath("quiz-results-mobile.png") });
-  await results.getByRole("button", { name: "Revoir la question 4" }).click();
-  await expect(count(page)).toHaveText("Question 4 sur 6");
-  const reason = page.locator("[data-quiz-feedback]");
+  await results.getByRole("button", { name: "Revoir mon erreur" }).click();
+  await expect(results.locator('[data-quiz-result-question="result-q3"]')).toBeVisible();
+  await expect.poll(() => results.evaluate((element) => element.scrollWidth > element.clientWidth)).toBe(false);
+  const reason = results.locator("[data-review-why]");
   await expect(reason).toContainText("Acheter une réservation");
   await expect(reason).not.toContainText("«");
   await expect(reason.locator("em")).toHaveCount(1);
-  // Back to the results, as they were left.
+  // A stop already open closes again, and so does « Mon résultat ».
+  await deck.getByRole("button", { name: "Question 1 : juste" }).click();
+  await expect(results.locator('[data-review-cell="Bonne réponse"]')).toContainText("Votre réponse");
   await page.locator("[data-quiz-back-to-results]").click();
-  await expect(deck).toContainText("Erreur 1 sur 1");
+  await expect(results.locator("[data-results-score]")).toContainText("5 sur 6");
 });
 test("numbers use the shared word hover and pronunciation menu without an underline", async ({ page }) => {
   await setup(page);
@@ -1445,29 +1445,24 @@ test("queue word cards preserve the current quiz and also open above an existing
   const position = await page.evaluate(() => scrollY);
   // The generations dock starts as a pill; finished work sits in the collapsed "Terminées" group.
   const openFinished = async () => {
-    const showQueue = page.locator(".ai-job-bar").getByRole("button", { name: "Afficher la file", exact: true });
-    if (await showQueue.count()) await showQueue.click();
-    const finished = page.locator(".ai-job-bar summary").filter({ hasText: "Terminées" });
-    if ((await finished.count()) && !(await finished.evaluate((summary) => (summary.parentElement as HTMLDetailsElement).open)))
-      await finished.click();
+    if (!(await queueWindow(page).count())) await openQueue(page);
   };
   await openFinished();
-  await page.getByRole("link", { name: "Ouvrir ajouter", exact: true }).click();
+  await queueWindow(page).getByRole("link", { name: /^ajouter/ }).click();
   const full = page.locator(".word-card-overlay-host .lexical-modal");
   await expect(full.getByRole("heading", { name: "ajouter", exact: true })).toBeVisible();
   await expect(page).toHaveURL(url);
   // Opening a result closes the list. Opened again over the card, it leaves the card's Close in reach.
-  const bar = page.locator(".ai-job-bar");
-  await expect(bar.getByRole("button", { name: "Afficher la file", exact: true })).toBeVisible();
-  await bar.getByRole("button", { name: "Afficher la file", exact: true }).click();
+  await expect(queueWindow(page)).toHaveCount(0);
+  await openQueue(page);
   await expect(full.getByRole("button", { name: "Fermer la fiche", exact: true })).toBeInViewport({ ratio: 1 });
-  await bar.getByRole("button", { name: "Réduire la file", exact: true }).click();
+  await closeQueue(page);
   await full.getByRole("button", { name: "Fermer la fiche", exact: true }).click();
   await expect(answer).toHaveAttribute("aria-checked", "true");
   expect(await page.evaluate(() => scrollY)).toBe(position);
   await expect(page).toHaveURL(url);
   await openFinished();
-  await page.getByRole("button", { name: "Ouvrir Dans cette phrase", exact: true }).click();
+  await queueWindow(page).getByRole("button", { name: /^Dans cette phrase/ }).click();
   const explanation = page.getByRole("dialog", { name: "Dans cette phrase", exact: true });
   await expect(explanation).toContainText("Elle apporte une idée supplémentaire.");
   await expect(explanation).toContainText("Elle ajoute une idée.");
@@ -1650,10 +1645,18 @@ test("all five vocabulary formats open by clicking, and their answers reach the 
   await expect(match).toBeVisible();
   // Nothing is dragged any more: a clue, then its word.
   await expect(match.locator('[draggable="true"]')).toHaveCount(0);
-  // A clue, then a word from the bank below: it settles beside the clue and can be taken back.
-  await match.getByRole("group", { name: "Les associations" }).getByRole("button").first().click();
-  await match.getByRole("group", { name: "Les mots à placer" }).getByRole("button").first().click();
-  await expect(match.getByRole("button", { name: /^Retirer / })).toHaveCount(1);
+  // A clue, then its word: the two take one number, and a second press takes the word back.
+  const clues = match.getByRole("list", { name: "Les indices" }).getByRole("button", { name: /^Indice / });
+  const words = match.getByRole("list", { name: "Les mots à placer" }).getByRole("button", { name: /^Mot / });
+  const together = match.getByRole("button", { name: /, avec l’indice 1$/ });
+  await clues.first().click();
+  await words.first().click();
+  await expect(together).toHaveCount(1);
+  await clues.first().click();
+  await words.first().click();
+  await expect(together).toHaveCount(0);
+  await words.first().click();
+  await expect(together).toHaveCount(1);
   await expect.poll(() => saved.rappel_logement ?? "").toContain("\"left\"");
   await page.screenshot({ path: test.info().outputPath("vocabulary-matching-layout.png"), fullPage: true });
   await nextQuestion(page);
@@ -1735,13 +1738,12 @@ test("an écrit activity opens in Activités with its documents and the full wri
   await page.route("**/api/writing/history**", (route) => route.fulfill({ json: { items: [], total: 0 } }));
   await page.route("**/api/writing/assist**", (route) => route.fulfill({ json: { versions: [] } }));
   await page.goto("/flashcards?tab=activities&schedule=browser-schedule&activity=browser-mission");
-  const docs = page.getByRole("region", { name: "Documents à lire" });
-  await expect(docs.getByText("Document 1", { exact: true })).toBeVisible();
-  await expect(docs.getByText("Vivre seul", { exact: true })).toBeVisible();
-  await expect(page.getByText("120–180 mots").first()).toBeVisible();
+  const panel = page.getByRole("complementary", { name: "Consigne et aides de rédaction" });
+  await expect(panel.getByRole("article", { name: "Document 2" }).getByRole("heading", { name: "Vivre seul" })).toBeVisible();
+  await expect(page.getByText("120 à 180 mots").first()).toBeVisible();
   // Studio help, not the grammar-practice variants.
   for (const name of ["Idées", "Plan", "Exemple", "Formules"])
-    await expect(page.getByRole("tab", { name, exact: true })).toBeVisible();
+    await expect(panel.getByRole("button", { name, exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: "Évaluer mon texte" })).toBeVisible();
   await page.screenshot({ path: test.info().outputPath("ecrit-activity.png"), fullPage: true });
 });

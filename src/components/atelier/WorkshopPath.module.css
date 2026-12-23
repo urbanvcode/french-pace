@@ -1,0 +1,133 @@
+/* SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0 */
+.path,
+.path ol {
+  display: flex;
+  align-items: center;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.path i {
+  font-style: normal;
+}
+.path > li {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  min-width: max-content;
+}
+.path > li:last-child {
+  flex: none;
+}
+.path > li[data-current] {
+  flex: 1 1 auto;
+}
+/* The line to the next stage. */
+.path > li:not(:last-child)::after {
+  flex: 1;
+  min-width: var(--space-4);
+  height: 3px;
+  margin-inline: var(--space-3);
+  border-radius: var(--r-pill);
+  background: color-mix(in srgb, var(--screen-tint) 22%, var(--surface-card));
+  content: "";
+}
+.path > li[data-done]:not(:last-child)::after {
+  background: color-mix(in srgb, var(--screen-tint) 60%, var(--surface-card));
+}
+.path > li > button {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-2);
+  color: color-mix(in srgb, var(--screen-tint) 45%, var(--ink));
+  font-size: var(--type-lg);
+  opacity: 1;
+}
+.path > li > button b {
+  font-weight: 650;
+}
+.path > li > button i {
+  display: grid;
+  place-items: center;
+  width: 3rem;
+  aspect-ratio: 1;
+  border-radius: var(--r-circle);
+  background: var(--surface-card);
+  color: var(--screen-tint);
+  transition: background var(--motion-slow);
+}
+.path > li > button:disabled {
+  color: var(--ink-muted);
+}
+.path > li > button:disabled i {
+  background: color-mix(in srgb, var(--surface-card) 45%, transparent);
+  color: color-mix(in srgb, var(--screen-tint) 50%, var(--ink-muted));
+}
+.path > li > button:hover:not(:disabled) i,
+.path > li[data-done] > button i {
+  background: color-mix(in srgb, var(--screen-tint) 30%, var(--surface-card));
+}
+.path > li[data-current] > button b {
+  color: color-mix(in srgb, var(--screen-tint) 82%, var(--ink));
+  font-size: var(--type-xl);
+  font-weight: 750;
+  letter-spacing: -0.02em;
+}
+.path > li[data-current] > button i {
+  background: var(--surface-card);
+  outline: 2.5px solid var(--screen-tint);
+  outline-offset: 3px;
+}
+.path > li[data-current] > button {
+  gap: var(--space-3);
+  padding-left: 6px;
+}
+.path li ol {
+  flex: none;
+  gap: 5px;
+  margin-left: var(--space-4);
+}
+.path li ol button {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  aspect-ratio: 1;
+  border-radius: var(--r-circle);
+  background: color-mix(in srgb, var(--surface-card) 55%, transparent);
+  color: color-mix(in srgb, var(--screen-tint) 50%, var(--ink));
+  font-size: var(--type-md);
+  font-weight: 700;
+  opacity: 1;
+}
+.path li ol [data-state="now"] {
+  background: var(--screen-tint);
+  color: var(--surface-card);
+}
+/* Where you are, answered or not: the stage's ring, smaller. */
+.path li ol [aria-current] {
+  margin-inline: 5px;
+  outline: 2px solid var(--screen-tint);
+  outline-offset: 2.5px;
+}
+.path li ol [data-state="right"] {
+  background: color-mix(in srgb, var(--state-correct) 28%, var(--surface-card));
+  color: var(--state-correct-ink);
+}
+.path li ol [data-state="partial"] {
+  background: color-mix(in srgb, var(--state-partial) 28%, var(--surface-card));
+  color: var(--state-partial-ink);
+}
+.path li ol [data-state="wrong"] {
+  background: color-mix(in srgb, var(--state-incorrect) 26%, var(--surface-card));
+  color: var(--state-incorrect-ink);
+}
+/* An open round with many questions takes the room: the others keep their mark, their name on hover. */
+.path[data-many] > li:not([data-current]) > button b {
+  display: none;
+}
+@media (max-width: 1100px) {
+  .path > li:not([data-current]) > button b {
+    display: none;
+  }
+}

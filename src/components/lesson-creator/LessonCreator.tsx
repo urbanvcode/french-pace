@@ -362,7 +362,7 @@ export default function LessonCreator() {
         if (advanceTimer.current) clearTimeout(advanceTimer.current);
         setOpen(false);
       }}
-      className={`lesson-creator ${createWindow} ${s[`tone_${skill}`]}`}
+      look="window" className={`lesson-creator ${createWindow} ${s[`tone_${skill}`]}`}
     >
       <Flow skill={skill} steps={["Que voulez-vous travailler ?", "Quel exercice ?", leadTitle]} step={step} onStep={(index) => go(STEPS[index])} busy={busy}>
         {plannerActivity && (

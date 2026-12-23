@@ -15,12 +15,12 @@ import k from "./AccentKeyboard.module.css";
  * plain letter is never followed by an accented form of itself, so this never takes a wanted letter.
  */
 const groups: { base: string; keys: string[] }[] = [
+  { base: "e", keys: ["é", "è", "ê", "ë"] },
   { base: "a", keys: ["à", "â", "æ"] },
   { base: "c", keys: ["ç"] },
-  { base: "e", keys: ["é", "è", "ê", "ë"] },
+  { base: "u", keys: ["ù", "û", "ü"] },
   { base: "i", keys: ["î", "ï"] },
   { base: "o", keys: ["ô", "œ"] },
-  { base: "u", keys: ["ù", "û", "ü"] },
   { base: "y", keys: ["ÿ"] },
 ];
 

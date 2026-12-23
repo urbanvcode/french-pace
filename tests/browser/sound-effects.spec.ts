@@ -11,7 +11,7 @@ const heard = (page: import("./fixtures").Page) =>
 const prefs = (page: import("./fixtures").Page) =>
   page.evaluate(() => JSON.parse(localStorage.getItem("frenchprep:sound-effects") || "{}"));
 
-test("Réglages turns one sound off and sets the levels; Profil switches sounds off", async ({ page }) => {
+test("Réglages turns one sound off and sets the levels; « Vous » switches sounds off", async ({ page }) => {
   await page.goto("/settings?tab=audio");
   await whenHydrated(page.getByRole("tab", { name: /Sons/ }));
   await page.getByRole("tab", { name: /Sons/ }).click();
@@ -30,15 +30,12 @@ test("Réglages turns one sound off and sets the levels; Profil switches sounds 
   await expect.poll(async () => (await prefs(page)).notificationVolume).toBe(0);
 
   await page.locator('[data-shelf-button="user"]').click();
-  const quick = page.locator("[data-sound-quick]");
-  await quick.getByRole("tab", { name: "Coupés" }).click();
-  await expect.poll(async () => (await prefs(page)).enabled).toBe(false);
-  // Buy me a coffee: in Profil and in the footer, opening the support page in a new tab.
   await expect(page.locator('[data-shelf-panel="user"] [data-support-link]')).toHaveAttribute("href", "https://buymeacoffee.com/urbanvcode");
+  await page.locator('[data-shelf-panel="user"]').getByRole("tab", { name: "L’application" }).click();
+  await page.locator('[data-shelf-panel="user"] label', { hasText: "Sons" }).click();
+  await expect.poll(async () => (await prefs(page)).enabled).toBe(false);
+  // Buy me a coffee: in « Vous » and in the footer, opening the support page in a new tab.
   await expect(page.getByRole("navigation", { name: "Liens du pied de page" }).getByRole("link", { name: "Buy me a coffee" })).toHaveAttribute("target", "_blank");
-  // Profil fits without scrolling.
-  const profil = page.locator('[data-shelf-panel="user"]');
-  expect(await profil.evaluate((el) => el.scrollHeight <= el.clientHeight + 1)).toBe(true);
   await expect(panel.getByRole("switch", { name: "Jouer les sons de l’interface" })).not.toBeChecked();
 });
 

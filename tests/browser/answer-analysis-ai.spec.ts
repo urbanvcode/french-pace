@@ -290,7 +290,8 @@ async function open(page: Page, id: string, theme = "light", extra = "", source 
   }, theme);
   await page.route("**/api/ai/queue", (route) => route.fulfill({ json: { jobs: [], words: [], settings: { paused: false, autoClose: true } } }));
   await page.goto(`/analyser?source=${source}&id=${encodeURIComponent(id)}${extra}`);
-  await expect(page.locator("[data-analysis-source]")).toBeVisible();
+  // The first visit also compiles the page.
+  await expect(page.locator("[data-analysis-source]")).toBeVisible({ timeout: 20_000 });
 }
 const card = (page: Page, id: string) => page.locator(`[data-question="${id}"]`);
 
@@ -360,8 +361,8 @@ test("steps run across on a wide card and down on a phone", async ({ page }) => 
   expect(Math.abs(a!.y - b!.y)).toBeLessThan(2);
   expect(b!.x).toBeGreaterThan(a!.x + a!.width - 1);
   await page.setViewportSize({ width: 390, height: 844 });
-  await expect.poll(async () => (await step(1))!.y).toBeGreaterThan((await step(0))!.y + 20);
-  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+  await expect.poll(async () => (await step(1))!.y - (await step(0))!.y).toBeGreaterThan(20);
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
 });
 
 test("evidence is joined by number: a step, its mark in the source and the list agree, and hovering lights both", async ({ page }) => {

@@ -175,7 +175,7 @@ test("reduced motion: the draft and the finished reply are shown whole, with not
   await turn.push(page, done("Une question", [intro, rule]));
   await end(page);
   await expect(page.locator('[data-role="tutor"] [data-part="rule"]')).toBeVisible();
-  await page.waitForFunction(() => document.getAnimations().every((animation) => animation.playState !== "running"));
+  await page.waitForFunction(() => document.getAnimations().filter((one) => one.effect?.getTiming().iterations !== Infinity).every((animation) => animation.playState !== "running"));
   const opacity = await page.locator('[data-role="tutor"] [data-part="rule"]').evaluate((node) => getComputedStyle(node.closest("[data-reply-parts] > div")!).opacity);
   expect(opacity).toBe("1");
 });

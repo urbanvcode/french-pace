@@ -19,7 +19,7 @@ import {
 import { jobReason } from "@/lib/job-list";
 import { NOTICE_HANDLED, readyLine, type NoticeHandled } from "@/lib/notifications";
 import { useLinkOpened } from "@/lib/use-link-opened";
-import s from "./WordQueuePanel.module.css";
+import s from "./JobNotice.module.css";
 
 const icon = iconSize.sm;
 /** Long enough to read and reach. What it said stays in the list. */

@@ -1,0 +1,197 @@
+/* SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0 */
+.panel {
+  container: quiz-card / inline-size;
+}
+.panel:focus {
+  outline: none;
+}
+.split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+  gap: var(--space-5) var(--space-7);
+  color: var(--ink);
+}
+.split :where(p, ul, blockquote) {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ask,
+.answer {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: var(--space-3);
+}
+.answer {
+  gap: var(--space-4);
+}
+.ask h3 {
+  margin: 0;
+  color: var(--ink);
+  font-size: var(--type-4xl);
+  font-weight: 750;
+  line-height: 1.12;
+  letter-spacing: -0.04em;
+  text-wrap: balance;
+}
+.ask h3[data-long] {
+  font-size: var(--type-2xl);
+  line-height: 1.25;
+  letter-spacing: -0.025em;
+}
+.ask small {
+  display: block;
+  font-size: var(--type-md);
+  font-weight: 500;
+}
+.split .ask blockquote {
+  padding: var(--space-4) var(--space-5);
+  border-radius: var(--r-xs) var(--r-xl) var(--r-xl);
+  background: color-mix(in srgb, var(--screen-tint) 20%, var(--surface-card));
+  font-size: var(--type-xl);
+  font-weight: 600;
+  line-height: 1.45;
+}
+.ask blockquote b {
+  display: block;
+  font-size: var(--type-md);
+}
+.quiet {
+  color: var(--ink-muted);
+  font-size: var(--type-lg);
+}
+.why {
+  font-size: var(--type-lg);
+  line-height: 1.55;
+}
+.line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+.plain {
+  padding: var(--space-4) var(--space-5);
+  border-radius: var(--r-lg);
+  background: var(--surface-card);
+}
+/* ---- the result ---- */
+.score {
+  position: relative;
+  display: flex;
+  align-items: end;
+  gap: var(--space-3);
+}
+.score strong {
+  color: color-mix(in srgb, var(--screen-tint) 88%, var(--ink));
+  font-size: var(--type-8xl);
+  font-weight: 750;
+  line-height: 0.8;
+  letter-spacing: -0.06em;
+}
+.score > span {
+  font-size: var(--type-2xl);
+  font-weight: 700;
+}
+.lead {
+  display: flex;
+  gap: var(--space-2);
+  font-size: var(--type-xl);
+  line-height: 1.45;
+}
+.lead svg {
+  flex: none;
+  margin-top: 0.3rem;
+  color: var(--screen-tint);
+}
+.split .facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px var(--space-4);
+}
+.facts li {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: color-mix(in srgb, var(--screen-tint) 50%, var(--ink));
+  font-weight: 600;
+}
+.sections {
+  display: grid;
+  gap: var(--space-2);
+}
+.sections li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 6rem auto;
+  align-items: center;
+  gap: var(--space-3);
+}
+.sections i {
+  height: 8px;
+  overflow: hidden;
+  border-radius: var(--r-pill);
+  background: color-mix(in srgb, var(--screen-tint) 20%, var(--surface-card));
+}
+.sections i::before {
+  display: block;
+  width: calc(var(--share) * 100%);
+  height: 100%;
+  border-radius: inherit;
+  background: var(--screen-tint);
+  content: "";
+}
+.sections b {
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+.mistakes {
+  display: grid;
+  gap: 6px;
+}
+.mistakes button {
+  display: grid;
+  grid-template-columns: 2.2rem minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  padding: var(--space-3);
+  border-radius: var(--r-lg);
+  background: var(--surface-card);
+  color: var(--ink);
+  font-size: var(--type-lg);
+  line-height: 1.35;
+  text-align: left;
+  transition: background var(--motion-slow);
+}
+.mistakes button:hover {
+  background: color-mix(in srgb, var(--screen-tint) 16%, var(--surface-card));
+}
+.mistakes span {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.mistakes i {
+  display: grid;
+  place-items: center;
+  width: 2.2rem;
+  aspect-ratio: 1;
+  border-radius: var(--r-circle);
+  background: color-mix(in srgb, var(--state-incorrect) 20%, var(--surface-card));
+  color: var(--state-incorrect-ink);
+  font-style: normal;
+  font-weight: 700;
+}
+.mistakes svg {
+  color: var(--screen-tint);
+}
+@container quiz-card (max-width: 759px) {
+  .split {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ask h3 {
+    font-size: var(--type-3xl);
+  }
+}

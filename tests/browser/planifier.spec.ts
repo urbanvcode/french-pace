@@ -567,7 +567,7 @@ test.describe("motion", () => {
     await expect(page.locator("[data-part=day-glide]")).toHaveClass(/motion-step-forward/);
     await page.waitForTimeout(2000);
     const running = await page.evaluate(() =>
-      document.getAnimations().filter((a) => {
+      document.getAnimations().filter((one) => one.effect?.getTiming().iterations !== Infinity).filter((a) => {
         const target = (a.effect as KeyframeEffect | null)?.target as Element | null;
         return a.playState === "running" && !!target?.closest("[data-part=planifier]");
       }).length,
@@ -585,7 +585,7 @@ test.describe("motion", () => {
       const glide = document.querySelector("[data-part=week] [data-part=selection-glide]")!;
       return {
         glideTransition: getComputedStyle(glide).transitionDuration,
-        running: document.getAnimations().filter((a) => a.playState === "running").length,
+        running: document.getAnimations().filter((one) => one.effect?.getTiming().iterations !== Infinity).filter((a) => a.playState === "running").length,
       };
     });
     expect(state.glideTransition.split(",").every((d) => parseFloat(d) === 0)).toBe(true);

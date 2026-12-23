@@ -168,15 +168,3 @@ test("the menu's circle never bends over reading text, scrolling or still", asyn
     expect(await bendingOverText(page)).toEqual([]);
   });
 
-for (const theme of ["light", "dark"])
-  test(`${theme}: home's badge reads at 4.5 or more on its glass`, async ({ page }) => {
-    await page.setViewportSize(desk);
-    await seedToday();
-    await prepare(page, { theme });
-    await page.goto("/");
-    const badge = page.locator("[data-home-badge]");
-    await expect(badge).toHaveAttribute("data-liquid", "refract");
-    const readings = await measureTextContrast(page, ["[data-home-badge]"]);
-    expect(readings.length).toBeGreaterThan(0);
-    for (const reading of readings) expect(reading.ratio, reading.text).toBeGreaterThanOrEqual(4.5);
-  });

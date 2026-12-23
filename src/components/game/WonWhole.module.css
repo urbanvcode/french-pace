@@ -1,0 +1,364 @@
+/* SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0 */
+/* Only transform and opacity move here (and the cover that lifts), and nothing is blurred. */
+:is(.layer, .field) {
+  --tone: var(--streak-ember);
+}
+:is(.layer, .field)[data-family="mots"] {
+  --tone: var(--skill-grammar);
+}
+:is(.layer, .field)[data-family="travail"] {
+  --tone: var(--tint-flag-a);
+}
+:is(.layer, .field)[data-family="defis"] {
+  --tone: var(--skill-reading);
+}
+:is(.layer, .field)[data-family="oral"] {
+  --tone: var(--medal-gold);
+}
+:is(.layer, .field)[data-family="stamp"] {
+  --tone: var(--skill-listening);
+}
+.layer {
+  --size: min(61dvh, 60vw);
+  --glide: calc(var(--motion-slow-reveal) * 1.6) var(--motion-ease-glide);
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  background: var(--surface-page);
+  color: var(--ink);
+  animation: arrive var(--motion-slow) var(--motion-ease);
+  transition: opacity var(--motion-exit) var(--motion-ease);
+}
+.layer::backdrop {
+  background: transparent;
+}
+.layer[data-leaving] {
+  opacity: 0;
+}
+/* The bottom row follows any open window to the front. For these few seconds it steps aside. */
+.layer :global([data-shelf]) {
+  display: none;
+}
+@keyframes arrive {
+  from {
+    opacity: 0;
+  }
+}
+.layer :is(h2, p, ul, ol) {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.layer img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: contain;
+}
+/* One plain colour for each collection; they cross when the next win comes. */
+.field {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  background: color-mix(in srgb, var(--tone) 24%, var(--surface-card));
+  transition: opacity var(--motion-slow-reveal) var(--motion-ease);
+}
+.field[data-on] {
+  opacity: 1;
+}
+
+/* ---- the words, at the foot, very large ---- */
+.words {
+  position: absolute;
+  right: 15rem;
+  bottom: var(--space-7);
+  left: var(--space-7);
+  display: flex;
+  align-items: end;
+  gap: calc(2 * var(--space-7));
+  transition:
+    transform var(--motion-slow-reveal) var(--motion-ease-out),
+    opacity var(--motion-emphasis) var(--motion-ease);
+}
+.words[data-place="coming"] {
+  opacity: 0;
+  transform: translateY(2.5rem);
+}
+.words[data-place="gone"] {
+  opacity: 0;
+}
+.words small {
+  color: color-mix(in srgb, var(--ink) 70%, var(--tone));
+  font-size: var(--type-xl);
+  font-weight: 650;
+}
+.words h2 {
+  color: color-mix(in srgb, var(--tone) 62%, var(--ink));
+  font-size: var(--type-7xl);
+  font-weight: 750;
+  line-height: 0.98;
+  letter-spacing: -0.06em;
+}
+.words p {
+  margin-top: var(--space-2);
+  font-size: var(--type-2xl);
+}
+.count.count {
+  display: flex;
+  align-items: end;
+  gap: var(--space-3);
+  margin: 0;
+  color: color-mix(in srgb, var(--tone) 62%, var(--ink));
+  font-size: var(--type-2xl);
+  font-weight: 700;
+  line-height: 1.1;
+}
+.count strong {
+  font-size: var(--type-8xl);
+  font-weight: 750;
+  line-height: 0.76;
+  letter-spacing: -0.07em;
+}
+.go {
+  --control-tint: var(--tone);
+  position: absolute;
+  right: var(--space-7);
+  bottom: var(--space-7);
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+.go ol {
+  display: flex;
+  gap: 6px;
+  margin-right: var(--space-3);
+}
+.go li {
+  width: 10px;
+  aspect-ratio: 1;
+  border-radius: var(--r-circle);
+  background: color-mix(in srgb, var(--tone) 34%, var(--surface-card));
+  transition: background var(--motion-slow);
+}
+.go li[data-on] {
+  background: color-mix(in srgb, var(--tone) 80%, var(--ink));
+}
+button.next.next.next {
+  width: 4.5rem;
+  min-width: 0;
+  height: 4.5rem;
+  border-radius: var(--r-circle);
+}
+
+/* ---- 1: the view travels ---- */
+.floor {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transform: translateY(calc(var(--floor) * 100%));
+  transition:
+    transform var(--glide),
+    opacity var(--motion-slow) var(--motion-ease);
+}
+.floor[data-ready] {
+  opacity: 1;
+}
+.strip {
+  --step: calc(var(--size) * 1.16);
+  position: absolute;
+  top: 5dvh;
+  left: 50%;
+  display: flex;
+  gap: calc(var(--size) * 0.16);
+  transform: translateX(calc(var(--size) * -0.5 - var(--at) * var(--step)));
+  transition: transform var(--glide);
+}
+.strip li {
+  display: grid;
+  flex: none;
+  width: var(--size);
+  aspect-ratio: 1;
+  opacity: 0.5;
+  transform: scale(0.68);
+  transition:
+    transform var(--glide),
+    opacity var(--glide);
+}
+.strip li[data-now] {
+  opacity: 1;
+  transform: none;
+}
+.strip img {
+  grid-area: 1 / 1;
+}
+/* Face down until the view is there: then the drawing opens over the cover, from its middle. */
+.under {
+  clip-path: circle(0 at 50% 50%);
+}
+[data-open] > .under {
+  clip-path: circle(75% at 50% 50%);
+  transition: clip-path calc(var(--motion-slow-reveal) * 1.3) var(--motion-ease-glide) calc(var(--motion-slow-reveal) * 0.75);
+}
+.day {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: 100%;
+  color: color-mix(in srgb, var(--tone) 62%, var(--ink));
+  font-size: calc(var(--size) * 0.78);
+  font-weight: 750;
+  line-height: 1;
+  letter-spacing: -0.08em;
+}
+.day > :first-child:not(:only-child) {
+  position: absolute;
+  right: 4%;
+  bottom: 8%;
+}
+
+/* ---- 2: home, on the wall ---- */
+.room {
+  position: absolute;
+  inset: 0;
+  transition: opacity var(--motion-emphasis) var(--motion-ease);
+}
+.room:not([data-place="now"]) {
+  opacity: 0;
+}
+.wall {
+  position: absolute;
+  top: 0;
+  right: var(--space-7);
+  bottom: 15rem;
+  left: var(--space-7);
+  display: grid;
+  grid-template-columns: repeat(var(--columns), minmax(0, min(9.5rem, 17dvh)));
+  align-content: center;
+  justify-content: center;
+  gap: var(--space-4) var(--space-5);
+}
+.wall li {
+  opacity: 0;
+  transform: scale(0.6);
+  transition:
+    transform var(--motion-slow-reveal) var(--motion-ease-out) calc(var(--motion-stagger) * var(--motion-order)),
+    opacity var(--motion-emphasis) var(--motion-ease) calc(var(--motion-stagger) * var(--motion-order));
+}
+.room[data-home] .wall li {
+  opacity: 0.4;
+  transform: none;
+}
+.room[data-home] .wall li[data-won] {
+  opacity: 1;
+}
+.wall.wall li[data-mine] {
+  opacity: 0;
+}
+.hero {
+  position: absolute;
+  top: 7dvh;
+  left: calc(50% - var(--size) / 2);
+  width: var(--size);
+  aspect-ratio: 1;
+  opacity: 0;
+  transform: translateY(16%) scale(0.86);
+  transition:
+    transform var(--glide),
+    opacity var(--motion-emphasis) var(--motion-ease);
+}
+.room[data-place="now"] .hero {
+  opacity: 1;
+  transform: none;
+}
+/* In its place it stays a little larger than the others: it is the new one. */
+.room[data-home] .hero {
+  opacity: 1;
+  transform: translate(var(--x), var(--y)) scale(calc(var(--small) * 1.22));
+}
+
+/* ---- many at once ---- */
+.many:not([data-place="now"]) {
+  opacity: 0;
+}
+.many {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: calc(2 * var(--space-7));
+  padding: var(--space-7) var(--space-7) 8rem;
+  transition: opacity var(--motion-emphasis) var(--motion-ease);
+}
+.many .count {
+  flex-direction: column;
+  align-items: start;
+  font-size: var(--type-4xl);
+}
+.many .count strong {
+  font-size: calc(var(--type-8xl) * 2.4);
+}
+.many ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(9rem, 26vw), 1fr));
+  gap: var(--space-5);
+}
+.many li {
+  display: grid;
+  gap: var(--space-2);
+  opacity: 0;
+  text-align: center;
+  transform: translateY(3rem) scale(0.7);
+  transition:
+    transform var(--motion-slow-reveal) var(--motion-ease-out) calc(var(--motion-stagger) * 1.6 * var(--motion-order)),
+    opacity var(--motion-slow) var(--motion-ease) calc(var(--motion-stagger) * 1.6 * var(--motion-order));
+}
+.many[data-on] li {
+  opacity: 1;
+  transform: none;
+}
+.many small {
+  font-size: var(--type-lg);
+  font-weight: 600;
+}
+
+@media (max-width: 900px) {
+  .layer {
+    --size: min(44dvh, 78vw);
+  }
+  .words {
+    right: var(--space-5);
+    bottom: 8rem;
+    left: var(--space-5);
+    flex-wrap: wrap;
+    gap: var(--space-4);
+  }
+  .words h2 {
+    font-size: var(--type-5xl);
+  }
+  .many {
+    grid-template-columns: minmax(0, 1fr);
+    overflow-y: auto;
+  }
+  .many .count strong {
+    font-size: var(--type-8xl);
+  }
+  .wall {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+/* Without motion: the same pictures, one after the other. */
+@media (prefers-reduced-motion: reduce) {
+  :is(.strip, .strip li, .floor, .hero, .wall li, .words, .under, .many li) {
+    transition: none !important;
+  }
+}
+:global(html[data-reduced-motion="true"]) :is(.strip, .strip li, .floor, .hero, .wall li, .words, .under, .many li) {
+  transition: none !important;
+}

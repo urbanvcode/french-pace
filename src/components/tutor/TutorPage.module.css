@@ -21,7 +21,7 @@
 /* The tutor's plain page is a shade darker than a card, where --ink-muted falls to 4.3:1: its quiet
  * text takes the darker ink used on glass (materials.css), measured in tutor-chat.spec.ts. */
 :global(html:not([data-theme="dark"])) .root,
-:global(html:not([data-theme="dark"])) .panel {
+:global(html:not([data-theme="dark"]) [data-tutor-dock]) {
   --ink-muted: var(--material-ink-soft);
   --muted: var(--material-ink-soft);
 }
@@ -239,7 +239,7 @@
   color: var(--ink-muted);
   font-size: var(--type-xs);
 }
-.panel .starterGroup {
+:global([data-tutor-dock]) .starterGroup {
   display: none;
 }
 .mutedIcon {
@@ -268,17 +268,84 @@
   padding: 0 var(--space-5) 20px;
 }
 /* The tutor's page: wherever the row of marks can fall over the composer, the composer stands above it. */
-@media (min-width: 781px) {
-  :global(html:not([data-shelf-side="left"][data-sidebar-hidden="false"])) .root .dock {
-    padding-bottom: calc(var(--control-row-h) + var(--space-5));
-  }
+.root .dock {
+  padding-bottom: calc(var(--control-row-h) + var(--space-6));
 }
 .composer {
   display: grid;
   gap: var(--space-2);
   min-width: 0;
-  padding: 10px 10px 10px 14px;
-  border-radius: var(--r-lg);
+}
+/* One large soft field, its send button in it. */
+.field {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-2);
+  min-width: 0;
+  padding: var(--space-1) var(--space-1) var(--space-1) var(--space-5);
+  border-radius: var(--r-xl);
+  background: color-mix(in srgb, var(--tint-flag-a) 8%, var(--surface-card));
+  cursor: text;
+  transition: box-shadow var(--motion-base) var(--motion-ease);
+}
+.field:focus-within {
+  box-shadow: inset 0 0 0 2px var(--tint-flag-a);
+}
+.field[data-off] {
+  background: var(--surface-soft);
+  cursor: not-allowed;
+}
+.send.send,
+.setting.setting {
+  display: grid;
+  flex: none;
+  place-items: center;
+  border-radius: var(--r-circle);
+  color: var(--tint-flag-a);
+  transition:
+    background var(--motion-base) var(--motion-ease),
+    transform var(--motion-base) var(--motion-ease-out);
+}
+.send.send {
+  width: 2.75rem;
+  aspect-ratio: 1;
+  background: color-mix(in srgb, var(--tint-flag-a) 20%, var(--surface-card));
+}
+.send.send:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--tint-flag-a) 30%, var(--surface-card));
+  transform: scale(1.05);
+}
+.send.send:disabled {
+  background: none;
+  color: color-mix(in srgb, var(--tint-flag-a) 45%, var(--surface-card));
+}
+/* What goes with the message: a picture, how long the answer is, what the tutor sees. */
+.setup {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+}
+/* What it sees: soft chips, no outline. */
+.attached > :not(button, .quiet) {
+  border-color: transparent;
+  background: color-mix(in srgb, var(--tint-flag-a) 11%, var(--surface-card));
+  box-shadow: none;
+}
+/* On the full page the field stands on the colours: a white card, and its chips too. */
+.root :is(.field, .attached > :not(button, .quiet)) {
+  background: var(--surface-card);
+}
+.root .field {
+  box-shadow: var(--shadow-2);
+}
+.root .field:focus-within {
+  box-shadow:
+    inset 0 0 0 2px var(--tint-flag-a),
+    var(--shadow-2);
+}
+.setting.setting:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--tint-flag-a) 10%, var(--surface-card));
 }
 /* The reply's options, just above the writing box: they change with every reply. Three groups, each
  * under its own small label and apart from the next: the answer first, then ideas, then actions. */
@@ -307,23 +374,17 @@
   font-size: var(--type-xs);
   font-weight: 600;
 }
-.composerRow {
-  display: flex;
-  align-items: flex-end;
-  gap: 6px;
-  min-width: 0;
-}
 .input {
   flex: 1;
   min-width: 0;
-  min-height: 38px;
+  min-height: 2.75rem;
   max-height: 140px;
-  padding: var(--space-2) 6px;
+  padding: 0.65rem 0;
   border: 0;
   background: transparent;
   color: var(--ink);
   font: inherit;
-  font-size: var(--type-base);
+  font-size: var(--type-lg);
   line-height: 1.45;
   field-sizing: content;
   resize: none;
@@ -399,15 +460,51 @@
   color: var(--ink-muted);
   font-size: var(--type-xs);
 }
-.levelButton.levelButton {
-  padding-inline: 14px;
-  white-space: nowrap;
-}
 .levelPopover {
   display: grid;
   gap: var(--space-3);
   width: var(--popover-room);
-  padding: 6px;
+  padding: var(--space-3);
+}
+.levelPopover h3 {
+  margin: 0;
+  font-size: var(--type-lg);
+  font-weight: 650;
+  letter-spacing: -0.02em;
+}
+/* Six answers of one size, each with what it means. */
+.levels {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+.levels button {
+  display: grid;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--r-lg);
+  background: var(--surface-soft);
+  color: var(--ink);
+  text-align: left;
+}
+.levels button:hover {
+  background: color-mix(in srgb, var(--tint-flag-a) 9%, var(--surface-card));
+}
+.levels [aria-pressed="true"] {
+  background: color-mix(in srgb, var(--tint-flag-a) 14%, var(--surface-card));
+  box-shadow: inset 0 0 0 2px var(--tint-flag-a);
+}
+.levels b {
+  font-size: var(--type-lg);
+  font-weight: 650;
+}
+.levels small {
+  font-size: var(--type-xs);
+  color: var(--ink-muted);
+}
+.foot {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-2);
 }
 
 /* History */
@@ -427,16 +524,21 @@
 .search {
   display: flex;
   align-items: center;
-  gap: var(--space-2);
-  min-height: 36px;
-  padding: 0 var(--space-3);
-  border: 1px solid var(--line);
+  gap: var(--space-3);
+  min-height: 2.75rem;
+  padding: 0 var(--space-4);
   border-radius: var(--r-pill);
-  background: var(--surface-card);
+  background: color-mix(in srgb, var(--tint-flag-a) 8%, var(--surface-card));
   cursor: text;
 }
+.historyFilters {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
 .search:focus-within {
-  border-color: var(--line-strong);
+  box-shadow: inset 0 0 0 2px var(--tint-flag-a);
 }
 .search input {
   flex: 1;
@@ -445,7 +547,7 @@
   background: transparent;
   color: var(--ink);
   font: inherit;
-  font-size: var(--type-sm);
+  font-size: var(--type-md);
 }
 .search input:focus {
   outline: none;
@@ -459,45 +561,47 @@
   gap: 14px;
   min-height: 0;
   overflow-y: auto;
+  scrollbar-width: none;
 }
 .historyGroup {
   display: grid;
   gap: 1px;
 }
-.historyHeading {
-  margin: 0 0 3px;
-  padding: 0 10px;
+.historyHeading.historyHeading {
+  margin: 0 0 var(--space-1);
+  padding: 0 var(--space-3);
   color: var(--ink-muted);
-  font-size: var(--type-xs);
-  font-weight: 500;
+  font-size: var(--type-sm);
+  font-weight: 600;
   letter-spacing: 0;
 }
 .historyRow {
   position: relative;
   display: flex;
   align-items: center;
-  border-radius: var(--r-sm);
+  border-radius: var(--r-lg);
   transition: background var(--motion-base);
 }
-.historyRow:hover {
-  background: var(--surface-soft);
+.historyRow:hover,
+.historyRow:focus-within {
+  background: color-mix(in srgb, var(--tint-flag-a) 8%, var(--surface-card));
 }
 .historyRow[data-active] {
-  background: var(--surface-strong);
+  background: color-mix(in srgb, var(--tint-flag-a) 14%, var(--surface-card));
 }
 .historyOpen {
   display: grid;
   flex: 1;
   gap: 1px;
   min-width: 0;
-  padding: var(--space-2) 66px var(--space-2) 10px;
+  padding: var(--space-2) var(--space-3);
   text-align: left;
 }
 .historyTitle {
   overflow: hidden;
   color: var(--ink);
-  font-size: var(--type-sm);
-  font-weight: 500;
+  font-size: var(--type-md);
+  font-weight: 650;
   line-height: 1.35;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -508,9 +612,9 @@
   line-height: 1.35;
 }
 .historyTools {
-  position: absolute;
-  right: 4px;
   display: flex;
+  flex: none;
+  margin-right: var(--space-1);
   opacity: 0;
   transition: opacity var(--motion-base);
 }
@@ -526,10 +630,11 @@
 .historyTool.historyTool,
 .noteDelete.noteDelete {
   flex-shrink: 0;
-  width: 28px;
-  height: 28px;
-  min-height: 28px;
+  width: 2.1rem;
+  height: 2.1rem;
+  min-height: 2.1rem;
   border-color: transparent;
+  box-shadow: none;
   background: transparent;
   color: var(--ink-muted);
 }
@@ -544,10 +649,9 @@
   display: flex;
   align-items: flex-start;
   gap: 10px;
-  padding: 10px;
-  border: 1px solid var(--line);
-  border-radius: var(--r-sm);
-  background: var(--surface-card);
+  padding: var(--space-3);
+  border-radius: var(--r-lg);
+  background: color-mix(in srgb, var(--tint-flag-a) 7%, var(--surface-card));
 }
 .noteText {
   display: grid;
@@ -598,7 +702,7 @@
   color: var(--ink-muted) !important;
 }
 
-/* On a phone the chat takes the whole height: the top bar is empty there, so its strip goes. */
+/* On a phone the chat takes the whole height: the top bar is empty there, so it goes. */
 @media (max-width: 900px) {
   :global(.main):has(.root) {
     padding-top: 0;
@@ -609,16 +713,16 @@
   :global(body):has(.root) {
     --tutor-bar-top: 0px;
   }
-  /* The page starts under the shelf's strip, so its header's controls are never under it. */
+  /* Under the menu's circle. */
   .root {
     --tutor-top: calc(var(--control-row-h) + var(--space-2));
     margin-top: var(--tutor-top);
   }
-  .aside {
+    .aside {
     flex: 1;
     margin: var(--space-2) var(--space-3) var(--space-3);
   }
-  .surface[data-history-open] .main {
+  .root .surface[data-history-open] .main {
     display: none;
   }
   .head {
@@ -650,102 +754,88 @@
   }
 }
 
-/* The launcher: where the mini form opens from, on the shelf (components/shelf). */
-.launcher {
-  --mark-room: var(--control-capsule-icon);
-  display: flex;
+/* The mini form: the row's window (components/shelf), which says how wide and tall it is. */
+:global([data-tutor-dock]) .head {
+  padding: var(--space-4) var(--space-4) var(--space-3) var(--space-5);
 }
-.launcherMark {
-  --control-tint: var(--tint-flag-a);
+:global([data-tutor-dock]) .title {
+  font-size: var(--type-3xl);
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.035em;
 }
-/* The mini form: docked to the edge, with the page moved aside so the lesson stays readable. */
-:global(body):has(.panel) :global(.main) {
-  margin-right: var(--tutor-dock-w);
+/* A conversation's own name is longer than « Tuteur ». */
+:global([data-tutor-dock]) .title[data-named] {
+  font-size: var(--type-xl);
+  letter-spacing: -0.02em;
 }
-.panel {
-  position: fixed;
-  z-index: 180;
-  top: 0;
-  right: 0;
-  bottom: 0;
-  width: var(--tutor-dock-w);
-  border-width: 0 0 0 1px;
-  border-radius: 0;
-  color: var(--ink);
-  box-shadow: var(--shadow-2);
-}
-.panel .head {
-  min-height: 64px;
-  padding: var(--space-2) var(--space-3) var(--space-2) 18px;
-}
-.panel .scroller {
+:global([data-tutor-dock]) .scroller {
   padding: var(--space-4);
 }
-.panel .thread {
+:global([data-tutor-dock]) .thread {
   gap: var(--space-5);
 }
-.panel .starters {
+:global([data-tutor-dock]) .starters {
   grid-template-columns: 1fr;
 }
-.panel .dock {
+:global([data-tutor-dock]) .dock {
   max-width: none;
-  padding: var(--space-2) var(--space-3) var(--space-3);
+  padding: var(--space-2) var(--space-4) var(--space-4);
 }
-.panel .me {
+:global([data-tutor-dock]) .me {
   max-width: 88%;
 }
-.panel .replyBody {
+:global([data-tutor-dock]) .replyBody {
   font-size: var(--type-base);
 }
-.panel .firstTitle {
+:global([data-tutor-dock]) .firstTitle {
   font-size: var(--type-2xl);
 }
-.panel .attached {
+:global([data-tutor-dock]) .attached {
   flex-wrap: nowrap;
   overflow: visible;
 }
 /* The first chip gives way, so the count beside it always shows. */
-.panel .attached > * {
+:global([data-tutor-dock]) .attached > * {
   flex-shrink: 1;
   min-width: 0;
 }
-.panel .attached > .moreAttached,
-.panel .attached > .toolButton {
+:global([data-tutor-dock]) .attached > .moreAttached,
+:global([data-tutor-dock]) .attached > .toolButton {
   flex-shrink: 0;
 }
 /* The lesson's text stays a column to read, with its tools under it rather than beside it. */
 @media (max-width: 1500px) {
-  :global(body):has(.panel) :global(.study-grid) {
+  :global(body:has([data-tutor-dock])) :global(.study-grid) {
     grid-template-columns: minmax(0, 1fr) !important;
   }
 }
 .panelHistory {
+  display: grid;
   flex: 1;
+  grid-template-rows: minmax(0, 1fr) auto;
+  gap: var(--space-3);
   min-height: 0;
-  padding: var(--space-3) 14px;
+  padding: 0 var(--space-4) var(--space-4);
 }
 .moreAttached {
-  flex-shrink: 0;
-  min-height: 28px;
-  padding: 2px 10px;
-  border: 1px solid var(--line);
-  border-radius: var(--r-pill);
-  background: var(--surface-card);
+  display: grid;
+  width: 2.25rem;
+  aspect-ratio: 1;
+  flex: none;
+  place-items: center;
+  border-radius: var(--r-circle);
+  background: color-mix(in srgb, var(--tint-flag-a) 11%, var(--surface-card));
   color: var(--ink);
-  font-size: var(--type-xs);
-  font-weight: 500;
-  cursor: pointer;
+  font-size: var(--type-sm);
+  font-weight: 650;
 }
 .moreAttached:hover {
-  background: var(--surface-soft);
+  background: color-mix(in srgb, var(--tint-flag-a) 20%, var(--surface-card));
 }
 .moreAttached:focus-visible {
   outline: 2px solid var(--ink-muted);
   outline-offset: -3px;
-}
-:global(html[data-theme="dark"]) .moreAttached {
-  background: var(--surface-card) !important;
-  color: var(--ink) !important;
 }
 .attachedPopover {
   display: grid;
@@ -753,32 +843,74 @@
   gap: 6px;
   padding: var(--space-1);
 }
-@media (max-width: 900px) {
-  /* On a phone the panel is the screen, and the page behind it doesn't move. */
-  :global(body):has(.panel) {
-    --tutor-dock-w: 100vw;
-  }
-  :global(body):has(.panel) :global(.main) {
-    margin-right: 0;
-  }
-  .panel {
-    border: 0;
-    box-shadow: none;
-  }
-  /* Above a popup it can't be the whole screen: it takes the lower part, and the popup moves up. */
-  :global(dialog:modal) .panel {
-    top: auto;
-    width: 100%;
-    height: 50dvh;
-    border-top: 1px solid var(--line);
-    border-radius: var(--r-lg) var(--r-lg) 0 0;
-    box-shadow: var(--shadow-3);
-  }
-}
 
-/* A phone's strip stays above the mini, which starts under it, and above the full page (.root). */
-@media (max-width: 780px) {
-  .panel {
-    top: calc(var(--control-row-h) + var(--space-2));
+/* ---- the window's start: the tutor speaks first ---- */
+.miniStart {
+  --tone: var(--tint-flag-a);
+  display: grid;
+  flex: 1;
+  align-content: safe end;
+  gap: var(--space-3);
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: none;
+  padding: var(--space-4);
+}
+.miniStart :is(ul) {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.bubble {
+  max-width: 88%;
+  padding: var(--space-4) var(--space-5);
+  border-radius: var(--r-xl) var(--r-xl) var(--r-xl) var(--r-sm);
+  background: color-mix(in srgb, var(--tone) 13%, var(--surface-card));
+  font-size: var(--type-xl);
+  line-height: 1.4;
+}
+.replies {
+  display: grid;
+  justify-items: end;
+  gap: var(--space-2);
+}
+.replies button {
+  padding: var(--space-3) var(--space-5);
+  border: 2px solid color-mix(in srgb, var(--tone) 30%, var(--surface-card));
+  border-radius: var(--r-xl) var(--r-xl) var(--r-sm);
+  color: var(--tone);
+  font-size: var(--type-lg);
+  font-weight: 600;
+  text-align: left;
+  transition: background var(--motion-slow) var(--motion-ease);
+}
+.replies button:hover {
+  background: color-mix(in srgb, var(--tone) 10%, var(--surface-card));
+}
+.subjects {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.subjects button {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--r-pill);
+  background: color-mix(in srgb, var(--tone) 11%, var(--surface-card));
+  color: var(--ink);
+  font-weight: 600;
+}
+.subjects svg {
+  color: var(--tone);
+}
+.subjects [aria-pressed="true"] {
+  background: color-mix(in srgb, var(--tone) 24%, var(--surface-card));
+  box-shadow: inset 0 0 0 2px var(--tone);
+}
+@media (max-width: 480px) {
+  :global([data-tutor-dock]) .title {
+    font-size: var(--type-2xl);
   }
 }

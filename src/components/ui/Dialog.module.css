@@ -5,23 +5,30 @@
   max-width: none;
   max-height: calc(100dvh - 40px);
   margin: auto;
-  padding: 28px 30px 24px;
+  padding: var(--space-6) var(--space-7) var(--space-6);
   overflow: auto;
-  border-radius: var(--r-lg);
+  border: 0;
+  border-radius: var(--r-xl);
   color: var(--ink);
+}
+/* A window is something to read: white, as the pages' cards are, or in the colour of what it is about (23 Dec 2026). */
+.dialog.dialog {
+  background: var(--surface-card);
+}
+.dialog.dialog[data-toned] {
+  background: color-mix(in srgb, var(--tone) 12%, var(--surface-card));
 }
 /* The animations come from the global .motion-enter and .motion-exit classes (Dialog.tsx) and
  * the backdrop rules in materials.css: a CSS module would rename the keyframes. */
-/* On a phone the shelf runs along the top, above popups: a popup starts below it (12.1). */
-:global(html[data-shelf-place="strip"]) .dialog {
-  top: calc(var(--control-row-h) + var(--space-3));
-  max-height: calc(100dvh - var(--control-row-h) - var(--space-5));
+/* The window takes the focus when it opens; what is inside shows its own. */
+.dialog:focus-visible {
+  outline: none;
 }
 .dialog[data-closing] {
   pointer-events: none;
 }
 .small {
-  width: min(400px, calc(100vw - 32px));
+  width: min(25rem, calc(100vw - 32px));
 }
 .regular {
   width: min(520px, calc(100vw - 32px));
@@ -55,7 +62,7 @@
 }
 /* Room for a row of six choices, such as the activity creator's competences (12.15). */
 .large {
-  width: min(880px, calc(100vw - 32px));
+  width: min(56rem, calc(100vw - 32px));
 }
 /* A window of cards, such as a word series: as wide as the page's own column. */
 .full {
@@ -74,92 +81,308 @@
 .headText .description {
   margin-top: var(--space-1);
 }
+.close,
+.cornerRow {
+  display: flex;
+  gap: 6px;
+}
 .close {
+  z-index: 2;
   position: absolute;
   top: var(--space-4);
   right: var(--space-4);
 }
 .titleBesideClose {
-  padding-right: var(--space-7);
+  padding-right: 6.5rem;
 }
 .icon {
   display: grid;
   place-items: center;
-  margin-bottom: 12px;
-  color: var(--ink-muted);
+  justify-self: start;
+  width: fit-content;
+  margin-bottom: var(--space-3);
+  color: var(--action);
+}
+/* A plain icon gets its soft circle; one that brings its own mark keeps it. */
+.icon:has(> svg) {
+  width: 3.4rem;
+  aspect-ratio: 1;
+  border-radius: var(--r-circle);
+  background: color-mix(in srgb, var(--tone, var(--action)) 14%, var(--surface-card));
+  color: var(--tone, var(--action));
 }
 .title {
   color: var(--ink);
-  font-size: var(--type-2xl);
-  font-weight: 600;
-  letter-spacing: -0.35px;
-  line-height: 1.3;
+  font-size: var(--type-4xl);
+  font-weight: 750;
+  letter-spacing: -0.04em;
+  line-height: 1.1;
   text-wrap: balance;
 }
+.dialog[data-toned] .title {
+  color: color-mix(in srgb, var(--tone) 82%, var(--ink));
+}
+.small .title,
+.headRow .title {
+  font-size: var(--type-3xl);
+  letter-spacing: -0.035em;
+}
 .description {
-  margin-top: 8px;
+  margin-top: var(--space-2);
   color: var(--ink-muted);
-  font-size: var(--type-md);
-  line-height: 1.55;
+  font-size: var(--type-lg);
+  line-height: 1.5;
   text-wrap: pretty;
 }
 .body {
-  margin-top: 16px;
-  font-size: var(--type-md);
+  margin-top: var(--space-5);
+  font-size: var(--type-base);
   line-height: 1.55;
 }
 .actions {
   display: flex;
   flex-wrap: wrap;
   justify-content: flex-end;
-  gap: 8px;
-  margin-top: 22px;
+  gap: var(--space-2);
+  margin-top: var(--space-6);
 }
+/* A question to answer: its mark in a soft circle, then two round answers. */
 .confirmation {
   text-align: center;
+}
+.confirmation > .icon {
+  width: 4.6rem;
+  aspect-ratio: 1;
+  margin: 0 auto var(--space-4);
+  border-radius: var(--r-circle);
+  background: color-mix(in srgb, var(--action) 13%, var(--surface-card));
+}
+.confirmation:has(.destructive) > .icon {
+  background: color-mix(in srgb, var(--state-incorrect) 18%, var(--surface-card));
+  color: var(--state-incorrect-ink);
 }
 .confirmation .actions {
   justify-content: center;
 }
 .dialog .choice {
-  gap: 10px;
+  gap: var(--space-4);
+}
+.dialog .choice button:is(.cancel, .accept) {
+  width: 3.6rem;
+  height: 3.6rem;
 }
 .dialog .choice button.cancel {
-  width: 46px;
-  height: 46px;
   background: color-mix(in srgb, var(--ink) 7%, transparent);
   color: var(--ink);
 }
 .dialog .choice button.accept {
-  width: 46px;
-  height: 46px;
-  background: var(--action);
-  color: var(--on-action);
+  background: color-mix(in srgb, var(--action) 18%, var(--surface-card));
+  color: var(--action);
 }
 .dialog .choice button.accept:hover:not(:disabled) {
-  background: var(--action-hover);
+  background: color-mix(in srgb, var(--action) 30%, var(--surface-card));
 }
 .dialog .choice button.destructive {
-  background: var(--state-incorrect-ink);
+  background: color-mix(in srgb, var(--state-incorrect) 24%, var(--surface-card));
+  color: var(--state-incorrect-ink);
 }
 .dialog .choice button.destructive:hover:not(:disabled) {
-  background: var(--state-incorrect);
+  background: color-mix(in srgb, var(--state-incorrect) 38%, var(--surface-card));
 }
 :global(html[data-theme="dark"]) .dialog .choice button.cancel {
   background: color-mix(in srgb, var(--ink) 12%, transparent) !important;
   color: var(--ink) !important;
 }
 :global(html[data-theme="dark"]) .dialog .choice button.accept {
-  background: var(--action) !important;
-  color: var(--on-action) !important;
-}
-:global(html[data-theme="dark"]) .dialog .choice button.accept:hover:not(:disabled) {
-  background: var(--action-hover) !important;
+  background: color-mix(in srgb, var(--action) 26%, var(--surface-card)) !important;
+  color: var(--action) !important;
 }
 :global(html[data-theme="dark"]) .dialog .choice button.destructive {
-  background: var(--state-incorrect) !important;
-  color: var(--surface-page) !important;
+  background: color-mix(in srgb, var(--state-incorrect) 30%, var(--surface-card)) !important;
+  color: var(--state-incorrect-ink) !important;
 }
-:global(html[data-theme="dark"]) .dialog .choice button.destructive:hover:not(:disabled) {
-  background: var(--state-incorrect-ink) !important;
+
+/* ================ how it opens (23 Dec 2026): the learner chooses in Réglages (lib/popup-look) ================ */
+.dialog.dialog.dialog[data-tucking] {
+  animation: none;
+  transform: translateY(50vh) scale(0.2);
+  opacity: 0;
+  transition: transform var(--motion-exit) var(--motion-ease-in), opacity var(--motion-exit);
 }
+
+/* ---- the band: it rises from the foot, clear of the row there; the page stays in sight above ---- */
+.dialog.dialog.dialog[data-look="band"] {
+  inset: auto var(--space-5) 5.6rem;
+  width: auto;
+  max-height: calc(100dvh - 8rem);
+  margin: 0;
+  padding: var(--space-6) 5rem var(--space-6) var(--space-7);
+}
+.dialog.dialog[data-look="band"][aria-label] > .body {
+  margin-top: 0;
+}
+/* With reduced motion it keeps the shared short fade. */
+@media (prefers-reduced-motion: no-preference) {
+  .dialog.dialog.dialog[data-look="band"]:not([data-closing], [data-tucking]) {
+    animation: rise var(--motion-emphasis) var(--motion-ease-out);
+  }
+}
+/* It leaves the way it came. */
+@media (prefers-reduced-motion: no-preference) {
+  .dialog.dialog.dialog[data-look="band"][data-closing] {
+    animation: sink var(--motion-exit) var(--motion-ease-in) both;
+  }
+}
+@keyframes sink {
+  to {
+    transform: translateY(calc(100% + 6rem));
+  }
+}
+@keyframes rise {
+  from {
+    transform: translateY(calc(100% + 6rem));
+  }
+}
+.dialog.dialog[data-look="band"][data-toned] {
+  background: color-mix(in srgb, var(--tone) 26%, var(--surface-card));
+}
+/* A short one: what it is on the left, what to do on the right. */
+.dialog[data-look="band"][open]:is(.small, .regular, .wide):not(.confirmation):has(> .title):has(> .body) {
+  display: grid;
+  grid-template-columns: minmax(14rem, 24rem) minmax(0, 1fr);
+  grid-template-rows: auto auto auto 1fr;
+  column-gap: calc(2 * var(--space-6));
+}
+.dialog[data-look="band"][open]:is(.small, .regular, .wide):not(.confirmation):has(> .title) > * {
+  grid-column: 1;
+}
+.dialog[data-look="band"][open]:is(.small, .regular, .wide):not(.confirmation):has(> .title) > :is(.body, .actions) {
+  grid-column: 2;
+  width: 100%;
+  max-width: 60rem;
+}
+.dialog[data-look="band"][open]:is(.small, .regular, .wide):not(.confirmation):has(> .title) > .body {
+  grid-row: 1 / span 4;
+  max-height: calc(100dvh - 14rem);
+  margin-top: 0;
+  padding-right: 6.5rem;
+  overflow-y: auto;
+}
+.dialog[data-look="band"] .titleBesideClose {
+  padding-right: 0;
+}
+.dialog.dialog.dialog.confirmation[data-look="band"][open] {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: var(--space-6);
+  padding-right: var(--space-7);
+  background: color-mix(in srgb, var(--action) 26%, var(--surface-card));
+  text-align: left;
+}
+.dialog.dialog.dialog.confirmation[data-look="band"][open]:has(.destructive) {
+  background: color-mix(in srgb, var(--state-incorrect) 26%, var(--surface-card));
+}
+.confirmation[data-look="band"] > .icon {
+  grid-row: 1 / span 2;
+  width: 6rem;
+  margin: 0;
+  background: var(--surface-card);
+}
+.confirmation[data-look="band"] > :is(.title, .description) {
+  grid-column: 2;
+}
+.dialog.confirmation:is([data-look="band"], [data-look="open"]) .title {
+  color: color-mix(in srgb, var(--action) 82%, var(--ink));
+}
+.dialog.confirmation:is([data-look="band"], [data-look="open"]):has(.destructive) .title {
+  color: color-mix(in srgb, var(--state-incorrect) 82%, var(--ink));
+}
+.confirmation[data-look="band"] > .title {
+  align-self: end;
+  font-size: var(--type-5xl);
+}
+.confirmation[data-look="band"] > .description {
+  align-self: start;
+}
+.confirmation[data-look="band"] > .actions {
+  grid-row: 1 / span 2;
+  grid-column: 3;
+  margin: 0;
+}
+
+/* On a coloured ground, the two answers are white. */
+.confirmation:is([data-look="band"], [data-look="open"]) .choice.choice button:is(.cancel, .accept) {
+  background: var(--surface-card);
+}
+
+/* ---- no box: the page gives way to a colour, and everything is set on it ---- */
+.dialog.dialog.dialog[data-look="open"] {
+  --wide: 78rem;
+  inset: 0;
+  width: 100vw;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  padding: var(--space-7) max(var(--space-6), (100vw - var(--wide)) / 2) 7.5rem;
+  border-radius: 0;
+  background: color-mix(in srgb, var(--tone, var(--action)) 22%, var(--surface-card));
+}
+.dialog.dialog.dialog[data-look="open"]:is(.small, .regular) {
+  --wide: 46rem;
+}
+.dialog.dialog.dialog[data-look="open"].wide {
+  --wide: 58rem;
+}
+.dialog.dialog.dialog.confirmation[data-look="open"]:has(.destructive) {
+  background: color-mix(in srgb, var(--state-incorrect) 22%, var(--surface-card));
+}
+.dialog[data-look="open"][open]:not(.scrolling) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: safe center;
+}
+.dialog[data-look="open"] .title {
+  font-size: var(--type-6xl);
+  line-height: 1;
+  letter-spacing: -0.05em;
+}
+.dialog[data-look="open"] .description {
+  font-size: var(--type-xl);
+}
+.dialog[data-look="open"] .titleBesideClose {
+  padding-right: 0;
+}
+.dialog[data-look="open"] > .close {
+  position: fixed;
+  top: auto;
+  right: 50%;
+  bottom: var(--space-6);
+  transform: translateX(50%);
+}
+.dialog.dialog.dialog.confirmation[data-look="open"] {
+  --wide: 54rem;
+}
+.confirmation[data-look="open"] > .title {
+  font-size: var(--type-8xl);
+  line-height: 0.98;
+  letter-spacing: -0.055em;
+}
+.confirmation[data-look="open"] > .description {
+  margin-top: var(--space-4);
+  font-size: var(--type-2xl);
+}
+.dialog.confirmation[data-look="open"] .choice.choice button:is(.cancel, .accept) {
+  width: 5rem;
+  height: 5rem;
+}
+.dialog.confirmation[data-look="band"] .choice.choice button:is(.cancel, .accept) {
+  width: 3.8rem;
+  height: 3.8rem;
+}
+.confirmation[data-look="open"] > .icon {
+  width: 8rem;
+  background: var(--surface-card);
+}
+

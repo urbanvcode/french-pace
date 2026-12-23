@@ -81,10 +81,12 @@ test("the welcome walks through the app, your own AI and the tour, in French or 
   await shot(page, "2-welcome-look-dark");
   await pick("Thème", /^Clair/);
   await expect(html).toHaveAttribute("data-theme", "light");
-  await pick("Menu", /compact/);
-  await expect(html).toHaveAttribute("data-sidebar-hidden", "true");
+  await pick("Menu", /grille/);
+  await expect(html).toHaveAttribute("data-menu", "grid");
+  await pick("Menu", /rail/);
+  await expect(html).toHaveAttribute("data-menu", "rail");
   await pick("Menu", /complet/);
-  await expect(html).toHaveAttribute("data-sidebar-hidden", "false");
+  await expect(html).toHaveAttribute("data-menu", "full");
   await pick("Taille du texte", /^Grand$/);
   await expect(html).toHaveAttribute("data-text-size", "large");
   await pick("Taille du texte", /^Texte normal$/);
@@ -226,4 +228,25 @@ test("the tour works with the compact menu: it opens the circle and lights each 
   await page.keyboard.press("Escape");
   await expect(page.locator("[data-tour-layer]")).toHaveCount(0);
   await expect(page.locator("[data-menu-circle]")).toHaveAttribute("aria-expanded", "false");
+});
+
+test("the tour works with the rail and the one button: it opens each group and lights the place in it", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 860 });
+  await page.addInitScript(() => {
+    localStorage.setItem("frenchprep:sidebar-hidden", "rail");
+    localStorage.setItem("frenchprep:appearance", JSON.stringify({ theme: "light", accent: "green", rowStyle: "button" }));
+  });
+  await page.goto("/aide?room=tour");
+  await whenHydrated(page.getByRole("tab", { name: "Français" }).first());
+  await page.getByRole("tab", { name: "Français" }).first().click();
+  await page.getByRole("button", { name: "Tout voir" }).click();
+  const rail = '[data-app-menu="rail"] ';
+  const next = page.getByRole("button", { name: "Suivant" });
+  for (const place of ['[data-menu-row="/"]', '[data-menu-row="/schedule"]', '[data-menu-row="/flashcards"]', '[data-menu-row="/progress"]', "[data-menu-skills]", '[data-menu-row="/vocabulary"]', '[data-menu-row="/grammar"]']) {
+    await expectLit(page, rail + place);
+    await next.click();
+  }
+  await next.click();
+  await expectLit(page, '[data-shelf-button="hub"]');
+  await expect(page.locator("html")).not.toHaveAttribute("data-menu-open", "");
 });

@@ -24,6 +24,7 @@ import {
 import { pickGame } from "@/lib/atelier/games";
 import { anotherExamplePrompt, reviewProductionPrompt } from "@/lib/atelier/prompt";
 import { allSteps } from "@/lib/atelier/schema";
+import { assistResultSchema } from "@/lib/writing/assistance";
 import { writeAtelier, type AtelierCall } from "@/lib/atelier/write";
 import { answerKeyErrors } from "@/lib/schedule/grammar-sections";
 import { GRAMMAR_TOPICS } from "@/lib/grammar-topics";
@@ -239,6 +240,49 @@ export async function reviewAtelierProduction(id: string, text: string, provider
   return { review, model: currentExample(atelier, progress) };
 }
 
+/** The prompt a workshop's own sentences are written for: never listed with the writing exercises. */
+export const atelierPromptId = (attemptId: string) => `atelier-${attemptId}`;
+/**
+ * The last step in the app's own writing module (the user, 23 Dec 2026): its drafts, aids, evaluations and
+ * tries belong to a prompt of the workshop's own. What was written there before comes along as the draft,
+ * and the workshop's example as the first one. A finished workshop only shows what there is.
+ */
+export async function atelierWriting(id: string) {
+  const { row, atelier, progress } = await openAtelier(id);
+  const activity: Activity = JSON.parse(row.activityJson), promptId = atelierPromptId(id);
+  const { prompt, checklist } = atelier.use.production;
+  if (row.status === "in_progress")
+    await db.writingPrompt.upsert({
+      where: { id: promptId },
+      update: {},
+      create: {
+        id: promptId,
+        promptType: "atelier",
+        title: atelier.title,
+        // The writing module reads the points to tick, and the words to use, from the consigne itself.
+        instructions: [
+          prompt,
+          atelier.skill === "vocabulary" ? `Réemployez ${atelier.points.map((point) => `« ${point.label} »`).join(", ")}.` : "",
+          "Votre texte doit suivre ces points :",
+          ...checklist.map((item) => `- ${item}`),
+        ].filter(Boolean).join("\n"),
+        suggestedWords: 50,
+        targetCefr: levelOf(activity),
+        generated: false,
+        draft: { create: { text: progress.production, revision: 1 } },
+        assistance: {
+          create: { action: "model_answer", provider: "manual", sourceText: "", requestId: `${promptId}:example`, resultJson: JSON.stringify(assistResultSchema.parse({ activityContextVersion: "activity-v1", title: "Un exemple possible", content: currentExample(atelier, progress) })) },
+        },
+      },
+    });
+  const [writingPrompt, draft, submissions] = await Promise.all([
+    db.writingPrompt.findUnique({ where: { id: promptId } }),
+    db.writingDraft.findUnique({ where: { promptId } }),
+    db.writingSubmission.findMany({ where: { promptId }, orderBy: { submittedAt: "desc" } }),
+  ]);
+  return { prompt: writingPrompt, text: draft?.text ?? progress.production, submissions };
+}
+
 const weakFrom = (activity: Activity, results: ReturnType<typeof atelierResults>): NewWeakPoint[] =>
   results
     .filter((item) => item.weak)
@@ -246,8 +290,12 @@ const weakFrom = (activity: Activity, results: ReturnType<typeof atelierResults>
 
 /** The results, worked out by the app at once: no waiting for a correction. */
 export async function finishAtelier(id: string) {
+  const opened = await openAtelier(id);
+  if (opened.row.feedbackJson) return;
+  // What was written stays with the workshop, for its results.
+  const draft = await db.writingDraft.findUnique({ where: { promptId: atelierPromptId(id) } });
+  if (draft && draft.text.slice(0, 2000) !== opened.progress.production) await store(opened.row, { ...opened.progress, production: draft.text.slice(0, 2000), review: undefined, reviewed: undefined });
   const { row, atelier, progress } = await openAtelier(id);
-  if (row.feedbackJson) return;
   if (!atelierFinished(atelier, progress)) throw new Error("Terminez les trois manches avant le bilan.");
   const activity: Activity = JSON.parse(row.activityJson);
   const steps = scoredSteps(atelier, progress);

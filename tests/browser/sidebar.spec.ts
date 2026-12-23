@@ -5,14 +5,14 @@ import { db } from "../../src/lib/db";
 import { measureTextContrast } from "./text-contrast";
 
 /**
- * Chunk 12.20: the compact menu, the row on three sides, and what they must leave alone on every screen.
+ * The grid, the rail, the row on three sides, and what they must leave alone on every screen.
  * Shots only with FRENCHPREP_SIDEBAR_SHOTS_DIR.
  */
 const dir = process.env.FRENCHPREP_SIDEBAR_SHOTS_DIR;
 const desk = { width: 1440, height: 900 };
 const screens = ["/", "/easy-news", "/tutor", "/daily-french", "/vocabulary", "/grammar", "/text-analysis", "/listening", "/reading", "/writing", "/speaking", "/lessons", "/flashcards", "/schedule", "/serie", "/progress", "/aide", "/settings"];
 
-const prepare = (page: Page, { compact = false, side = "left", theme = "light" } = {}) =>
+const prepare = (page: Page, { compact = false as boolean | "rail", side = "left", theme = "light" } = {}) =>
   page.addInitScript(
     ([compact, side, theme]) => {
       if (sessionStorage.getItem("sidebar-prepared")) return;
@@ -27,123 +27,130 @@ const shot = async (page: Page, name: string) => {
   if (dir) await page.screenshot({ path: path.join(dir, `${name}.png`) });
 };
 
-test.describe("the compact menu", () => {
-  test("the circle drops the icons, each says its name, and each really goes there", async ({ page }) => {
+const menuOf = (page: Page, kind: string) => page.locator(`[data-app-menu="${kind}"]`);
+const PLACES = ["/", "/schedule", "/flashcards", "/listening", "/speaking", "/reading", "/writing", "/vocabulary", "/grammar", "/easy-news", "/daily-french", "/text-analysis", "/tutor", "/progress", "/serie", "/mes-erreurs", "/lessons", "/aide"];
+
+test.describe("the grid", () => {
+  test("the circle opens the whole menu, each place really goes there, and it folds", async ({ page }) => {
     await page.setViewportSize(desk);
     await prepare(page, { compact: true });
     await page.goto("/grammar");
     const circle = page.locator("[data-menu-circle]");
     const plan = page.locator('[data-menu-drop="/schedule"]');
     await expect(circle).toBeVisible();
-    await expect(plan).toBeHidden();
-    await shot(page, "compact-closed-light-1440");
+    await expect(plan).toHaveCount(0);
     await circle.click();
     await expect(plan).toBeVisible();
+    await expect(plan).toHaveText("Planifier");
     await expect(page.locator('[data-menu-drop="/grammar"]')).toHaveAttribute("aria-current", "page");
-    const name = plan.locator(".compact-name");
-    await expect(name).toHaveCSS("opacity", "0");
-    await plan.hover();
-    await expect(name).toHaveCSS("opacity", "1");
-    await expect(name).toHaveText("Planifier");
-    await shot(page, "compact-hover-light-1440");
+    await shot(page, "grid-light-1440");
     await plan.click();
     await expect(page).toHaveURL(/\/schedule$/);
-    await expect(plan).toBeHidden();
+    await expect(plan).toHaveCount(0);
     await circle.click();
-    await expect(page.locator('[data-menu-drop="/schedule"]')).toHaveAttribute("aria-current", "page");
+    await expect(plan).toHaveAttribute("aria-current", "page");
     await page.keyboard.press("Escape");
-    await expect(plan).toBeHidden();
+    await expect(plan).toHaveCount(0);
     await circle.click();
     await expect(plan).toBeVisible();
-    await page.mouse.click(800, 500);
-    await expect(plan).toBeHidden();
+    await page.mouse.click(1000, 40);
+    await expect(plan).toHaveCount(0);
   });
 
-  test("every place the full menu has, the compact one has", async ({ page }) => {
+  test("by keyboard: Enter opens it, Tab goes in, Escape comes back to the circle", async ({ page }) => {
     await page.setViewportSize(desk);
     await prepare(page, { compact: true });
     await page.goto("/");
-    await page.locator("[data-menu-circle]").click();
-    const dropped = await page.locator("[data-menu-drop]").evaluateAll((items) => items.map((item) => item.getAttribute("href")));
-    const listed = await page.locator("#app-sidebar nav [data-menu-row]").evaluateAll((items) => items.map((item) => item.getAttribute("href")));
-    expect(dropped.sort()).toEqual(listed.sort());
-    expect(dropped.length).toBe(18);
-  });
-
-  test("by keyboard: the circle, then each icon with its name, with nothing reachable while shut", async ({ page }) => {
-    await page.setViewportSize(desk);
-    await prepare(page, { compact: true });
-    await page.goto("/");
-    await expect(page.locator(".compact-drop")).toHaveAttribute("inert", "");
-    await expect(page.locator("html")).toHaveAttribute("data-shelf-place", "corner");
+    await expect(page.locator("[data-shelf-capsule]")).toBeVisible();
     await page.locator("[data-menu-circle]").focus();
     await page.keyboard.press("Enter");
-    await expect(page.locator(".compact-drop")).not.toHaveAttribute("inert", "");
+    await expect(page.locator('[data-menu-drop="/"]')).toBeVisible();
     await page.keyboard.press("Tab");
     await expect(page.locator('[data-menu-drop="/"]')).toBeFocused();
-    await expect(page.locator('[data-menu-drop="/"] .compact-name')).toHaveCSS("opacity", "1");
+    await page.keyboard.press("Escape");
+    await expect(page.locator("[data-menu-circle]")).toBeFocused();
   });
 
   for (const size of [desk, { width: 1440, height: 780 }, { width: 1280, height: 640 }])
-    test(`${size.width} by ${size.height}: every icon clears the row`, async ({ page }) => {
+    test(`${size.width} by ${size.height}: it clears the row, and its last place can be reached`, async ({ page }) => {
       await page.setViewportSize(size);
       await prepare(page, { compact: true });
       await page.goto("/");
+      await expect(page.locator("[data-shelf-capsule]")).toBeVisible();
       await page.locator("[data-menu-circle]").click();
-      await expect(page.locator("[data-menu-drop]").last()).toBeVisible();
-      await page.waitForTimeout(900);
-      const last = (await page.locator("[data-menu-drop]").last().boundingBox())!;
-      const row = (await page.locator("[data-shelf]").boundingBox())!;
-      expect(last.y + last.height).toBeLessThanOrEqual(row.y);
+      await page.waitForTimeout(700);
+      const sheet = (await menuOf(page, "grid").locator("nav").boundingBox())!;
+      const row = (await page.locator("[data-shelf-capsule]").boundingBox())!;
+      expect(sheet.y + sheet.height).toBeLessThanOrEqual(row.y);
+      await page.locator('[data-menu-drop="/aide"]').click();
+      await expect(page).toHaveURL(/\/aide$/);
     });
+});
 
-  test("its mark isn't the tutor's: FrenchPace's letter and flag, from the brand's files", async ({ page }) => {
+test.describe("the rail", () => {
+  test("every place is in all three menus", async ({ page }) => {
     await page.setViewportSize(desk);
-    await prepare(page, { compact: true });
-    await page.goto("/grammar");
-    const mark = page.locator("[data-menu-circle] [data-brand=initial] span");
-    await expect(mark).toHaveCSS("background-image", /brand\/initial-light\.svg/);
+    await prepare(page, { compact: "rail" });
+    await page.goto("/");
+    const hrefs = (scope: ReturnType<typeof menuOf>, mark: string) => scope.locator(`[${mark}]`).evaluateAll((items) => items.map((item) => item.getAttribute("href")!));
+    expect(await hrefs(menuOf(page, "full"), "data-menu-row")).toEqual(PLACES);
+    const rail = menuOf(page, "rail");
+    const found = new Set<string>();
+    for (const group of ["skills", "explore", "yours"]) {
+      await rail.locator(`[data-menu-group="${group}"]`).click();
+      await expect(rail.locator(`[data-menu-group="${group}"]`)).toHaveAttribute("aria-expanded", "true");
+      for (const href of await hrefs(rail, "data-menu-row")) found.add(href);
+    }
+    expect([...found].sort()).toEqual([...PLACES].sort());
+    await page.evaluate(() => localStorage.setItem("frenchprep:sidebar-hidden", "true"));
+    await page.reload();
+    await page.locator("[data-menu-circle]").click();
+    expect(await hrefs(menuOf(page, "grid"), "data-menu-drop")).toEqual(PLACES);
+  });
+
+  test("a group widens the rail and the page moves over; it closes on a choice, Escape, or the page", async ({ page }) => {
     await page.setViewportSize(desk);
-    const circle = await page.locator("[data-menu-circle]").evaluate((button) => getComputedStyle(button).backgroundColor);
-    expect(circle).toBeTruthy();
+    await prepare(page, { compact: "rail" });
+    await page.goto("/schedule");
+    const rail = menuOf(page, "rail");
+    const main = () => page.locator("main").evaluate((element) => element.getBoundingClientRect().left);
+    const edge = async () => { const box = (await rail.boundingBox())!; return box.x + box.width; };
+    const skills = rail.locator('[data-menu-group="skills"]');
+    const closed = await edge();
+    await skills.click();
+    const listening = rail.locator('[data-menu-row="/listening"]');
+    await expect(listening).toBeVisible();
+    await page.waitForTimeout(700);
+    expect(await edge()).toBeGreaterThan(closed + 200);
+    expect(await main()).toBeGreaterThanOrEqual(await edge());
+    await shot(page, "rail-open-light-1440");
+    await page.keyboard.press("Escape");
+    await expect(listening).toHaveCount(0);
+    await skills.click();
+    await page.mouse.click(1000, 40);
+    await expect(listening).toHaveCount(0);
+    await skills.click();
+    await listening.click();
+    await expect(page).toHaveURL(/\/listening$/);
+    await expect(listening).toHaveCount(0);
+    await expect(skills).toHaveAttribute("data-here", "true");
   });
 });
 
-test.describe("« Mes progrès » in the menu (12.14)", () => {
+test.describe("« Mes progrès » in the menu", () => {
   for (const theme of ["light", "dark"])
-    test(`full, ${theme}: under « Votre espace » after Planifier, it goes there and shows it's the current page`, async ({ page }) => {
+    test(`full, ${theme}: it goes there, shows it's the current page, and the page starts after the menu`, async ({ page }) => {
       await page.setViewportSize(desk);
       await prepare(page, { theme });
       await page.goto("/");
       const menu = page.locator("#app-sidebar");
-      const names = await menu.locator("[data-menu-row]").evaluateAll((rows) => rows.map((row) => row.getAttribute("data-menu-row")));
-      expect(names.slice(names.indexOf("/schedule"), names.indexOf("/progress") + 1)).toEqual(["/schedule", "/serie", "/progress"]);
-      const entry = menu.getByRole("link", { name: "Mes progrès", exact: true });
-      await expect(entry).toBeVisible();
-      await entry.click();
+      await menu.getByRole("link", { name: "Mes progrès", exact: true }).click();
       await expect(page).toHaveURL(/\/progress$/);
       await expect(menu.locator('[data-menu-row="/progress"]')).toHaveAttribute("aria-current", "page");
-      // The page starts after the full menu, in dark too (12.14 traced a full-page capture artefact).
       const edge = (await menu.boundingBox())!;
-      const title = (await page.getByRole("heading", { level: 1, name: "Mes progrès" }).boundingBox())!;
+      const title = (await page.getByRole("heading", { level: 1 }).first().boundingBox())!;
       expect(title.x).toBeGreaterThan(edge.x + edge.width);
     });
-  test("compact: its icon says its name, goes there and shows it's the current page", async ({ page }) => {
-    await page.setViewportSize(desk);
-    await prepare(page, { compact: true });
-    await page.goto("/grammar");
-    const circle = page.locator("[data-menu-circle]");
-    await circle.click();
-    const entry = page.locator('[data-menu-drop="/progress"]');
-    await expect(entry).toBeVisible();
-    await entry.hover();
-    await expect(entry.locator(".compact-name")).toHaveText("Mes progrès");
-    await expect(entry.locator(".compact-name")).toHaveCSS("opacity", "1");
-    await entry.click();
-    await expect(page).toHaveURL(/\/progress$/);
-    await circle.click();
-    await expect(page.locator('[data-menu-drop="/progress"]')).toHaveAttribute("aria-current", "page");
-  });
 });
 
 test.describe("on every screen, in compact", () => {
@@ -195,11 +202,11 @@ test.describe("the row, on its three sides", () => {
     await page.setViewportSize(desk);
     await page.goto("/settings");
     const setting = page.locator("[data-menu-layout-setting]");
-    const row = page.locator("[data-shelf]");
+    const row = page.locator("[data-shelf-capsule]");
     await expect(row).toBeVisible();
-    expect((await row.boundingBox())!.x).toBeLessThan(40);
+    expect((await row.boundingBox())!.x, "beside the full menu").toBeLessThan(340);
     await setting.getByRole("tab", { name: "Droite" }).click();
-    await expect.poll(async () => { const box = (await row.boundingBox())!; return Math.round(desk.width - box.x - box.width); }).toBe(12);
+    await expect.poll(async () => { const box = (await row.boundingBox())!; return Math.round(desk.width - box.x - box.width); }).toBe(16);
     await setting.getByRole("tab", { name: "Centre" }).click();
     await page.waitForTimeout(400);
     const main = (await page.locator("main.main").boundingBox())!;
@@ -220,7 +227,7 @@ test.describe("the row, on its three sides", () => {
         await page.goto("/grammar");
         await expect(page.locator("[data-shelf-button=bell]")).toBeVisible();
         await shot(page, `row-${side}-${compact ? "compact" : "full"}-light-1440`);
-        const row = (await page.locator("[data-shelf]").boundingBox())!;
+        const row = (await page.locator("[data-shelf-capsule]").boundingBox())!;
         for (const kind of ["bell", "mail", "user"]) {
           await page.locator(`[data-shelf-button=${kind}]`).click();
           const panel = page.locator(`[data-shelf-panel=${kind}]`);
@@ -234,8 +241,8 @@ test.describe("the row, on its three sides", () => {
           if (!compact && side === "left") expect(box.x, "clear of the menu").toBeGreaterThanOrEqual(284);
           await page.keyboard.press("Escape");
         }
-        await page.locator("section[aria-label='File des générations IA'] header button").first().click();
-        const queue = page.locator("section[aria-label='File des générations IA'] div[data-open='true']").first();
+        await page.locator("[data-shelf-button=queue]").click();
+        const queue = page.locator("[data-shelf-panel=queue]");
         await expect(queue).toBeVisible();
         const box = (await queue.boundingBox())!;
         expect(box.x).toBeGreaterThanOrEqual(0);
@@ -248,15 +255,15 @@ test.describe("the row, on its three sides", () => {
         await page.setViewportSize(size);
         await prepare(page, { side });
         await page.goto("/grammar");
-        await expect(page.locator("html")).toHaveAttribute("data-shelf-place", "corner");
+        await expect(page.locator("[data-shelf-capsule]")).toBeVisible();
         await page.waitForTimeout(500);
-        await page.locator("[data-tutor-launcher] button").click();
+        await page.locator("[data-tutor-launcher]").click();
         const dock = page.locator("[data-tutor-dock]");
         await expect(dock).toBeVisible();
         await page.waitForTimeout(500);
         const a = (await dock.boundingBox())!;
-        const row = (await page.locator("[data-shelf]").boundingBox())!;
-        expect(row.x + row.width, `${size.width}`).toBeLessThanOrEqual(a.x);
+        const row = (await page.locator("[data-shelf-capsule]").boundingBox())!;
+        expect(row.y, `${size.width}`).toBeGreaterThanOrEqual(a.y + a.height);
         expect(row.x).toBeGreaterThanOrEqual(0);
         await shot(page, `mini-${side}-${size.width}`);
         await page.getByRole("button", { name: /Fermer le tuteur/ }).first().click();
@@ -275,7 +282,7 @@ test.describe("the row, on its three sides", () => {
         const found = await page.evaluate(async () => {
           window.scrollTo(0, document.documentElement.scrollHeight);
           await new Promise((resolve) => setTimeout(resolve, 150));
-          const row = document.querySelector("[data-shelf]")!.getBoundingClientRect();
+          const row = document.querySelector("[data-shelf-capsule]")!.getBoundingClientRect();
           return [...document.querySelectorAll("main button, main a[href], main input, main textarea, main select")]
             .filter((control) => {
               const box = control.getBoundingClientRect();
@@ -315,21 +322,24 @@ test.describe("contrast", () => {
         await prepare(page, { theme });
         await page.goto(route);
         await expect(page.locator("#app-sidebar nav a").first()).toBeVisible();
-        await page.locator("#app-sidebar [data-menu-group]").click();
         await page.waitForTimeout(500);
         const low = (await measureTextContrast(page, ["#app-sidebar"])).filter((reading) => reading.ratio < reading.needs);
         expect(low).toEqual([]);
       });
   for (const theme of ["light", "dark"])
-    test(`${theme}: a compact icon's name is readable over the page`, async ({ page }) => {
+    test(`${theme}: the grid's and the rail's words are readable`, async ({ page }) => {
       await page.setViewportSize(desk);
-      await prepare(page, { theme, compact: true });
+      await prepare(page, { theme, compact: "rail" });
       await page.goto("/");
-      await page.locator("[data-menu-circle]").click();
-      await page.locator('[data-menu-drop="/flashcards"]').hover();
+      await page.locator('[data-menu-group="skills"]').click();
       await page.waitForTimeout(600);
-      const low = (await measureTextContrast(page, ['[data-menu-drop="/flashcards"]'])).filter((reading) => reading.ratio < reading.needs);
-      expect(low).toEqual([]);
+      const low = async (scope: string) => (await measureTextContrast(page, [scope])).filter((reading) => reading.ratio < reading.needs);
+      expect(await low('[data-app-menu="rail"]')).toEqual([]);
+      await page.evaluate(() => localStorage.setItem("frenchprep:sidebar-hidden", "true"));
+      await page.reload();
+      await page.locator("[data-menu-circle]").click();
+      await page.waitForTimeout(600);
+      expect(await low('[data-app-menu="grid"]')).toEqual([]);
     });
 });
 
@@ -391,62 +401,82 @@ test.describe("between a phone and a computer", () => {
     await prepare(page);
     await page.goto("/settings");
     await expect(page.locator("[data-menu-circle]")).toBeVisible();
-    await expect(page.locator("[data-menu-layout-setting]").getByRole("tab", { name: "Complet" })).toHaveAttribute("aria-selected", "true");
+    await expect(page.locator("[data-menu-layout-setting]").getByRole("button", { name: "Complet" })).toHaveAttribute("aria-pressed", "true");
     await page.setViewportSize(desk);
     await expect(page.locator("#app-sidebar")).toBeVisible();
     await expect(page.locator("[data-menu-circle]")).toBeHidden();
     expect(await page.evaluate(() => localStorage.getItem("frenchprep:sidebar-hidden"))).toBe("false");
   });
 
-  test("768, a phone's drawer: wholly on screen, over a page that isn't clipped, gone on choosing", async ({ page }) => {
+  test("768, a phone's circle: its sheet is wholly on screen, over a page that isn't clipped, gone on choosing", async ({ page }) => {
     await page.setViewportSize({ width: 768, height: 1024 });
     await prepare(page);
     await page.goto("/");
     expect((await cutOff(page)).found).toEqual([]);
-    await page.getByRole("button", { name: "Afficher la barre latérale", exact: true }).click();
-    const menu = page.locator("#app-sidebar");
-    await expect(menu).toBeVisible();
+    await page.locator("[data-menu-circle]").click();
+    const sheet = menuOf(page, "grid").locator("nav");
     await page.waitForTimeout(500);
-    const box = (await menu.boundingBox())!;
+    const box = (await sheet.boundingBox())!;
     expect(box.x).toBeGreaterThanOrEqual(0);
-    await shot(page, "between-768-open");
-    await menu.getByRole("link", { name: "Planifier", exact: true }).click();
+    await sheet.getByRole("link", { name: "Planifier", exact: true }).click();
     await expect(page).toHaveURL(/\/schedule$/);
-    await expect(menu).toBeHidden();
+    await expect(sheet).toHaveCount(0);
   });
 });
 
-test.describe("a phone's strip", () => {
+test.describe("a phone's circle", () => {
+  test("no page's first line sits behind it", async ({ page }) => {
+    test.setTimeout(240_000);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await prepare(page);
+    const under: string[] = [];
+    for (const route of screens) {
+      await page.goto(route);
+      await expect(page.locator("[data-menu-circle]")).toBeVisible();
+      await page.waitForTimeout(600);
+      const found = await page.evaluate(() => {
+        const circle = document.querySelector("[data-menu-circle]")!.getBoundingClientRect();
+        const names: string[] = [];
+        const walker = document.createTreeWalker(document.querySelector("main")!, NodeFilter.SHOW_TEXT);
+        for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+          const parent = node.parentElement;
+          if (!node.textContent?.trim() || !parent?.checkVisibility()) continue;
+          const range = document.createRange();
+          range.selectNodeContents(node);
+          const box = range.getBoundingClientRect();
+          if (box.width > 2 && box.left < circle.right && circle.left < box.right && box.top < circle.bottom && circle.top < box.bottom) names.push(node.textContent.trim().slice(0, 30));
+        }
+        return names;
+      });
+      for (const name of found) under.push(`${route}: ${name}`);
+    }
+    expect(under).toEqual([]);
+  });
+});
+
+test.describe("a phone's row", () => {
   for (const width of [390, 320])
-    test(`${width}: nothing clickable sits under it, on any screen, resting or scrolled`, async ({ page }) => {
+    test(`${width}: at the end of each page nothing is left under it`, async ({ page }) => {
       test.setTimeout(240_000);
       await page.setViewportSize({ width, height: 844 });
       await prepare(page);
       const covered: string[] = [];
       for (const route of ["/tutor", ...screens.filter((one) => one !== "/tutor")]) {
         await page.goto(route);
-        await expect(page.locator("[data-shelf]")).toHaveAttribute("data-place", "strip");
+        await expect(page.locator("[data-shelf-capsule]")).toBeVisible();
         await page.waitForTimeout(600);
-        const under = (stuckOnly: boolean) =>
-          page.evaluate((stuckOnly) => {
-            const pieces = [...document.querySelectorAll("[data-shelf] > *")].map((piece) => piece.getBoundingClientRect()).filter((box) => box.width && box.height);
-            const stuck = (control: Element) => {
-              for (let el: Element | null = control; el && el !== document.body; el = el.parentElement)
-                if (/fixed|sticky/.test(getComputedStyle(el).position)) return true;
-              return false;
-            };
-            return [...document.querySelectorAll("main button, main a[href], main input, main textarea, main select, main [role=button]")]
-              .filter((control) => {
-                if (stuckOnly && !stuck(control)) return false;
-                const box = control.getBoundingClientRect();
-                return box.width && box.height && pieces.some((row) => box.left < row.right && row.left < box.right && box.top < row.bottom && row.top < box.bottom);
-              })
-              .map((control) => (control.getAttribute("aria-label") || control.textContent || control.tagName).trim().slice(0, 30));
-          }, stuckOnly);
-        for (const name of await under(false)) covered.push(`${route}: ${name}`);
-        await page.evaluate(() => window.scrollTo(0, 400));
-        await page.waitForTimeout(100);
-        for (const name of await under(true)) covered.push(`${route}, scrolled: ${name}`);
+        const found = await page.evaluate(async () => {
+          window.scrollTo(0, document.documentElement.scrollHeight);
+          await new Promise((resolve) => setTimeout(resolve, 150));
+          const row = document.querySelector("[data-shelf-capsule]")!.getBoundingClientRect();
+          return [...document.querySelectorAll("main button, main a[href], main input, main textarea, main select")]
+            .filter((control) => {
+              const box = control.getBoundingClientRect();
+              return box.width && box.height && box.left < row.right && row.left < box.right && box.top < row.bottom && row.top < box.bottom;
+            })
+            .map((control) => (control.getAttribute("aria-label") || control.textContent || control.tagName).trim().slice(0, 30));
+        });
+        for (const name of found) covered.push(`${route}: ${name}`);
       }
       expect(covered).toEqual([]);
     });
@@ -455,7 +485,7 @@ test.describe("a phone's strip", () => {
     await page.setViewportSize({ width: 390, height: 844 });
     await prepare(page);
     await page.goto("/tutor");
-    await expect(page.locator("html")).toHaveAttribute("data-shelf-place", "strip");
+    await expect(page.locator("[data-shelf-capsule]")).toBeVisible();
     await page.waitForTimeout(500);
     const level = page.getByRole("button", { name: /B1|niveau/i }).first();
     await expect(level).toBeVisible();

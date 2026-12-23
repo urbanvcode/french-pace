@@ -101,6 +101,15 @@ export async function changeAIQueue(action: RequestAction, id?: string) {
     });
   if (action === "delete" && !(id && isRequestJob(id))) await clearOldRows(id);
 }
+/** The queue's own line for a request of the app, by the id its body carries: what « Pause » and « Arrêter » act on. */
+export async function jobOfRequest(requestId: string) {
+  const jobs = await db.generationJob.findMany({
+    where: { recipe: { in: REQUEST_RECIPES }, telemetryJson: { contains: requestId } },
+    orderBy: { createdAt: "desc" },
+    take: 1,
+  });
+  return jobs[0] ? { id: jobs[0].id, status: jobs[0].status } : null;
+}
 export async function changeOwnerAIJobs(owner: string, action: RequestAction) {
   const rows = await listAIQueueJobs();
   for (const row of rows.filter((item) => item.owner === owner))
@@ -162,7 +171,7 @@ export function withAIQueue<A extends unknown[]>(
       input.response ||
       input.aiResponse ||
       // An atelier's answers are graded by the app; only a request naming a provider calls the AI.
-      (["play", "finish", "production"].includes(String(input.action)) && !input.provider) ||
+      (["play", "retry", "finish", "production", "writing"].includes(String(input.action)) && !input.provider) ||
       ["save", "resource", "repeat"].includes(String(input.action))
     )
       return handler(request, ...args);

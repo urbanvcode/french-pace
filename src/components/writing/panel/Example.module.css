@@ -1,0 +1,130 @@
+/* SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0 */
+.example {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+}
+.away {
+  padding: var(--space-4) !important;
+  border-radius: var(--r-lg);
+  background: var(--surface-card);
+  font-size: var(--type-lg);
+}
+/* ---- what to look at: how many there are, and of what ---- */
+.layers {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+.layers button {
+  display: grid;
+  width: 100%;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--r-md);
+  background: color-mix(in srgb, var(--surface-card) 60%, transparent);
+  color: var(--ink);
+  font-size: var(--type-md);
+  font-weight: 600;
+  text-align: left;
+  transition: background var(--motion-slow);
+}
+.layers strong {
+  color: var(--tone);
+  font-size: var(--type-2xl);
+  font-weight: 750;
+  line-height: 1.1;
+  letter-spacing: -0.04em;
+}
+.layers button:hover {
+  background: var(--surface-card);
+}
+.layers [aria-pressed="true"] {
+  background: color-mix(in srgb, var(--tone) 24%, var(--surface-card));
+}
+/* ---- one explanation ---- */
+.note {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  border-radius: var(--r-lg);
+  background: color-mix(in srgb, var(--tone) 24%, var(--surface-card));
+  font-size: var(--type-lg);
+}
+.note h3 {
+  color: color-mix(in srgb, var(--tone) 78%, var(--ink));
+  font-size: var(--type-3xl);
+  font-weight: 750;
+  line-height: 1.1;
+  letter-spacing: -0.04em;
+}
+.note footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.note footer span {
+  display: flex;
+  gap: 5px;
+}
+.note footer i {
+  width: 7px;
+  height: 7px;
+  border-radius: var(--r-pill);
+  background: color-mix(in srgb, var(--tone) 34%, var(--surface-card));
+  transition: width var(--motion-slow) var(--motion-ease-out);
+}
+.note footer [data-on] {
+  width: 20px;
+  background: var(--tone);
+}
+/* ---- the text, lit where you look ---- */
+.text {
+  position: relative;
+  max-height: 25rem;
+  overflow-y: auto;
+  padding: var(--space-4);
+  border-radius: var(--r-lg);
+  background: var(--surface-card);
+  box-shadow: var(--shadow-1);
+  font-size: var(--type-lg);
+  line-height: 1.65;
+  white-space: pre-wrap;
+  scrollbar-width: none;
+}
+.text[data-layer] {
+  max-height: 17rem;
+}
+.text :global(.interactive-expression) {
+  background: none;
+}
+.text button {
+  display: inline;
+  padding: 1px 4px;
+  border-radius: var(--r-xs);
+  background: color-mix(in srgb, var(--tone) 14%, var(--surface-card));
+  color: inherit;
+  font: inherit;
+  font-weight: 650;
+  text-align: left;
+  white-space: pre-wrap;
+  transition: background var(--motion-slow);
+}
+.text [aria-pressed="true"] {
+  background: color-mix(in srgb, var(--tone) 34%, var(--surface-card));
+}
+/* A part is a whole paragraph: the one explained stands out, the others step back. */
+.text[data-layer="parts"] button {
+  padding: 0;
+  background: none;
+  color: color-mix(in srgb, var(--ink) 42%, var(--surface-card));
+  font-weight: inherit;
+}
+.text[data-layer="parts"] [aria-pressed="true"] {
+  background: none;
+  color: var(--ink);
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}

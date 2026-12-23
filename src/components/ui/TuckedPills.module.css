@@ -1,0 +1,126 @@
+/* SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0 */
+.pills {
+  position: fixed;
+  z-index: 60;
+  display: flex;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.pills > li {
+  --tone: var(--action);
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  box-sizing: border-box;
+  height: 100%;
+  padding: var(--space-1) var(--space-2) var(--space-1) var(--space-1);
+  border-radius: var(--r-pill);
+  background: var(--surface-card);
+  box-shadow: var(--shadow-3);
+  color: var(--ink);
+}
+/* Once, as it comes: the row changes layer whenever a popup opens, which would play it again. */
+.pills > li:not([data-here]) {
+  animation: tuck var(--motion-emphasis) var(--motion-ease-out);
+}
+@keyframes tuck {
+  from {
+    transform: translateY(150%);
+  }
+}
+.pills li > button:first-child {
+  display: flex;
+  height: 100%;
+  align-items: center;
+  gap: var(--space-3);
+  padding-inline-end: var(--space-2);
+  border-radius: var(--r-pill);
+  text-align: left;
+}
+.pills i {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: 100%;
+  aspect-ratio: 1;
+  border-radius: var(--r-circle);
+  color: var(--tone);
+  font-style: normal;
+}
+.pills i > * {
+  grid-area: 1 / 1;
+}
+/* The drawing at work, and round it how far the work is. */
+.pills i[data-drawn] {
+  width: 5rem;
+  aspect-ratio: auto;
+  overflow: hidden;
+  border-radius: var(--r-pill);
+  background: color-mix(in srgb, var(--tone) 18%, var(--surface-card));
+}
+.pills em {
+  width: 4.6rem;
+  line-height: 0;
+}
+.pills em svg {
+  width: 100%;
+  height: auto;
+}
+.pills i > svg:has(rect) {
+  width: 100%;
+  height: 100%;
+}
+.pills i > svg > rect {
+  x: 1.5px;
+  y: 1.5px;
+  width: calc(100% - 3px);
+  height: calc(100% - 3px);
+  rx: 1.6rem;
+  fill: none;
+  stroke: color-mix(in srgb, var(--tone) 24%, var(--surface-card));
+  stroke-width: 3;
+}
+.pills i > svg > rect[data-share] {
+  stroke: var(--tone);
+  stroke-dasharray: var(--share) 1;
+  stroke-linecap: round;
+  transition: stroke-dasharray var(--motion-emphasis);
+}
+.pills li > button > span:first-child {
+  padding-left: var(--space-4);
+}
+.pills span {
+  display: grid;
+  line-height: 1.2;
+}
+.pills span b {
+  font-size: var(--type-base);
+  font-weight: 650;
+}
+.pills small {
+  color: var(--ink-muted);
+  font-size: var(--type-sm);
+  font-variant-numeric: tabular-nums;
+}
+/* Ready: it takes its colour, so it is seen from any page. */
+.pills [data-state="ready"] {
+  background: color-mix(in srgb, var(--tone) 28%, var(--surface-card));
+}
+.pills [data-state="ready"] i {
+  background: var(--surface-card);
+}
+
+.pills [data-state="failed"] {
+  background: color-mix(in srgb, var(--state-incorrect) 22%, var(--surface-card));
+}
+.pills [data-state="failed"] i {
+  background: var(--surface-card);
+  color: var(--state-incorrect-ink);
+}
+@media (prefers-reduced-motion: reduce) {
+  .pills > li:not([data-here]) {
+    animation: none;
+  }
+}

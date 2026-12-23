@@ -9,7 +9,7 @@ import type { HelpLang } from "./help-content";
 const KEY = "frenchprep:onboarding";
 export const WELCOME_EVENT = "frenchprep:welcome";
 export const TOUR_EVENT = "frenchprep:tour";
-/** The tour opens and folds the compact menu with this: detail `{ open: boolean }`. */
+/** The tour opens and folds the menu with this: detail `{ open, place }`, the place being what it is about to light. */
 export const TOUR_MENU_EVENT = "frenchprep:tour-menu";
 
 export type OnboardingState = {

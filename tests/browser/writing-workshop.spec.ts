@@ -9,9 +9,8 @@ import { expectConformance } from "./design-conformance";
 
 /**
  * The writing workshop (12.5) on the real route, on a real prompt and two real attempts in the
- * isolated database: the orange wash and glass panels, the task panel's aids, the accent keys
- * docked under the text, and « Mon évaluation » as a marked copy with a column beside it (the
- * user's pick, take A). No AI: the aids are routed replies, the attempts are stored rows.
+ * isolated database: the orange wash, the text beside its one panel (23 Dec 2026), the accent
+ * keys, « Mon évaluation » on the same two sides, and the tries. No AI: the aids are routed replies, the attempts are stored rows.
  * Set FRENCHPREP_WRITING_SHOTS to a folder to keep a shot of every width and theme.
  */
 const ROOT = "[data-writing-workshop]";
@@ -128,21 +127,19 @@ const shot = async (page: Page, name: string) => {
 };
 const evaluation = (page: Page) => page.getByRole("tab", { name: "Mon évaluation", exact: true }).click();
 
-test("one head over the orange wash, no eyebrows, and the tool strip names its tools", async ({ page }) => {
+const panelOf = (page: Page) => page.getByRole("complementary", { name: "Consigne et aides de rédaction" });
+
+test("one head over the orange wash, no eyebrows, and the panel names its five sections", async ({ page }) => {
   const errors = await open(page);
   await expect(page.locator(".page-wash[data-skill=writing]")).toHaveCount(1);
   await expect(page.getByRole("heading", { level: 1, name: "Signaler des retards de bus" })).toBeVisible();
   for (const eyebrow of ["VOTRE ATELIER D’ÉCRITURE", "VOTRE MISSION", "LA SITUATION", "ATELIER D’ÉCRITURE"])
     await expect(page.getByText(eyebrow, { exact: true })).toHaveCount(0);
-  const strip = page.getByRole("tablist", { name: "Aides de rédaction" });
-  await expect(strip.getByRole("tab")).toHaveCount(5);
-  for (const name of ["Consigne", "Idées", "Plan", "Exemple", "Formules"]) {
-    await strip.getByRole("tab", { name, exact: true }).hover();
-    await expect(page.getByRole("tooltip")).toHaveText(name);
-  }
-  // The aid tiles open their tab.
-  await page.getByRole("button", { name: "Ouvrir l’aide : Idées", exact: true }).click();
-  await expect(strip.getByRole("tab", { name: "Idées", exact: true })).toHaveAttribute("aria-selected", "true");
+  const doors = panelOf(page).getByRole("list", { name: "Consigne et aides de rédaction" });
+  await expect(doors.getByRole("button")).toHaveText(["Consigne", "Idées", "Plan", "Exemple", "Formules"]);
+  await doors.getByRole("button", { name: "Idées", exact: true }).click();
+  await expect(doors.getByRole("button", { name: "Idées", exact: true })).toHaveAttribute("aria-current", "true");
+  await expect(panelOf(page).getByRole("button", { name: "Préparer les quatre", exact: true })).toBeVisible();
   expect(errors).toEqual([]);
 });
 
@@ -166,20 +163,50 @@ test("accent keys: typing a letter then its accent replaces it, and capitals swi
   await expect(editor).toHaveValue("ecole é à Ç");
 });
 
-test("« Mon évaluation »: the copy leads, the column shows the marks and the correction in view", async ({ page }) => {
+test("« Mon évaluation »: the marked text, the marks, a correction applied to a copy, and the better version", async ({ page }) => {
   await open(page);
   await evaluation(page);
   const side = page.getByRole("complementary", { name: "Votre bilan" });
-  await expect(side.getByRole("heading", { name: "Niveau estimé B2" })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Votre texte, annoté" })).toBeVisible();
+  const door = (name: string) => side.getByRole("list", { name: "Votre bilan" }).getByRole("button", { name }).click();
+  await expect(side.getByRole("group", { name: /^\d+ sur 100, niveau estimé B2$/ })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Votre texte, annoté" })).toBeVisible();
   await side.getByRole("button", { name: /^Organisation : 16 sur 20/ }).click();
   await expect(side.getByText("Le critère est atteint dans l’ensemble.").first()).toBeVisible();
+  // A mark in the text opens its own correction in the panel.
+  await page.getByRole("button", { name: "Voir le point 2 : Je veux", exact: true }).click();
+  await expect(side.getByText("Le conditionnel rend la demande plus polie.")).toBeVisible();
   await side.getByRole("button", { name: "Voir la correction 1", exact: true }).click();
   await expect(side.getByText("Le nom rendez-vous est masculin.")).toBeVisible();
-  await side.getByRole("button", { name: "Appliquer dans l’atelier", exact: true }).click();
+  await side.getByRole("button", { name: "Corriger", exact: true }).click();
+  await expect(side.getByRole("button", { name: "Corrigé", exact: true })).toBeDisabled();
+  await page.getByRole("button", { name: "Réécrire", exact: true }).click();
   await expect(page.getByRole("textbox", { name: "Réécrire cette version" })).toHaveValue(/un rendez-vous/);
-  await page.getByRole("tab", { name: "Version améliorée", exact: true }).click();
-  await expect(page.getByText(/je souhaiterais un rendez-vous au sujet/)).toBeVisible();
+  await page.getByRole("button", { name: "Le texte envoyé", exact: true }).click();
+  await door("Mieux dit");
+  await expect(side.getByText(/souhaiterais/).first()).toBeVisible();
+  await door("Consigne");
+  await expect(side.getByRole("heading", { name: "1 point sur 2" })).toBeVisible();
+  await expect(side.getByText("Relisez les accords.")).toBeVisible();
+});
+
+test("« Essais »: another try opens, two are compared, one is deleted after a yes", async ({ page }) => {
+  await open(page);
+  await page.getByRole("button", { name: "2 essais", exact: true }).click();
+  const side = page.getByRole("complementary", { name: "Votre bilan" });
+  await side.getByRole("button", { name: "Voir l’essai 1", exact: true }).click();
+  await expect(side.getByRole("button", { name: "Voir l’essai 1", exact: true })).toHaveAttribute("aria-current", "true");
+  await side.getByRole("button", { name: "Comparer", exact: true }).click();
+  await expect(side.getByRole("group", { name: "Ce qui a changé" })).toContainText("Organisation");
+  let deleted = "";
+  await page.route("**/api/writing/submissions/**", (route) => { deleted = route.request().method(); return route.fulfill({ json: { ok: true } }); });
+  await side.getByRole("button", { name: "Reprendre ou supprimer l’essai 1", exact: true }).click();
+  await page.getByRole("menuitem", { name: "Supprimer", exact: true }).click();
+  await page.getByRole("button", { name: "Supprimer l’essai", exact: true }).click();
+  await expect(side.getByRole("button", { name: /^Voir l’essai/ })).toHaveCount(1);
+  expect(deleted).toBe("DELETE");
+  await side.getByRole("button", { name: /^Reprendre ou supprimer/ }).click();
+  await page.getByRole("menuitem", { name: "Reprendre ce texte", exact: true }).click();
+  await expect(page.getByRole("textbox", { name: "Votre réponse", exact: true })).toHaveValue(source);
 });
 
 for (const theme of ["light", "dark"] as const) {
@@ -187,22 +214,23 @@ for (const theme of ["light", "dark"] as const) {
     await open(page, theme);
     await expectConformance(page, [ROOT], [
       { name: "writing" },
-      { name: "idées", open: async (p) => p.getByRole("tab", { name: "Idées", exact: true }).click() },
+      { name: "idées", open: async (p) => panelOf(p).getByRole("button", { name: "Idées", exact: true }).click() },
       {
         name: "idées generated",
         open: async (p) => {
-          await p.getByRole("button", { name: "Générer des idées", exact: true }).click();
-          await expect(p.getByText("Décrivez les retards.", { exact: true }).first()).toBeVisible();
+          await p.getByRole("button", { name: "Préparer", exact: true }).click();
+          await expect(panelOf(p).getByText("Décrivez les retards.").first()).toBeVisible();
         },
       },
       { name: "évaluation", open: (p) => evaluation(p) },
       { name: "a criterion open", open: async (p) => p.getByRole("button", { name: /^Registre et destinataire :/ }).click() },
-      { name: "a correction open", open: async (p) => p.getByRole("button", { name: "Voir la correction 2", exact: true }).click() },
+      { name: "a correction open", open: async (p) => p.getByRole("button", { name: "Voir le point 2 : Je veux", exact: true }).click() },
       {
-        name: "history open",
+        name: "tries compared",
         open: async (p) => {
-          await p.getByRole("tab", { name: "Rédiger", exact: true }).click();
-          await p.getByRole("region", { name: "Historique de vos essais" }).locator("button[aria-expanded]").first().click();
+          await p.keyboard.press("Escape");
+          await p.getByRole("button", { name: "2 essais", exact: true }).click();
+          await p.getByRole("button", { name: "Comparer", exact: true }).click();
         },
       },
     ]);

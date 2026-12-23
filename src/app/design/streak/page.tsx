@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 "use client";
 
-import { useCallback, useState, type CSSProperties } from "react";
+import { useCallback, useMemo, useState, type CSSProperties } from "react";
 import Chip from "@/components/ui/Chip";
 import ControlButton from "@/components/ui/ControlButton";
 import PageWash from "@/components/ui/PageWash";
@@ -13,7 +13,8 @@ import FlameMascot, { TIER_NAMES, flameTier, type FlameMood } from "@/components
 import WelcomeMoment, { type WelcomeData, type WelcomeKind } from "@/components/game/WelcomeMoment";
 import FreeFrench, { type FreeOption } from "@/components/game/FreeFrench";
 import StreakBadge from "@/components/game/StreakBadge";
-import StreakSecured from "@/components/game/StreakSecured";
+import WonBand from "@/components/game/WonBand";
+import { winsOf } from "@/components/game/won";
 import type { WeekDay } from "@/components/game/GameBits";
 import s from "./page.module.css";
 
@@ -66,6 +67,7 @@ export default function StreakSample() {
   const [counted, setCounted] = useState(false);
   const [freeMinutes, setFreeMinutes] = useState(0);
   const [secured, setSecured] = useState(0);
+  const example = useMemo(() => winsOf(days + 1, []), [days]);
   const week: WeekDay[] = ["done", "done", "done", "done", "done", "rest", counted ? "today-done" : "today"];
   return (
     <div className={s.page}>
@@ -147,7 +149,7 @@ export default function StreakSample() {
         </div>
       </section>
 
-      <StreakSecured trigger={secured} days={days + 1} />
+      {secured > 0 && <WonBand key={secured} wins={example} onClose={() => setSecured(0)} />}
       {welcome && <WelcomeMoment key={welcome.n} data={WELCOMES[welcome.kind].data} onClose={close} />}
     </div>
   );

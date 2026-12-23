@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
+import { queueWindow, closeQueue } from "./shelf-helpers";
 import { generatedGrammarSchema } from "../../src/lib/generated-content";
 import { GRAMMAR_TOPICS } from "../../src/lib/grammar-topics";
 import { test, expect, whenHydrated, type Page } from "./fixtures";
@@ -349,7 +350,7 @@ test("regeneration shows batch progress and keeps AI controls above the modal", 
   await expect(progress).toHaveAttribute("value", "0");
   await expect(dialog.getByText("Préparation de vos activités…")).toBeVisible();
   await expect(
-    page.locator("dialog:modal [data-floating-layer]:popover-open .ai-job-bar"),
+    page.locator("dialog:modal [data-floating-layer]:popover-open [data-shelf-button='queue']"),
   ).toBeVisible();
   await page.screenshot({ path: "test-results/regeneration-loading.png" });
   release();
@@ -436,8 +437,7 @@ test("manual regeneration previews all batches and preserves checked work and no
     fullPage: true,
   });
   // The finished-generation panel can sit over the dialog footer; collapse it first.
-  const collapseQueue = page.getByRole("button", { name: "Réduire la file" });
-  if (await collapseQueue.count()) await collapseQueue.first().click();
+  if (await queueWindow(page).count()) await closeQueue(page);
   await dialog
     .getByRole("button", { name: "Appliquer ces changements", exact: true })
     .click();
@@ -583,8 +583,7 @@ test("automatic creation advances batches and preserves request settings", async
     page.getByLabel("Activités de la séance").locator("article"),
   ).toHaveCount(3);
   // The generations panel can cover the wizard footer; collapse it first.
-  const collapseQueue = page.getByRole("button", { name: "Réduire la file" });
-  if (await collapseQueue.count()) await collapseQueue.first().click();
+  if (await queueWindow(page).count()) await closeQueue(page);
   await page
     .getByRole("button", { name: "Créer mon programme", exact: true })
     .click();

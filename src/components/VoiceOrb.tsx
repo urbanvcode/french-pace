@@ -2,7 +2,7 @@
 "use client";
 
 import LottieMark from "@/components/ui/LottieMark";
-import styles from "./GlobalAudioControl.module.css";
+import styles from "./VoiceOrb.module.css";
 
 /** The voice mark: waves while speaking, a listening wave while the microphone is open. */
 export default function VoiceOrb({

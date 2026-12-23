@@ -26,7 +26,7 @@ async function open(page: Page, theme = "light", width = 1440) {
 
 /** Every animation has played: the arrival of parts and options, the wash leaving. */
 async function calm(page: Page) {
-  await page.waitForFunction(() => document.getAnimations().every((animation) => animation.playState !== "running"));
+  await page.waitForFunction(() => document.getAnimations().filter((one) => one.effect?.getTiming().iterations !== Infinity).every((animation) => animation.playState !== "running"));
 }
 
 const next = {

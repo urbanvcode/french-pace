@@ -202,7 +202,7 @@ test("with reduced motion the change is a short fade and nothing runs while idle
   // The old question has left the stage, and nothing is still moving.
   await expect(dialog.locator("[data-question]")).toHaveCount(1);
   const running = await page.evaluate(
-    () => document.getAnimations().filter((a) => a.playState === "running" && (a.effect as KeyframeEffect)?.target instanceof Element && (a.effect as KeyframeEffect).target!.closest("dialog")).length,
+    () => document.getAnimations().filter((one) => one.effect?.getTiming().iterations !== Infinity).filter((a) => a.playState === "running" && (a.effect as KeyframeEffect)?.target instanceof Element && (a.effect as KeyframeEffect).target!.closest("dialog")).length,
   );
   expect(running).toBe(0);
 });

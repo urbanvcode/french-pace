@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
+import { queueOf, queueWindow, openQueue } from "./shelf-helpers";
 import { test, expect, type Page } from "./fixtures";
 import { db } from "../../src/lib/db";
 
@@ -12,7 +13,7 @@ test.beforeEach(async () => {
 
 async function shot(page: Page, name: string) {
   if (!REVIEW) return;
-  const dock = page.locator(".ai-job-bar");
+  const dock = page.locator("[data-shelf-button='queue']");
   for (const theme of ["light", "dark"]) {
     await page.evaluate((value) => document.documentElement.setAttribute("data-theme", value), theme);
     await dock.screenshot({ path: `private/docs/overhaul/REVIEW/4.4-${name}-${theme}.png` });
@@ -44,9 +45,8 @@ test("a fake recipe shows content before it finishes, and the bar follows it", a
     })
     .toBe(true);
 
-  const queue = page.getByRole("region", { name: "File des générations IA" });
-  await expect(queue).toBeVisible();
-  await queue.getByRole("button", { name: "Afficher la file", exact: true }).click();
+  const queue = queueOf(page);
+  await openQueue(page);
   await expect(queue).toContainText("Texte de démonstration");
   await expect(queue.locator("[data-generation-progress]")).toContainText("sur 4");
   await expect(queue).not.toContainText(/gpt|codex|modèle|model|provider|test\.stream/iu);
@@ -62,7 +62,7 @@ test("a fake recipe shows content before it finishes, and the bar follows it", a
   await expect(queue.locator("[data-generation-progress]")).toContainText("Conclusion");
   await shot(page, "partial");
 
-  await expect(queue).toContainText("Prêt · enregistré");
+  await expect(queueWindow(page).locator("[data-job][data-status='completed']")).toContainText("Texte de démonstration");
   const done = await view(page, id);
   expect(done.status).toBe("completed");
   expect(done.partial).toEqual({});
@@ -78,11 +78,9 @@ test("a failed fake job shows a plain sentence, and Retry finishes it", async ({
   expect(started.status()).toBe(201);
   const { id } = await started.json();
 
-  const queue = page.getByRole("region", { name: "File des générations IA" });
+  const queue = queueOf(page);
   await expect.poll(async () => (await view(page, id)).status, { timeout: 30_000 }).toBe("failed");
-  await expect(queue).toBeVisible();
-  if ((await queue.getAttribute("data-expanded")) !== "true")
-    await queue.getByRole("button", { name: "Afficher la file", exact: true }).click();
+  await openQueue(page);
   await expect(queue).toContainText("Interrompu · réessayez pour reprendre");
   await expect(queue).toContainText("La génération n’a pas abouti");
   await expect(queue).not.toContainText(/secret|gpt|codex|model|Détail technique/iu);
@@ -90,5 +88,5 @@ test("a failed fake job shows a plain sentence, and Retry finishes it", async ({
 
   await queue.getByRole("button", { name: "Réessayer Essai avec échec" }).click();
   await expect.poll(async () => (await view(page, id)).status, { timeout: 30_000 }).toBe("completed");
-  await expect(queue).toContainText("Prêt · enregistré");
+  await expect(queueWindow(page).locator("[data-job][data-status='completed']")).toContainText("Essai avec échec");
 });

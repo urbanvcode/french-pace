@@ -210,7 +210,7 @@ test("writing: the activity's writing page, saved as you type, read back with wo
   const editor = page.getByRole("textbox", { name: "Votre réponse" });
   await editor.fill("Bonjour, je vous écris car je voudrais participer à l’atelier.");
   await expect(page.getByText("Enregistré")).toBeVisible();
-  await expect(page.getByText(/Connecteurs repérés/)).toBeVisible();
+  await expect(page.getByRole("button", { name: "1 lien", exact: true })).toBeVisible();
   await page.getByRole("tab", { name: /Relire/ }).click();
   await expect(page.locator("[data-exam-reread]")).toContainText("je voudrais participer");
   await expectConformance(page, SCOPE, [{ name: "writing reread" }]);

@@ -58,15 +58,15 @@ test("U.7: a question's sound doesn't show its text in the popup", async ({ page
   await page.exposeFunction("__sawSentence", () => { sentences += 1; });
   await page.evaluate(() =>
     new MutationObserver(() => {
-      if (document.querySelector(".global-audio-pill [data-sentence]")) (window as any).__sawSentence();
+      if (document.querySelector("[data-sound] [data-sentence]")) (window as any).__sawSentence();
     }).observe(document.body, { subtree: true, childList: true }),
   );
   await page.getByRole("button", { name: "Écouter la phrase" }).click();
-  const pill = page.locator(".global-audio-pill");
+  const pill = page.locator("[data-sound]");
   await expect(pill).toBeVisible();
   await page.locator("[data-sound-entry]:visible").click();
-  await expect(page.locator("[data-panel=sound] [data-sound-title]")).toHaveText("Question");
-  await expect(page.locator("[data-panel=sound] [data-sentence]")).toHaveCount(0);
+  await expect(page.locator("[data-shelf-panel=sound] [data-sound-title]")).toHaveText("Question");
+  await expect(page.locator("[data-shelf-panel=sound] [data-sentence]")).toHaveCount(0);
   expect(await pill.innerText()).not.toContain(sample("build-listen").audioText as string);
   expect(sentences).toBe(0);
 });
@@ -199,7 +199,7 @@ test.describe("classify", () => {
   test("the consigne stays whole: no sentence box made from the words after its colon", async ({ page }) => {
     await open(page, "practice-batch", "classify-2");
     await expect(page.locator("[data-format-sentence]")).toHaveCount(0);
-    await expect(page.getByRole("heading", { level: 2 })).toContainText("obligation ou recommandation");
+    await expect(page.getByRole("main").getByRole("heading", { level: 2 })).toContainText("obligation ou recommandation");
   });
 
   test("wrong: each wrong statement names the right group; locked pills ignore clicks", async ({ page }) => {
@@ -672,7 +672,7 @@ test.describe("motion and space", () => {
       for (const mode of ["practice-batch", "review"]) {
         await open(page, mode, clickKeys, "&english=1", theme);
         for (const key of clickKeys) {
-          await page.evaluate(() => Promise.all(document.getAnimations().map((animation) => animation.finished.catch(() => {}))));
+          await page.evaluate(() => Promise.all(document.getAnimations().filter((one) => one.effect?.getTiming().iterations !== Infinity).map((animation) => animation.finished.catch(() => {}))));
           const wide = await page.evaluate(() => {
             const box = document.querySelector("[data-format]")!.getBoundingClientRect();
             return {

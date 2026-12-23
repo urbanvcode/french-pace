@@ -47,7 +47,7 @@ const spilling = (page: Page) =>
 const showAll = (page: Page) => chip(page, "all").click();
 // An animation removed with its element (the results' moment mark) is settled too: its promise rejects.
 const settled = (page: Page) =>
-  page.evaluate(() => Promise.all(document.getAnimations().map((animation) => animation.finished.catch(() => undefined))));
+  page.evaluate(() => Promise.all(document.getAnimations().filter((one) => one.effect?.getTiming().iterations !== Infinity).map((animation) => animation.finished.catch(() => undefined))));
 const activeRow = (page: Page) => page.evaluate(() => document.activeElement?.getAttribute("data-quiz-result-question") ?? null);
 
 test.describe("the score", () => {

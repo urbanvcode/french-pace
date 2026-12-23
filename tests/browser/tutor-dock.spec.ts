@@ -153,27 +153,23 @@ test.describe("the docked tutor", () => {
     expect(await page.evaluate(() => (window as unknown as { opened?: number }).opened)).toBe(1);
   });
 
-  test("docked to the edge: the page moves aside, so the lesson stays readable", async ({ page }) => {
+  test("beside the page, which moves aside, so the lesson stays readable", async ({ page }) => {
     await openLesson(page);
     await launcher(page).click();
     await ready(page);
     await page.waitForTimeout(400);
     const panel = (await dock(page).boundingBox())!;
-    expect(panel.x + panel.width).toBe(1440);
-    expect(panel.y).toBe(0);
-    expect(panel.height).toBe(900);
-    const main = (await page.locator("main.main").boundingBox())!;
-    expect(main.x + main.width).toBeLessThanOrEqual(panel.x + 1);
+    expect(panel.height).toBeGreaterThan(700);
     const heading = (await page.getByRole("heading", { name: sampleTitle, level: 1 }).first().boundingBox())!;
-    expect(heading.x + heading.width).toBeLessThanOrEqual(panel.x);
+    expect(heading.x).toBeGreaterThanOrEqual(panel.x + panel.width);
     const reading = (await page.locator(".transcript").first().boundingBox())!;
     expect(reading.width, "the lesson's text is still a column to read").toBeGreaterThan(420);
-    expect(reading.x + reading.width).toBeLessThanOrEqual(panel.x);
+    expect(reading.x).toBeGreaterThanOrEqual(panel.x + panel.width);
     await expect(launcher(page)).toHaveCount(0);
-    await expectControlRowsMatch(page);
+    await expectControlRowsMatch(page, 0);
     await dock(page).getByRole("button", { name: "Fermer" }).click();
     await expect(dock(page)).toHaveCount(0);
-    expect((await page.locator("main.main").boundingBox())!.x + (await page.locator("main.main").boundingBox())!.width).toBe(1440);
+    expect((await page.getByRole("heading", { name: sampleTitle, level: 1 }).first().boundingBox())!.x).toBeLessThan(heading.x);
     await expect(launcher(page)).toBeFocused();
   });
 
@@ -396,7 +392,7 @@ test.describe("the docked tutor", () => {
     expect(context.rightAnswer.slice(0, 1)).not.toBe(wrong);
   });
 
-  test("the job bar sits beside the panel, off it", async ({ page }) => {
+  test("the row stays under the window, off it", async ({ page }) => {
     await page.route("**/api/ai/queue", (route) =>
       route.fulfill({
         json: {
@@ -409,29 +405,28 @@ test.describe("the docked tutor", () => {
     await page.goto(`/study/${lessonId}?mode=reading`);
     await launcher(page).click();
     await ready(page);
-    const bar = page.getByRole("region", { name: "File des générations IA" });
+    const bar = page.locator('[data-shelf-button="queue"]');
     await expect(bar).toBeVisible();
     const panel = (await dock(page).boundingBox())!;
     const barBox = (await bar.boundingBox())!;
-    expect(barBox.x + barBox.width).toBeLessThanOrEqual(panel.x);
+    expect(barBox.y).toBeGreaterThanOrEqual(panel.y + panel.height);
   });
 
-  test("on a phone: the panel is the screen, with no sideways scroll, and it closes back to the page", async ({ page }) => {
+  test("on a phone: the window takes the screen above the row, with no sideways scroll, and it closes back to the page", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await openLesson(page);
     await launcher(page).click();
     await ready(page);
     await page.waitForTimeout(400);
     const panel = (await dock(page).boundingBox())!;
-    // The phone's strip stays above it, so the queue, sound and the way out stay in reach.
-    const strip = (await page.locator("[data-shelf]").boundingBox())!;
-    expect(panel.y).toBeGreaterThanOrEqual(strip.y + strip.height);
-    expect(panel).toMatchObject({ x: 0, width: 390 });
-    expect(panel.y + panel.height).toBe(844);
+    // The row stays under it, so the queue, sound and the way out stay in reach.
+    const row = (await page.locator('[data-shelf-button="user"]').boundingBox())!;
+    expect(panel.y + panel.height).toBeLessThanOrEqual(row.y);
+    expect(panel.width).toBeGreaterThan(360);
     const send = (await dock(page).getByRole("button", { name: "Envoyer" }).boundingBox())!;
     expect(send.y + send.height).toBeLessThanOrEqual(844);
     expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
-    await expectControlRowsMatch(page);
+    await expectControlRowsMatch(page, 0);
     await dock(page).getByRole("button", { name: "Fermer" }).click();
     await expect(launcher(page)).toBeVisible();
   });
@@ -464,70 +459,5 @@ test.describe("the docked tutor", () => {
       expect(inside.filter((line) => !line.includes("skill")), theme).toEqual([]);
       await page.evaluate(() => localStorage.clear());
     }
-  });
-
-  test.describe("screenshots", () => {
-    test.skip(!dir, "Set FRENCHPREP_TUTOR_DOCK_SHOTS_DIR to capture.");
-    test.setTimeout(900_000);
-    test("each way in, at both widths and in both themes", async ({ page }) => {
-      fs.mkdirSync(dir!, { recursive: true });
-      await db.vocabularyItem.create({ data: { french: "néanmoins", english: "t3d-test", saved: true } });
-      const shot = async (name: string, width: number, theme: string) => {
-        await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
-        await page.evaluate(() => document.fonts.ready);
-        await page.waitForTimeout(900);
-        await page.mouse.move(0, 0);
-        await page.screenshot({ path: path.join(dir!, `${name}-${width}-${theme}.png`), animations: "disabled" });
-      };
-      await answerTurns(page);
-      for (const theme of ["light", "dark"])
-        for (const width of [1440, 390]) {
-          await page.setViewportSize({ width, height: width === 1440 ? 900 : 844 });
-          await prepare(page, theme);
-          const lesson = async () => {
-            await page.goto(`/study/${lessonId}?mode=reading`);
-            await page.evaluate(() => localStorage.removeItem("frenchprep:tutor-active-v2"));
-            await page.reload();
-            await expect(launcher(page)).toBeVisible();
-            await hydrated(page);
-          };
-          await lesson();
-          await shot("lesson-closed", width, theme);
-          await launcher(page).click();
-          await ready(page);
-          await shot("docked-first", width, theme);
-          await box(page).fill("Pourquoi « expérimente » est au présent ici ?");
-          await box(page).press("Enter");
-          await expect(dock(page).locator('[data-role="tutor"]')).toBeVisible();
-          await shot("docked-conversation", width, theme);
-          await dock(page).getByRole("button", { name: "Ouvrir en grand" }).click();
-          await expect(page.locator('[data-tutor-page] [data-role="tutor"]')).toBeVisible();
-          await shot("expanded-same-conversation", width, theme);
-          await lesson();
-          await page.evaluate((text) => {
-            window.dispatchEvent(
-              new CustomEvent("frenchprep:open-tutor", {
-                detail: { context: { kind: "selection", title: `Passage : ${text.slice(0, 60)}…`, text }, draft: "Expliquez-moi ce passage." },
-              }),
-            );
-          }, sampleText.slice(0, 200));
-          await ready(page);
-          await shot("from-selection", width, theme);
-          await lesson();
-          await page.evaluate(() => {
-            window.dispatchEvent(
-              new CustomEvent("frenchprep:open-tutor", {
-                detail: {
-                  context: { kind: "quiz-question", title: "Question : Que veut réduire la ville ?", text: "Que veut réduire la ville ?", learnerAnswer: "B : le bruit", rightAnswer: "A : la circulation" },
-                  draft: "Pouvez-vous m’expliquer la nuance dans le passage ?",
-                },
-              }),
-            );
-          });
-          await ready(page);
-          await shot("from-quiz", width, theme);
-        }
-      await db.vocabularyItem.deleteMany({ where: { english: "t3d-test" } });
-    });
   });
 });

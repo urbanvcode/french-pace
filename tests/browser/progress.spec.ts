@@ -161,10 +161,8 @@ for (const width of [1440, 1024, 768, 390])
       const underCircle = !!c && h1.left < c.right && c.left < h1.right && h1.top < c.bottom && c.top < h1.bottom;
       window.scrollTo(0, document.documentElement.scrollHeight);
       await new Promise((resolve) => setTimeout(resolve, 200));
-      // Room for the bottom row at the page's foot. On a phone the shelf is a strip along the top
-      // (12.20), and a row scrolled under it is ordinary scrolling, so only the foot row is checked.
-      const atFoot = document.documentElement.getAttribute("data-shelf-place") === "corner";
-      const shelf = atFoot ? document.querySelector("[data-shelf]")?.getBoundingClientRect() : undefined;
+      // Room for the bottom row at the page's foot.
+      const shelf = document.querySelector("[data-shelf-capsule]")?.getBoundingClientRect();
       const underRow = shelf
         ? [...document.querySelectorAll("[data-page=progress] a[href]")]
             .filter((el) => {

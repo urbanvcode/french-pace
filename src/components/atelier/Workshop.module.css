@@ -1,0 +1,51 @@
+/* SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0 */
+/* The workshop: one card in the skill's colour, as wide as the page (23 Dec 2026). */
+.page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-5);
+  scroll-margin-top: var(--space-5);
+}
+.shop {
+  display: grid;
+  gap: var(--space-7);
+  padding: var(--space-6);
+  border-radius: var(--r-xl);
+  background: color-mix(in srgb, var(--screen-tint) 11%, var(--surface-card));
+  box-shadow: var(--shadow-2);
+  --action: var(--screen-tint);
+}
+.shop[data-short] {
+  display: block;
+}
+.brief {
+  color: color-mix(in srgb, var(--ink) 82%, transparent);
+  font-size: var(--type-lg);
+  line-height: 1.5;
+}
+.brief b {
+  display: block;
+  color: color-mix(in srgb, var(--screen-tint) 80%, var(--ink));
+}
+.foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+.shop > .foot {
+  justify-content: flex-start;
+  margin-top: calc(-1 * var(--space-4));
+}
+.shop div > .foot {
+  margin-top: var(--space-5);
+}
+.done h2 {
+  margin: 0;
+  color: color-mix(in srgb, var(--screen-tint) 82%, var(--ink));
+  font-size: var(--type-6xl);
+  font-weight: 750;
+  letter-spacing: -0.05em;
+}
+.done p {
+  font-size: var(--type-xl);
+}

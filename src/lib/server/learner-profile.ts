@@ -3,7 +3,7 @@ import { z } from "zod";
 import { db } from "../db";
 
 /**
- * The name and picture on the Profil menu. No accounts: one learner on this machine, kept as the
+ * The name, picture and backdrop of « Vous ». No accounts: one learner on this machine, kept as the
  * learner's address is, so it travels with a backup. 15.1's profiles can read it as the first one.
  */
 export const learnerProfileSchema = z.object({
@@ -14,11 +14,14 @@ export const learnerProfileSchema = z.object({
     .max(200_000)
     .regex(/^data:image\/(jpeg|png|webp);base64,[a-zA-Z0-9+/=]+$/)
     .nullable(),
+  /** A picture and a backdrop from the app's own collections, by name (components/shelf/portraits). */
+  art: z.string().regex(/^[a-z0-9-]{1,60}$/).nullable().default(null),
+  backdrop: z.string().regex(/^[a-z0-9-]{1,60}$/).nullable().default(null),
 });
 export type LearnerProfile = z.infer<typeof learnerProfileSchema>;
 
 const id = "learner-profile-setting";
-const EMPTY: LearnerProfile = { name: "", picture: null };
+const EMPTY: LearnerProfile = { name: "", picture: null, art: null, backdrop: null };
 
 export async function savedLearnerProfile(): Promise<LearnerProfile> {
   const row = await db.practiceSession.findUnique({ where: { id } });

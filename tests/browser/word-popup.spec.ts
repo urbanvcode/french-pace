@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
+import { queueWindow, openQueue } from "./shelf-helpers";
 import { test, expect } from "./fixtures";
 
 test("dictionary preview words queue cards without trapping the preview dialog", async ({
@@ -84,12 +85,10 @@ test("dictionary preview words queue cards without trapping the preview dialog",
   const menu = page.getByRole("dialog", { name: "Actions pour égale" });
   await menu.getByRole("button", { name: "Ajouter à ma collection" }).click();
   await expect(menu).toBeVisible();
-  const queue = page.getByRole("region", { name: "File des générations IA" });
-  await queue.getByRole("button", { name: "Afficher la file" }).click();
-  // Finished generations sit in the collapsed "Terminées" group.
-  await queue.locator("summary").filter({ hasText: "Terminées" }).click();
+  const queue = queueWindow(page);
+  await openQueue(page);
   await expect(
-    queue.getByRole("link", { name: "Ouvrir égale" }),
+    queue.getByRole("link", { name: /^égale/ }),
   ).toHaveAttribute("href", /open=word-popup-test/);
   expect(creation?.query).toBe("égale");
   expect(creation?.provider).toBeTruthy();

@@ -81,6 +81,10 @@ function promptOf(question: PublicActivityQuestion): FormatPrompt & { errorSpan?
   };
 }
 
+/** A question that doesn't say its meanings' language arrives as English: French ones show by its accents or small words. */
+const looksFrench = (texts: readonly string[]) =>
+  texts.length > 0 && texts.filter((text) => /[àâçéèêëîïôùûœ]|\b(?:un|une|des|du|le|la|les|qui|dans|avec|ne|pas|est)\b|\b[ld]['’]/iu.test(text)).length > texts.length / 2;
+
 /** The server's public question as the shell's. Its order and match mixes are kept, so nothing moves under the learner. */
 export function toActivityQuizQuestion(
   question: PublicActivityQuestion,
@@ -114,7 +118,7 @@ export function toActivityQuizQuestion(
         lefts: question.matchLeft ?? [],
         rights: question.matchRight ?? [],
         leftLanguage: question.matchLeftLanguage ?? "fr",
-        rightLanguage: question.matchRightLanguage ?? "en",
+        rightLanguage: looksFrench(question.matchRight ?? []) ? "fr" : (question.matchRightLanguage ?? "en"),
       };
     case "conversation":
       return {

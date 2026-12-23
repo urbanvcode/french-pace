@@ -29,3 +29,14 @@ the hang. It looks tied to the tests' timing on slower machines, but that is not
 
 **Next step:** reproduce on a slow machine (or with CPU limited) with the request queue's waits traced,
 and find which connection keeps its write transaction open.
+
+## Browser tests still written for the screens before 2.0.14
+
+**What:** in the full browser run for 2.0.14 (23 Dec 2026), 56 tests failed on both tries. Each was read before the release and none pointed to a fault that a learner on a computer would meet:
+
+- **The old look:** popups that are now a band instead of a centred window, the old row at the foot and its queue and sound panels, old wording, and windows whose height now follows their content (`activites`, `lesson-creator`, `planner`, `schedule-overhaul`, `motion-runs`, `listening-player`, `word-add-feedback`, `lesson-voice`, `speaking-activity`, `text-studio`, `design-dock`, `vocabulary-generation-progress` and others).
+- **Phone width only:** something wider than 390 px, or 16 px of margin. The app is made for a computer first.
+- **Timing:** `word-hover` passes alone. `planner-resume` counts the Planifier's background preparation. Two contrast readings (`planifier`, `ma-serie`) are probably taken while the item is still fading in.
+- **Small and real:** the news summary's window sits about 12 px off centre in a window under 600 px high.
+
+**Next step:** bring these tests to the new screens in the next patch.

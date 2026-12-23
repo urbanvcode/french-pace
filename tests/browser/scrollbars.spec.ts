@@ -48,30 +48,17 @@ for (const [width, height] of [
   });
 }
 
-/** The job panel with enough jobs to scroll: the place where the old grey scrollbar showed. */
-async function openJobPanel(page: Page) {
-  await page.route("**/api/ai/queue", (route) =>
-    route.fulfill({
-      json: {
-        jobs: Array.from({ length: 14 }, (_, index) => ({
-          id: `scroll-job-${index}`,
-          label: `Génération ${index + 1} : le télétravail en France`,
-          status: index === 0 ? "processing" : "queued",
-          createdAt: new Date(Date.now() - index * 1000).toISOString(),
-        })),
-        words: [],
-        settings: { paused: false, autoClose: false },
-      },
-    }),
-  );
+/** Any scrolling part of a page that says nothing of its bar: the shared one shows. */
+async function openScroller(page: Page) {
   await page.goto("/");
-  const queue = page.getByRole("region", { name: "File des générations IA" });
-  await expect(queue).toBeVisible({ timeout: 8000 });
-  await queue.getByRole("button", { name: "Afficher la file", exact: true }).click();
-  const scroller = queue.locator('[class*="WordQueuePanel-module"][class*="groups"]').first();
-  await expect(scroller).toBeVisible();
-  await expect.poll(() => scroller.evaluate((element) => element.scrollHeight > element.clientHeight)).toBe(true);
-  return scroller;
+  await page.evaluate(() => {
+    const box = document.createElement("div");
+    box.id = "scroller";
+    box.style.cssText = "height:120px;overflow-y:auto";
+    box.innerHTML = "<p>Une ligne</p>".repeat(30);
+    document.querySelector(".page")!.prepend(box);
+  });
+  return page.locator("#scroller");
 }
 
 /** What the browser draws for one scroller: the pseudo-element's own style, and the lane it takes. */
@@ -91,11 +78,11 @@ const bar = (scroller: import("@playwright/test").Locator) =>
   });
 
 for (const theme of ["light", "dark"] as const) {
-  test(`the job panel's scrollbar is the shared one, from the tokens, in ${theme}`, async ({ page }) => {
+  test(`a scroller's bar is the shared one, from the tokens, in ${theme}`, async ({ page }) => {
     await page.addInitScript((theme) => {
       localStorage.setItem("frenchprep:appearance", JSON.stringify({ theme, accent: "green" }));
     }, theme);
-    const scroller = await openJobPanel(page);
+    const scroller = await openScroller(page);
     await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
     const seen = await bar(scroller);
     // Thin, rounded, no arrows, a clear track, and nothing set on the element itself.
@@ -161,34 +148,4 @@ test("no screen sets a scrollbar of its own: every scroller is the shared one or
     stray.push(...found.map((line) => `${route} ${line}`));
   }
   expect(stray).toEqual([]);
-});
-
-/** Shots only with FRENCHPREP_SCROLLBAR_SHOTS_DIR: the job panel, the tutor popover, a long page on the wash. */
-const shots = process.env.FRENCHPREP_SCROLLBAR_SHOTS_DIR;
-test.describe("screenshots", () => {
-  test.skip(!shots, "Only when asked for, with FRENCHPREP_SCROLLBAR_SHOTS_DIR.");
-  for (const theme of ["light", "dark"] as const) {
-    test(`job panel, tutor popover and a long page, ${theme}`, async ({ page }) => {
-      test.setTimeout(120_000);
-      await page.setViewportSize({ width: 1440, height: 900 });
-      await page.addInitScript((theme) => {
-        localStorage.setItem("frenchprep:appearance", JSON.stringify({ theme, accent: "green" }));
-      }, theme);
-      const scroller = await openJobPanel(page);
-      await page.waitForTimeout(600);
-      await scroller.evaluate((element) => (element.scrollTop = 40));
-      await page.screenshot({ path: `${shots}/job-panel-${theme}.png` });
-      await page.unroute("**/api/ai/queue");
-      await page.goto("/tutor");
-      await expect(page.locator("[data-tutor-page] [data-ready]")).toBeVisible();
-      await page.locator("[data-level-control]").click();
-      await page.waitForTimeout(600);
-      await page.screenshot({ path: `${shots}/tutor-popover-${theme}.png` });
-      await page.goto("/design/frost");
-      await page.waitForTimeout(1500);
-      await page.mouse.wheel(0, 300);
-      await page.waitForTimeout(500);
-      await page.screenshot({ path: `${shots}/long-page-wash-${theme}.png` });
-    });
-  }
 });

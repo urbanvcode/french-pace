@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { speakingProgressSchema } from "@/lib/schedule/speaking-content";
-import { withAIQueue } from "@/lib/ai/request-queue";
+import { jobOfRequest, withAIQueue } from "@/lib/ai/request-queue";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { failure, jsonBody } from "@/lib/http";
@@ -20,7 +20,7 @@ import {
   saveActivityResponses,
 } from "@/lib/server/scheduled-activities";
 
-import { anotherAtelierExample, atelierExample, finishAtelier, keepWeakPoints, playAtelierMove, retryAtelierMove, reviewAtelierProduction, saveAtelierProduction } from "@/lib/server/ateliers";
+import { anotherAtelierExample, atelierExample, atelierPromptId, atelierWriting, finishAtelier, keepWeakPoints, playAtelierMove, retryAtelierMove, reviewAtelierProduction, saveAtelierProduction } from "@/lib/server/ateliers";
 
 export const runtime = "nodejs";
 // Background preparations use "prep-<uuid>"; a learner may open or resume one.
@@ -32,7 +32,11 @@ export async function GET(request: Request) {
     const params = new URL(request.url).searchParams;
     if (params.get("progress")) {
       const requestId = activityRequestId.parse(params.get("progress"));
-      return Response.json({ preparation: await activityGenerationProgress(requestId) }, { headers: { "Cache-Control": "no-store" } });
+      const [progress, job] = await Promise.all([activityGenerationProgress(requestId), jobOfRequest(requestId)]);
+      const live = job && ["queued", "processing", "pausing", "paused"].includes(job.status);
+      // Stopped while it waited its turn, it never began: nothing else would say so.
+      const preparation = !live && job?.status === "stopped" && progress.stage !== "ready" ? { ...progress, stage: "failed" as const, error: "Génération arrêtée." } : { ...progress, ...(live ? { job } : {}) };
+      return Response.json({ preparation }, { headers: { "Cache-Control": "no-store" } });
     }
     if (params.get("attempt"))
       return Response.json({
@@ -43,8 +47,11 @@ export async function GET(request: Request) {
     if (scheduleId && activityId) {
       const found = await findScheduledActivity(scheduleId, activityId);
       const history = await activityHistory(scheduleId, activityId);
+      // A failed preparation older than a finished version has been replaced: it doesn't hide it.
+      const finished = history.findIndex((a) => a.status === "completed");
       const latest =
-        history.find((a) =>
+        history.find((a, index) =>
+          !(a.status === "failed" && finished >= 0 && index > finished) &&
           [
             "in_progress",
             "pending",
@@ -76,7 +83,7 @@ async function queuedPOST(request: Request) {
   try {
     const body = await jsonBody(request);
     const action = z
-      .enum(["generate", "repeat", "evaluate", "save", "help", "resource", "play", "retry", "production", "finish"])
+      .enum(["generate", "repeat", "evaluate", "save", "help", "resource", "play", "retry", "production", "writing", "finish"])
       .parse(body.action);
     if (action === "repeat") {
       const input = z
@@ -130,6 +137,7 @@ async function queuedPOST(request: Request) {
       await finishAtelier(id);
       return Response.json({ attempt: await activityAttemptView(id) });
     }
+    if (action === "writing") return Response.json(await atelierWriting(id));
     if (action === "production") {
       const input = z.object({ text: z.string().max(2000), provider: z.enum(providers).optional(), example: z.boolean().optional() }).parse(body);
       // With a provider it writes another one; without, it shows the one there.
@@ -196,7 +204,7 @@ export async function DELETE(request: Request) {
       await keepWeakPoints(attempts);
       await db.$transaction(async (tx) => {
         await tx.scheduledActivityAttempt.deleteMany({ where: { scheduleId, activityId } });
-        const writingPromptIds = attempts.flatMap((a) => (a.writingPromptId ? [a.writingPromptId] : []));
+        const writingPromptIds = attempts.flatMap((a) => [atelierPromptId(a.id), ...(a.writingPromptId ? [a.writingPromptId] : [])]);
         const practiceSessionIds = attempts.flatMap((a) => (a.practiceSessionId ? [a.practiceSessionId] : []));
         if (writingPromptIds.length)
           await tx.writingPrompt.deleteMany({ where: { id: { in: writingPromptIds } } });
@@ -226,6 +234,8 @@ export async function DELETE(request: Request) {
     }
     await db.$transaction(async (tx) => {
       await tx.scheduledActivityAttempt.delete({ where: { id: attemptId } });
+      // A workshop's own sentences, when it has some.
+      await tx.writingPrompt.deleteMany({ where: { id: atelierPromptId(attemptId) } });
       if (attempt.writingPromptId) {
         await tx.writingPrompt.delete({
           where: { id: attempt.writingPromptId },

@@ -1,72 +1,23 @@
 // SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 "use client";
-import { useId, useLayoutEffect, useRef, useState } from "react";
+import { useId, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
 import ControlButton, { ControlLink } from "@/components/ui/ControlButton";
-import {
-  CloseIcon,
-  ExpressionIcon,
-  HintIcon,
-  OptionsIcon,
-  RestartIcon,
-  SettingsIcon,
-  WordIcon,
-  WritingAidIcon,
-  ConstructionIcon,
-  iconSize,
-} from "@/components/ui/icons";
-import t from "@/components/ui/Type.module.css";
-import {
-  suggestionTypes,
-  suggestionTypeLabels,
-} from "@/lib/writing/suggestion-types";
+import SurfaceButton from "@/components/ui/SurfaceButton";
+import { CloseIcon, HintIcon, OptionsIcon, RestartIcon, SettingsIcon, iconSize } from "@/components/ui/icons";
+import { suggestionTypeLabels, type SuggestionType } from "@/lib/writing/suggestion-types";
 import type { useWritingSuggestionsPreference } from "@/lib/writing/suggestion-preferences";
 import s from "./WritingSuggestionOptions.module.css";
 
-const typeIcons = {
-  word: WordIcon,
-  expression: ExpressionIcon,
-  construction: ConstructionIcon,
-};
+type Tile = { id: SuggestionType | "why"; name: string; start: string; end: string; tone: string };
+const TILES: Tile[] = [
+  { id: "word", name: suggestionTypeLabels.word.fr, start: "entre", end: "tien", tone: "var(--tint-flag-a)" },
+  { id: "expression", name: suggestionTypeLabels.expression.fr, start: "à mon ", end: "avis", tone: "var(--skill-writing)" },
+  { id: "construction", name: suggestionTypeLabels.construction.fr, start: "il faut ", end: "que", tone: "var(--skill-grammar)" },
+  { id: "why", name: "Expliquer chaque suggestion", start: "", end: "Le pourquoi", tone: "var(--tint-flag-b)" },
+];
 
-/** One setting as a row that is its own switch: its mark, its name and what it does, the switch. */
-function SwitchRow({
-  icon,
-  label,
-  hint,
-  checked,
-  onToggle,
-  tone,
-}: {
-  icon: React.ReactNode;
-  label: string;
-  hint: string;
-  checked: boolean;
-  onToggle: () => void;
-  tone?: string;
-}) {
-  return (
-    <ControlButton
-      className={s.row}
-      role="switch"
-      aria-label={label}
-      aria-checked={checked}
-      onClick={onToggle}
-    >
-      <span className={`${s.mark} ${tone ? s[tone] : ""}`} aria-hidden="true">
-        {icon}
-      </span>
-      <span className={s.copy}>
-        <span className={`${t.body} ${s.name}`}>{label}</span>
-        <span className={t.meta}>{hint}</span>
-      </span>
-      <span className={s.switch} aria-hidden="true">
-        <span />
-      </span>
-    </ControlButton>
-  );
-}
-
+/** What is offered while you write, chosen from four small examples. For this editor only, until it is reset. */
 export default function WritingSuggestionOptions({
   preference,
   disabled,
@@ -144,6 +95,7 @@ export default function WritingSuggestionOptions({
       <ControlButton
         ref={trigger}
         variant="icon"
+        size="row"
         tooltip="Types de suggestions"
         aria-expanded={open}
         aria-controls={id}
@@ -164,7 +116,7 @@ export default function WritingSuggestionOptions({
             tabIndex={-1}
             aria-label="Types de suggestions pour cet éditeur"
             aria-describedby={`${id}-description`}
-            className={`material-frost ${s.options}`}
+            className={s.options}
             onToggle={(event) => {
               const next = event.newState === "open";
               setOpen(next);
@@ -183,86 +135,26 @@ export default function WritingSuggestionOptions({
             }}
           >
             <header className={s.heading}>
-              <span className={s.emblem} aria-hidden="true">
-                <WritingAidIcon size={iconSize.lg} />
-              </span>
-              <div className={s.titles}>
-                <h2 className={t.panelTitle}>Suggestions d’écriture</h2>
-                <span id={`${id}-description`} className={t.meta}>
-                  Les aides qui accompagnent votre texte, dans cet éditeur.
-                </span>
-              </div>
-              <ControlButton
-                variant="icon"
-                size="row"
-                tooltip="Fermer les options"
-                aria-label="Fermer les options"
-                onClick={close}
-              >
-                <CloseIcon size={iconSize.md} />
-              </ControlButton>
+              <h2>Pendant que vous écrivez</h2>
+              <ControlButton variant="icon" size="row" tooltip="Fermer les options" onClick={close}><CloseIcon size={iconSize.md} /></ControlButton>
             </header>
-            <div className={s.list}>
-              <SwitchRow
-                icon={<WritingAidIcon size={iconSize.md} />}
-                label="Suggestions pendant l’écriture"
-                hint={
-                  preference.overridden
-                    ? "Choix propre à cet éditeur"
-                    : "Suit votre réglage général"
-                }
-                checked={preference.enabled}
-                onToggle={preference.toggle}
-              />
-            </div>
-            <div className={s.group} data-off={!preference.enabled || undefined}>
-              <span className={t.label}>Ce qui est proposé</span>
-              <div className={s.list}>
-                {suggestionTypes.map((type) => {
-                  const Icon = typeIcons[type];
-                  return (
-                    <SwitchRow
-                      key={type}
-                      tone={type}
-                      icon={<Icon size={iconSize.md} />}
-                      label={suggestionTypeLabels[type].fr}
-                      hint={suggestionTypeLabels[type].description}
-                      checked={preference.types[type]}
-                      onToggle={() =>
-                        preference.setType(type, !preference.types[type])
-                      }
-                    />
-                  );
-                })}
-              </div>
-            </div>
-            <div className={s.group} data-off={!preference.enabled || undefined}>
-              <span className={t.label}>Dans la liste</span>
-              <div className={s.list}>
-                <SwitchRow
-                  icon={<HintIcon size={iconSize.md} />}
-                  label="Expliquer chaque suggestion"
-                  hint="Une courte explication sous la suggestion choisie"
-                  checked={preference.hints}
-                  onToggle={preference.toggleHints}
-                />
-              </div>
-            </div>
-            {(!Object.values(preference.types).some(Boolean) ||
-              !preference.enabled) && (
-              <p className={`${t.meta} ${s.notice}`} role="status">
-                {!preference.enabled
-                  ? "Les suggestions sont en pause dans cet éditeur."
-                  : "Aucun type sélectionné : aucune suggestion ne sera affichée."}
-              </p>
-            )}
+            <ul className={s.tiles}>
+              {TILES.map(({ id: tile, name, start, end, tone }) => {
+                const on = tile === "why" ? preference.hints : preference.types[tile];
+                return (
+                  <li key={tile} style={{ "--tone": tone } as CSSProperties}>
+                    <SurfaceButton role="switch" aria-checked={on} aria-label={name} onClick={() => (tile === "why" ? preference.toggleHints() : preference.setType(tile, !on))}>
+                      <span>{tile === "why" && <HintIcon size={iconSize.md} aria-hidden="true" />}{start}<b>{end}</b></span>
+                      <small>{tile === "why" ? "Une note sous le mot" : name}</small>
+                    </SurfaceButton>
+                  </li>
+                );
+              })}
+            </ul>
+            <p id={`${id}-description`} className={s.notice} role="status">
+              {!preference.enabled ? "Les suggestions sont en pause dans cet éditeur." : !Object.values(preference.types).some(Boolean) ? "Aucun type sélectionné : aucune suggestion ne sera affichée." : preference.typesOverridden || preference.overridden ? "Choisi pour cet éditeur." : "Suit vos réglages généraux."}
+            </p>
             <footer className={s.footer}>
-              <span className={t.meta}>
-                {preference.typesOverridden || preference.overridden
-                  ? "Personnalisé pour cet éditeur"
-                  : "Suit vos réglages généraux"}
-              </span>
-              <span className={s.footerActions}>
                 <ControlButton
                   size="row"
                   variant="quiet"
@@ -271,7 +163,7 @@ export default function WritingSuggestionOptions({
                   disabled={!preference.typesOverridden && !preference.overridden}
                   onClick={preference.resetEditor}
                 >
-                  Réinitialiser
+                  Tout remettre
                 </ControlButton>
                 <ControlLink
                   href="/settings?tab=learning"
@@ -282,7 +174,6 @@ export default function WritingSuggestionOptions({
                 >
                   Tous les réglages
                 </ControlLink>
-              </span>
             </footer>
           </div>,
           document.body,

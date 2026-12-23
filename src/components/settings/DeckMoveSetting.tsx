@@ -25,7 +25,7 @@ export default function DeckMoveSetting({ en = false }: { en?: boolean }) {
     <SettingsPanel
       icon={<CardsIcon size={iconSize.md} />}
       title={en ? "Question cards" : "Cartes de questions"}
-      meta={en ? "In the grammar and vocabulary workshops, and when you go through a quiz’s answers." : "Dans les ateliers de grammaire et de vocabulaire, et quand vous revoyez les réponses d’un quiz."}
+      meta={en ? "In « Mes erreurs », and when you go through a quiz’s answers." : "Dans Mes erreurs, et quand vous revoyez les réponses d’un quiz."}
     >
       <SettingRow
         data-deck-move-setting

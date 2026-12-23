@@ -2,58 +2,33 @@
 "use client";
 import type { WritingActivityContext } from "@/lib/writing/activity-context";
 import { useEffect, useRef, useState } from "react";
-import ControlButton, {
-  ControlGroup,
-  ControlLink,
-} from "@/components/ui/ControlButton";
+import ControlButton, { ControlLink } from "@/components/ui/ControlButton";
 import PageWash from "@/components/ui/PageWash";
-import SkillMark from "@/components/ui/SkillMark";
-import Surface from "@/components/ui/Surface";
+import Popover from "@/components/ui/Popover";
 import SurfaceButton from "@/components/ui/SurfaceButton";
 import Tabs from "@/components/ui/Tabs";
-import RingMeter from "@/components/ui/RingMeter";
-import Popover from "@/components/ui/Popover";
-import {
-  AiIcon,
-  BackIcon,
-  CloseIcon,
-  CompareIcon,
-  DeleteIcon,
-  DisclosureIcon,
-  EditIcon,
-  ExamIcon,
-  HistoryIcon,
-  LevelIcon,
-  RefreshIcon,
-  ReportIcon,
-  RestartIcon,
-  SaveIcon,
-  SelectedIcon,
-  WarningIcon,
-  iconSize,
-} from "@/components/ui/icons";
-import t from "@/components/ui/Type.module.css";
+import { AiIcon, BackIcon, CorrectIcon, EditIcon, HistoryIcon, LoadingIcon, RatingIcon, RefreshIcon, RestartIcon, SaveIcon, TaskIcon, TrendUpIcon, WarningIcon, iconSize } from "@/components/ui/icons";
 import type { WritingPrompt } from "@prisma/client-frenchprep-v4";
 import { wordCount } from "@/lib/schemas";
-import {
-  readEvaluation,
-  evaluationScore,
-  criterionKeys,
-  criterionLabels,
-  textDiff,
-  type Evaluation,
-} from "@/lib/writing/evaluation";
+import { readEvaluation } from "@/lib/writing/evaluation";
+import type { AssistAction } from "@/lib/writing/assistance";
 import { useAIProvider } from "@/lib/use-ai-provider";
 import { useConfirmDialog } from "@/components/ui/ConfirmDialog";
 import ActivityWritingEvaluation from "@/components/flashcards/ActivityWritingEvaluation";
 import { ManualExchange } from "../ui";
 import WritingPaper from "./WritingPaper";
 import WritingEvaluation from "./WritingEvaluation";
-import WritingAssistance from "./WritingAssistance";
+import WritingCopy from "./WritingCopy";
+import Aid, { AID_DOORS } from "./panel/Aids";
+import Brief, { useBrief, useTicks } from "./panel/Brief";
+import Tries, { when } from "./panel/Tries";
+import { Sides, type Door } from "./panel/parts";
+import { AID_ACTIONS, useWritingAids } from "./useWritingAids";
 import { useWritingDraft } from "./useWritingDraft";
 import { useCopyPractice } from "./useCopyPractice";
-import WritingCopy from "./WritingCopy";
-import w from "./WritingWorkshop.module.css";
+import s from "./WritingEditor.module.css";
+
+const md = { size: iconSize.md, "aria-hidden": true } as const;
 export type Attempt = {
   id: string;
   promptId: string;
@@ -66,14 +41,14 @@ export type Attempt = {
   feedbackJson: string;
   submittedAt: string;
 };
-const date = (value: string) =>
-  new Date(value).toLocaleString("fr-FR", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
+/** In a practice, the aids go by what they give there. */
+const PRACTICE_NAMES: Partial<Record<AssistAction, string>> = { ideas: "Pistes", outline: "Étapes" };
+
+/**
+ * The writing workshop (redrawn 23 Dec 2026), at /writing, in lessons and inside the activities: your text
+ * on the left, one panel on the right with the consigne and its four aids; then « Mon évaluation », on
+ * the same two sides. Every draft, evaluation and try is kept.
+ */
 export default function WritingEditor({
   prompts,
   initialId,
@@ -120,17 +95,14 @@ export default function WritingEditor({
       initialEvaluation && history.length ? "evaluation" : "write",
     ),
     [current, setCurrent] = useState<Attempt | null>(history[0] || null),
-    [expanded, setExpanded] = useState<string | null>(null),
-    [selected, setSelected] = useState<string[]>([]),
-    [compare, setCompare] = useState(false),
+    [door, setDoor] = useState<"brief" | AssistAction>("brief"),
+    [toTries, setToTries] = useState(0),
     [loadingHistory, setLoadingHistory] = useState(false),
     [manualPrompt, setManualPrompt] = useState(""),
     [manualResponse, setManualResponse] = useState("");
   const copy = useCopyPractice(task.id);
-  const accentScope = useRef<HTMLElement>(null);
   const editor = useRef<HTMLTextAreaElement>(null),
-    evaluationTop = useRef<HTMLDivElement>(null),
-    historyTop = useRef<HTMLElement>(null),
+    top = useRef<HTMLDivElement>(null),
     inFlight = useRef(false);
   const active = useRef(true),
     manualText = useRef(""),
@@ -244,11 +216,11 @@ export default function WritingEditor({
         setCurrent(fresh.find((item) => item.id === data.id) || saved);
       } catch {
         setError(
-          "Évaluation enregistrée. L’historique n’a pas pu être actualisé ; réessayez ci-dessous.",
+          "Évaluation enregistrée. La liste des essais n’a pas pu être actualisée ; réessayez dans « Essais ».",
         );
       }
       requestAnimationFrame(() =>
-        evaluationTop.current?.scrollIntoView({
+        top.current?.scrollIntoView({
           block: "start",
           behavior: "smooth",
         }),
@@ -281,269 +253,105 @@ export default function WritingEditor({
       if (!response.ok) throw new Error("Suppression impossible.");
       setAttempts((items) => items.filter((item) => item.id !== attempt.id));
       setCount((value) => value - 1);
-      setSelected((items) => items.filter((id) => id !== attempt.id));
       if (current?.id === attempt.id) {
-        setCurrent(null);
-        setView("write");
+        const next = attempts.find((item) => item.id !== attempt.id) ?? null;
+        setCurrent(next);
+        if (!next) setView("write");
       }
-      if (expanded === attempt.id) setExpanded(null);
     } catch (cause) {
       setError(
         cause instanceof Error ? cause.message : "Suppression impossible.",
       );
     }
   }
-  const comparisons = selected
-    .map((id) => attempts.find((item) => item.id === id))
-    .filter(Boolean) as Attempt[];
-  comparisons.sort(
-    (a, b) =>
-      new Date(a.submittedAt).getTime() - new Date(b.submittedAt).getTime(),
-  );
+  const brief = useBrief(task, documents), { ticks, tick } = useTicks(task.id);
+  const practice = embedded && !examTask;
+  const helped = !assistanceHidden;
+  const aids = useWritingAids({ promptId: task.id, text: draft.text, provider, activityMode: embedded, off: !helped });
+  const ticked = ticks.filter((index) => index < brief.points.length).length;
+  const doors: Door<"brief" | AssistAction>[] = [
+    ...(helped || activityBrief ? [{ id: "brief" as const, name: "Consigne", tone: "var(--skill-writing)", Icon: TaskIcon, ...(ticked && !activityBrief ? { badge: ticked === brief.points.length ? <CorrectIcon size={iconSize.sm} aria-hidden="true" /> : `${ticked}/${brief.points.length}`, badgeName: `${ticked} points sur ${brief.points.length}` } : {}) }] : []),
+    ...(helped ? AID_ACTIONS.map((id) => ({ id, ...AID_DOORS[id], name: (practice && PRACTICE_NAMES[id]) || AID_DOORS[id].name, empty: aids.loaded && !aids.version(id), making: aids.making.includes(id) })) : []),
+  ];
+  const shownDoor = doors.some((one) => one.id === door) ? door : "brief";
+  const same = current?.userText.trim() === draft.text.trim();
   const evaluateLabel = busy
-    ? "Évaluation en cours…"
+    ? "Lecture…"
     : manualResponse
-      ? embedded
-        ? "Valider l’évaluation"
-        : "Valider et enregistrer"
-      : embedded
-        ? examTask
-          ? "Évaluer mon texte"
-          : "Évaluer l’activité"
-        : current?.userText.trim() === draft.text.trim()
-          ? "Revoir l’évaluation enregistrée"
-          : "Évaluer mon texte";
+      ? embedded ? "Valider l’évaluation" : "Valider et enregistrer"
+      : embedded ? (examTask ? "Évaluer mon texte" : "Évaluer l’activité") : same ? "Revoir l’évaluation enregistrée" : "Évaluer mon texte";
+  const least = task.minWords ?? task.suggestedWords;
+  const manual = manualPrompt && <ManualExchange prompt={manualPrompt} response={manualResponse} setResponse={setManualResponse} />;
+  const tries = current && (
+    <Tries
+      attempts={attempts}
+      total={count}
+      current={current.id}
+      busy={busy}
+      loading={loadingHistory}
+      onShow={(attempt) => { setCurrent(attempt); setToTries((now) => now + 1); }}
+      onUse={(text) => void useText(text)}
+      onDelete={(attempt) => void deleteAttempt(attempt)}
+      onMore={() => void fetchHistory(true).catch((cause) => setError(cause.message))}
+      onRefresh={() => void fetchHistory().catch((cause) => setError(cause.message))}
+      onAgain={() => void evaluate(current.userText, true)}
+    />
+  );
   return (
-    <div
-      className={`${w.workshop} ${embedded ? w.embedded : ""}`}
-      data-writing-workshop
-    >
+    <div className={s.workshop} data-writing-workshop ref={top}>
       {!embedded && <PageWash skill="writing" />}
       {!embedded && (
-        <header className={`${w.head} motion-enter`}>
-          <ControlLink
-            href="/writing"
-            variant="quiet"
-            size="row"
-            icon={<BackIcon size={iconSize.md} />}
-            className={w.back}
-            onClick={() => void draft.save().catch(() => {})}
-          >
-            Tous les exercices
-          </ControlLink>
-          <div className={w.titleRow}>
-            <SkillMark skill="writing" size="lg" />
-            <div className={w.titles}>
-              <h1 className={t.pageTitle}>{task.title}</h1>
-              <div className={w.facts}>
-                <span className={t.meta}>
-                  <ExamIcon size={iconSize.sm} aria-hidden="true" />
-                  {task.examType === "general"
-                    ? "Français général"
-                    : task.examType.toUpperCase()}
-                </span>
-                <span className={t.meta}>
-                  <LevelIcon size={iconSize.sm} aria-hidden="true" />
-                  Niveau {task.targetCefr}
-                </span>
-                <span className={t.meta}>
-                  <EditIcon size={iconSize.sm} aria-hidden="true" />
-                  {target}
-                </span>
-                <SurfaceButton
-                  className={`${t.meta} ${w.factLink}`}
-                  onClick={() =>
-                    historyTop.current?.scrollIntoView({ behavior: "smooth" })
-                  }
-                >
-                  <HistoryIcon size={iconSize.sm} aria-hidden="true" />
-                  {count} essai{count !== 1 ? "s" : ""}
-                </SurfaceButton>
-              </div>
-            </div>
+        <header className={`${s.head} motion-enter`}>
+          <ControlLink href="/writing" variant="icon" size="row" tooltip="Tous les exercices" onClick={() => void draft.save().catch(() => {})}><BackIcon {...md} /></ControlLink>
+          <i><EditIcon size={iconSize.lg} aria-hidden="true" /></i>
+          <div>
+            <h1>{task.title}</h1>
+            <p>{task.examType === "general" ? "Français général" : task.examType.toUpperCase()} · Niveau {task.targetCefr} · {task.minWords ? `${least}${task.maxWords ? ` à ${task.maxWords}` : " au moins"}` : `environ ${least}`} mots</p>
           </div>
+          {count > 0 && <ControlButton size="row" icon={<TrendUpIcon {...md} />} onClick={() => { setCurrent((now) => now ?? attempts[0] ?? null); setToTries((now) => now + 1); setView("evaluation"); }}>{count} essai{count > 1 ? "s" : ""}</ControlButton>}
         </header>
       )}
-      <div className={w.modeBar}>
+      <div className={s.modes}>
         <Tabs
           label="Espace de rédaction"
           idPrefix="writing-view"
           size="row"
           value={view}
-          onChange={setView}
+          onChange={(next) => { setToTries(0); setView(next); }}
           items={[
-            {
-              id: "write",
-              label: "Rédiger",
-              icon: <EditIcon size={iconSize.md} />,
-            },
-            {
-              id: "evaluation",
-              label: "Mon évaluation",
-              icon: <ReportIcon size={iconSize.md} />,
-              disabled: !result,
-            },
+            { id: "write", label: "Rédiger", icon: <EditIcon {...md} /> },
+            { id: "evaluation", label: "Mon évaluation", icon: <RatingIcon {...md} />, disabled: !current },
           ]}
         />
-        <span className={`${t.meta} ${w.saved}`}>
-          <SaveIcon size={iconSize.sm} aria-hidden="true" />
-          {draft.status}
-        </span>
       </div>
-      {error && (
-        <p role="alert" className={`${t.meta} ${w.problem}`}>
-          <WarningIcon size={iconSize.md} aria-hidden="true" />
-          {error}
-        </p>
-      )}
+      {error && <Notice text={error} />}
       {draft.error && (
-        <div className={w.problemRow} role="alert">
-          <p className={`${t.meta} ${w.problem}`}>
-            <WarningIcon size={iconSize.md} aria-hidden="true" />
-            {draft.error}
-          </p>
+        <Notice text={draft.error}>
           {draft.conflict ? (
-            <div className={w.actions}>
-              <ControlButton
-                size="row"
-                icon={<RefreshIcon size={iconSize.md} />}
-                onClick={() =>
-                  void draft
-                    .resolveConflict(false)
-                    .catch((cause) => setError(cause.message))
-                }
-              >
-                Recharger la version enregistrée
-              </ControlButton>
-              <ControlButton
-                size="row"
-                icon={<SaveIcon size={iconSize.md} />}
-                onClick={() =>
-                  void draft
-                    .resolveConflict(true)
-                    .catch((cause) => setError(cause.message))
-                }
-              >
-                Conserver ma copie locale
-              </ControlButton>
-            </div>
+            <>
+              <ControlButton size="row" icon={<SaveIcon {...md} />} onClick={() => void draft.resolveConflict(true).catch((cause) => setError(cause.message))}>Conserver ma copie locale</ControlButton>
+              <ControlButton variant="quiet" size="row" icon={<RefreshIcon {...md} />} onClick={() => void draft.resolveConflict(false).catch((cause) => setError(cause.message))}>Recharger la version enregistrée</ControlButton>
+            </>
           ) : (
-            <ControlButton
-              size="row"
-              icon={<RefreshIcon size={iconSize.md} />}
-              onClick={() =>
-                draft.loaded
-                  ? void draft.save().catch(() => {})
-                  : window.location.reload()
-              }
-            >
-              Réessayer
-            </ControlButton>
+            <ControlButton size="row" icon={<RefreshIcon {...md} />} onClick={() => (draft.loaded ? void draft.save().catch(() => {}) : window.location.reload())}>Réessayer</ControlButton>
           )}
-        </div>
+        </Notice>
       )}
       {draft.recovery !== null && (
-        <Surface
-          as="div"
-          material="panel"
-          padding="none"
-          className={`${w.recovery} motion-unfold`}
-        >
-          <div className={w.recoveryText}>
-            <strong className={t.body}>
-              Une copie locale différente est disponible
-            </strong>
-            <span className={t.meta}>
-              Vous pouvez la récupérer ; la version actuelle sera conservée dans
-              les brouillons précédents.
-            </span>
-          </div>
-          <ControlButton
-            size="row"
-            icon={<RestartIcon size={iconSize.md} />}
-            onClick={() => void useText(draft.recovery!)}
-          >
-            Récupérer
-          </ControlButton>
-          <ControlButton
-            variant="icon"
-            size="row"
-            tooltip="Ignorer la copie locale"
-            aria-label="Ignorer la copie locale"
-            onClick={draft.dismissRecovery}
-          >
-            <CloseIcon size={iconSize.md} />
-          </ControlButton>
-        </Surface>
+        <Notice calm text="Une copie locale différente est disponible. La version actuelle restera dans les brouillons précédents.">
+          <ControlButton size="row" icon={<RestartIcon {...md} />} onClick={() => void useText(draft.recovery!)}>Récupérer</ControlButton>
+          <ControlButton variant="quiet" size="row" icon={<CorrectIcon {...md} />} onClick={draft.dismissRecovery}>Ignorer la copie locale</ControlButton>
+        </Notice>
       )}
-      <div
-        ref={evaluationTop}
-        className={
-          view === "write"
-            ? `${w.workbench} ${assistanceHidden && !activityBrief ? w.single : ""}`
-            : w.evaluationOnly
-        }
-      >
-        {view === "write" ? (
-          <>
-            {(!assistanceHidden || activityBrief) && (
-              <WritingAssistance
-                activityMode={embedded}
-                examTask={examTask}
-                documents={documents}
-                briefContent={activityBrief}
-                hideHelp={assistanceHidden}
-                task={task}
-                text={draft.text}
-                provider={provider}
-                ready={ready}
-                onUse={(text) => void useText(text)}
-                onCopy={(text) => {
-                  copy.start(text);
-                  requestAnimationFrame(() => {
-                    editor.current?.focus({ preventScroll: true });
-                    accentScope.current?.scrollIntoView({ block: "start", behavior: "smooth" });
-                  });
-                }}
-                hideModel={!!copy.practice && copy.practice.mode !== "full"}
-              />
-            )}
-            <Surface
-              as="section"
-              material="panel"
-              padding="none"
-              className={`${w.writing} motion-enter`}
-              ref={accentScope}
-              aria-label="Rédiger votre réponse"
-            >
-              <header className={w.writingHead}>
-                <h2 className={t.panelTitle}>{copy.practice ? "Recopier l’exemple" : "Votre réponse"}</h2>
-                <span className={t.meta}>
-                  {copy.practice ? "L’écrire à nouveau, pour que les mots viennent tout seuls." : "Un premier jet, puis une version plus juste."}
-                </span>
-              </header>
-              {copy.practice ? (
-                <WritingCopy practice={copy.practice} onChange={copy.save} onClose={copy.close} editorRef={editor} />
-              ) : (
-              <>
-              {current && (
-                <div className={w.previous}>
-                  <span className={t.meta}>
-                    <SelectedIcon size={iconSize.md} aria-hidden="true" />
-                    {current.userText.trim() === draft.text.trim()
-                      ? "La correction de ce texte est disponible."
-                      : "Votre précédent essai et sa correction sont conservés."}
-                  </span>
-                  <ControlButton
-                    variant="quiet"
-                    size="row"
-                    icon={<ReportIcon size={iconSize.md} />}
-                    onClick={() => setView("evaluation")}
-                  >
-                    Revoir
-                  </ControlButton>
-                </div>
-              )}
+      {view === "write" ? (
+        <Sides
+          doors={doors}
+          value={shownDoor}
+          onPick={setDoor}
+          label="Consigne et aides de rédaction"
+          textLabel="Rédiger votre réponse"
+          text={copy.practice ? <WritingCopy practice={copy.practice} onChange={copy.save} onClose={copy.close} editorRef={editor} /> : (
+            <>
               <WritingPaper
                 text={draft.text}
                 disabled={!draft.loaded}
@@ -553,532 +361,98 @@ export default function WritingEditor({
                   setManualResponse("");
                 }}
                 editorRef={editor}
+                placeholder={/^M(?:\.|onsieur)/.test(brief.to) ? "Monsieur," : /^M(?:me|adame|lle)/.test(brief.to) ? "Madame," : brief.to ? `Bonjour ${brief.to},` : undefined}
                 minWords={task.minWords}
                 maxWords={task.maxWords}
                 suggestedWords={task.suggestedWords}
                 suggestionsKey={`writing:${task.id}`}
                 suggestionContext={{
                   title: (suggestionContext?.title || task.title).slice(0, 500),
-                  instructions: [
-                    task.instructions,
-                    suggestionContext?.instructions,
-                  ]
-                    .filter(Boolean)
-                    .join("\n")
-                    .slice(0, 4000),
-                  focusItems: suggestionContext?.focusItems
-                    ?.slice(0, 20)
-                    .map((item) => item.slice(0, 180)),
+                  instructions: [task.instructions, suggestionContext?.instructions].filter(Boolean).join("\n").slice(0, 4000),
+                  focusItems: suggestionContext?.focusItems?.slice(0, 20).map((item) => item.slice(0, 180)),
                 }}
                 status={draft.status}
-                tools={
-                  draft.snapshots.length > 0 && (
-                    <Popover
-                      label="Brouillons précédents"
-                      className={w.drafts}
-                      trigger={(props) => (
-                        <ControlButton
-                          {...props}
-                          variant="icon"
-                          tooltip={`Brouillons précédents (${draft.snapshots.length})`}
-                          aria-label={`Brouillons précédents (${draft.snapshots.length})`}
-                        >
-                          <HistoryIcon size={iconSize.md} />
-                        </ControlButton>
-                      )}
-                    >
-                      {(close) => (
-                        <>
-                          <strong className={t.label}>
-                            Brouillons précédents
-                          </strong>
-                          <ul className={w.snapshots}>
-                            {draft.snapshots.map((item, index) => (
-                              <li className={w.snapshot} key={index}>
-                                <span className={t.meta}>
-                                  {date(item.createdAt)} ·{" "}
-                                  {wordCount(item.text)} mots
-                                </span>
-                                <ControlButton
-                                  variant="quiet"
-                                  size="row"
-                                  icon={<RestartIcon size={iconSize.md} />}
-                                  onClick={() => {
-                                    close();
-                                    void useText(item.text);
-                                  }}
-                                >
-                                  Restaurer
-                                </ControlButton>
-                              </li>
-                            ))}
-                          </ul>
-                        </>
-                      )}
-                    </Popover>
-                  )
+                tools={draft.snapshots.length > 0 && (
+                  <Popover label="Brouillons précédents" trigger={(props) => <ControlButton {...props} variant="icon" size="row" tooltip={`Brouillons précédents (${draft.snapshots.length})`}><HistoryIcon {...md} /></ControlButton>}>
+                    {(close) => (
+                      <div className={s.drafts}>
+                        <h3>Brouillons précédents</h3>
+                        <ul>{draft.snapshots.map((item, index) => <li key={index}><SurfaceButton aria-label={`Restaurer le brouillon du ${when(item.createdAt)}`} onClick={() => { close(); void useText(item.text); }}><RestartIcon {...md} /><span><b>{when(item.createdAt)}</b>{wordCount(item.text)} mots</span></SurfaceButton></li>)}</ul>
+                      </div>
+                    )}
+                  </Popover>
+                )}
+                action={
+                  <ControlButton
+                    variant="primary"
+                    size="row"
+                    className={s.main}
+                    icon={busy ? <LoadingIcon {...md} /> : <AiIcon {...md} />}
+                    disabled={busy || !ready || !draft.loaded || draft.text.trim().length < 20 || Boolean(manualPrompt && !manualResponse)}
+                    onClick={() => void evaluate()}
+                  >
+                    {evaluateLabel}
+                  </ControlButton>
                 }
               />
-              <footer className={w.submit}>
-                {manualPrompt && (
-                  <ManualExchange
-                    prompt={manualPrompt}
-                    response={manualResponse}
-                    setResponse={setManualResponse}
-                  />
-                )}
-                <ControlButton
-                  variant="primary"
-                  size="comfortable"
-                  className={w.evaluate}
-                  icon={<AiIcon size={iconSize.md} />}
-                  disabled={
-                    busy ||
-                    !ready ||
-                    !draft.loaded ||
-                    draft.text.trim().length < 20 ||
-                    Boolean(manualPrompt && !manualResponse)
-                  }
-                  onClick={() => void evaluate()}
-                >
-                  {evaluateLabel}
-                </ControlButton>
-                <span className={t.meta}>
-                  {busy
-                    ? "Votre texte envoyé est figé. Vous pouvez continuer à écrire pendant l’évaluation."
-                    : "Un bilan expliqué, des corrections précises et des pistes pour réécrire."}
-                </span>
-                <span className={`${t.meta} ${w.fine}`}>
-                  Votre consigne et votre texte sont envoyés à la connexion IA
-                  choisie uniquement pour une nouvelle évaluation. Résultat
-                  pédagogique, non officiel.
-                </span>
-              </footer>
-              </>
-              )}
-            </Surface>
-          </>
-        ) : result && current ? (
-          <Surface
-            as="section"
-            material="panel"
-            padding="none"
-            className={`${w.evaluation} motion-enter`}
-            aria-label="Mon évaluation"
-          >
-            <div className={w.evaluationBar}>
-              <ControlButton
-                variant="quiet"
-                size="row"
-                icon={<BackIcon size={iconSize.md} />}
-                onClick={() => setView("write")}
-              >
-                Retour à mon brouillon
-              </ControlButton>
-              <span className={t.meta}>
-                Texte envoyé · {date(current.submittedAt)}
-              </span>
-            </div>
-            {current.userText !== draft.text && (
-              <p className={`${t.meta} ${w.contextNote}`}>
-                Ce bilan concerne votre version envoyée. Votre brouillon actuel
-                reste enregistré séparément.
+              {manual}
+              <p className={s.fine} role={busy ? "status" : undefined}>
+                {busy ? "Votre texte envoyé est figé. Vous pouvez continuer à écrire pendant la lecture." : "Votre consigne et votre texte ne partent vers votre IA que pour l’évaluer."}
               </p>
-            )}
-            <div className={w.evaluationBody}>
-              {embedded && !examTask ? (
-                <ActivityWritingEvaluation
-                  result={result}
-                  sourceText={current.userText}
-                  onUse={(text) => void useText(text)}
-                />
-              ) : (
-                <WritingEvaluation
-                  key={current.id}
-                  result={result}
-                  sourceText={current.userText}
-                  onUse={(text) => void useText(text)}
-                  onEvaluate={(text) => void evaluate(text)}
-                  busy={busy}
-                />
-              )}
-            </div>
-            <details className={`${w.fold} ${w.reevaluate}`}>
-              <summary>
-                <AiIcon size={iconSize.md} aria-hidden="true" />
-                <span className={t.body}>
-                  Demander une nouvelle évaluation de ce même texte
-                </span>
-                <DisclosureIcon
-                  size={iconSize.md}
-                  className={w.foldArrow}
-                  aria-hidden="true"
-                />
-              </summary>
-              <div className={`${w.foldBody} motion-unfold`}>
-                <span className={t.meta}>
-                  Cette action utilise votre connexion IA et conserve
-                  l’évaluation précédente.
-                </span>
-                <ControlButton
-                  size="row"
-                  icon={<AiIcon size={iconSize.md} />}
-                  disabled={busy}
-                  onClick={() => void evaluate(current.userText, true)}
-                >
-                  Réévaluer avec l’IA
-                </ControlButton>
-              </div>
-            </details>
-            {manualPrompt && (
-              <div className={w.submit}>
-                <ManualExchange
-                  prompt={manualPrompt}
-                  response={manualResponse}
-                  setResponse={setManualResponse}
-                />
-                <ControlButton
-                  variant="primary"
-                  size="comfortable"
-                  className={w.evaluate}
-                  icon={<SaveIcon size={iconSize.md} />}
-                  disabled={busy || !manualResponse.trim()}
-                  onClick={() => void evaluate()}
-                >
-                  Valider et enregistrer
-                </ControlButton>
-              </div>
-            )}
-          </Surface>
-        ) : null}
-      </div>
-      {!embedded && (
-        <Surface
-          as="section"
-          material="panel"
-          padding="none"
-          ref={historyTop}
-          className={`${w.history} motion-enter`}
-          aria-labelledby="writing-history-heading"
-        >
-          <header className={w.historyHead}>
-            <div className={w.historyTitles}>
-              <h2 id="writing-history-heading" className={t.panelTitle}>
-                Historique de vos essais
-              </h2>
-              <span className={t.meta}>
-                Retrouvez chaque version et sa correction, sans nouvelle
-                génération.
-              </span>
-            </div>
-            <ControlGroup aria-label="Outils de l’historique">
-              {attempts.length > 1 && (
-                <ControlButton
-                  variant="icon"
-                  tooltip={
-                    compare
-                      ? "Fermer la comparaison"
-                      : selected.length === 2
-                        ? "Comparer les deux essais choisis"
-                        : "Choisissez deux essais à comparer"
-                  }
-                  aria-label={
-                    compare
-                      ? "Fermer la comparaison"
-                      : `Comparer${selected.length ? ` (${selected.length}/2)` : ""}`
-                  }
-                  aria-pressed={compare}
-                  disabled={selected.length !== 2}
-                  onClick={() => setCompare((value) => !value)}
-                >
-                  <CompareIcon size={iconSize.md} />
-                </ControlButton>
-              )}
-              <ControlButton
-                variant="icon"
-                tooltip="Actualiser l’historique"
-                aria-label="Actualiser l’historique"
-                disabled={loadingHistory}
-                onClick={() =>
-                  void fetchHistory().catch((cause) => setError(cause.message))
-                }
-              >
-                <RefreshIcon size={iconSize.md} />
-              </ControlButton>
-            </ControlGroup>
-          </header>
-          {count === 0 ? (
-            <div className={w.empty}>
-              <HistoryIcon size={iconSize.xl} aria-hidden="true" />
-              <h3 className={t.body}>Votre premier essai commence ici</h3>
-              <span className={t.meta}>
-                Après l’évaluation, votre texte et son bilan apparaîtront dans
-                cet espace.
-              </span>
-            </div>
-          ) : (
-            <>
-              {attempts.length > 1 && (
-                <span className={`${t.meta} ${w.compareHint}`}>
-                  {selected.length === 2
-                    ? "Deux essais choisis : comparez-les avec le bouton en haut."
-                    : "Choisissez deux essais pour voir ce qui a changé."}
-                </span>
-              )}
-              {compare && comparisons.length === 2 && (
-                <Comparison
-                  attempts={comparisons}
-                  onClose={() => setCompare(false)}
-                />
-              )}
-              <ol className={w.attempts}>
-                {attempts.map((attempt, index) => {
-                  const feedback = readEvaluation(attempt.feedbackJson),
-                    isOpen = expanded === attempt.id,
-                    score = feedback ? evaluationScore(feedback) : null,
-                    chosen = selected.includes(attempt.id),
-                    number = count - index;
-                  return (
-                    <li
-                      className={`${w.attempt} motion-enter`}
-                      style={
-                        {
-                          "--motion-order": Math.min(index, 8),
-                        } as React.CSSProperties
-                      }
-                      data-open={isOpen || undefined}
-                      key={attempt.id}
-                    >
-                      <div className={w.attemptRow}>
-                        {attempts.length > 1 && (
-                          <ControlButton
-                            variant="icon"
-                            size="row"
-                            className={w.pick}
-                            tooltip={
-                              chosen
-                                ? `Retirer l’essai ${number} de la comparaison`
-                                : `Comparer l’essai ${number}`
-                            }
-                            aria-label={`Comparer l’essai ${number}`}
-                            aria-pressed={chosen}
-                            disabled={!chosen && selected.length === 2}
-                            onClick={() => {
-                              setSelected((items) =>
-                                chosen
-                                  ? items.filter((id) => id !== attempt.id)
-                                  : [...items, attempt.id],
-                              );
-                              setCompare(false);
-                            }}
-                          >
-                            <SelectedIcon size={iconSize.md} />
-                          </ControlButton>
-                        )}
-                        <SurfaceButton
-                          className={w.attemptToggle}
-                          aria-expanded={isOpen}
-                          aria-controls={isOpen ? `attempt-${attempt.id}` : undefined}
-                          onClick={() =>
-                            setExpanded(isOpen ? null : attempt.id)
-                          }
-                        >
-                          <span className={w.attemptNumber}>
-                            {String(number).padStart(2, "0")}
-                          </span>
-                          <span className={w.attemptMeta}>
-                            <strong className={t.body}>
-                              {date(attempt.submittedAt)}
-                            </strong>
-                            <span className={t.meta}>
-                              {attempt.wordCount} mots · Niveau estimé{" "}
-                              {attempt.estimatedCefr}
-                              {feedback?.schemaVersion !== 2 &&
-                                " · Ancien barème"}
-                            </span>
-                          </span>
-                          <span className={w.attemptScore}>
-                            {score !== null && (
-                              <RingMeter
-                                share={score / 100}
-                                tone="writing"
-                                size="sm"
-                              />
-                            )}
-                            <span className={t.body}>
-                              <strong>{score ?? "—"}</strong>
-                              <span className={t.meta}>/100</span>
-                            </span>
-                          </span>
-                          <DisclosureIcon
-                            size={iconSize.lg}
-                            className={w.attemptArrow}
-                            aria-hidden="true"
-                          />
-                        </SurfaceButton>
-                        <ControlButton
-                          variant="icon"
-                          size="row"
-                          danger
-                          className={w.attemptDelete}
-                          tooltip={`Supprimer l’essai ${number}`}
-                          aria-label={`Supprimer l’essai ${number}`}
-                          disabled={busy}
-                          onClick={() => void deleteAttempt(attempt)}
-                        >
-                          <DeleteIcon size={iconSize.md} />
-                        </ControlButton>
-                      </div>
-                      {isOpen && (
-                        <div
-                          className={`${w.attemptBody} motion-unfold`}
-                          id={`attempt-${attempt.id}`}
-                        >
-                          <div className={w.previous}>
-                            <span className={t.meta}>
-                              <SelectedIcon
-                                size={iconSize.md}
-                                aria-hidden="true"
-                              />
-                              Essai enregistré · votre texte original est
-                              conservé
-                            </span>
-                            <ControlButton
-                              variant="quiet"
-                              size="row"
-                              icon={<EditIcon size={iconSize.md} />}
-                              disabled={busy}
-                              onClick={() => void useText(attempt.userText)}
-                            >
-                              Reprendre ce texte
-                            </ControlButton>
-                          </div>
-                          <div className={w.evaluationBody}>
-                            {feedback ? (
-                              <WritingEvaluation
-                                result={feedback}
-                                sourceText={attempt.userText}
-                                onUse={(text) => void useText(text)}
-                                busy={busy}
-                              />
-                            ) : (
-                              <>
-                                <p className={`${t.meta} ${w.problem}`}>
-                                  Le bilan de cet ancien essai ne peut pas être
-                                  affiché. Votre texte reste disponible.
-                                </p>
-                                <div className={w.plainCopy}>
-                                  {attempt.userText}
-                                </div>
-                              </>
-                            )}
-                          </div>
-                        </div>
-                      )}
-                    </li>
-                  );
-                })}
-              </ol>
-              {attempts.length < count && (
-                <ControlButton
-                  size="row"
-                  className={w.more}
-                  icon={<HistoryIcon size={iconSize.md} />}
-                  disabled={loadingHistory}
-                  onClick={() =>
-                    void fetchHistory(true).catch((cause) =>
-                      setError(cause.message),
-                    )
-                  }
-                >
-                  {loadingHistory
-                    ? "Chargement…"
-                    : `Afficher les essais précédents (${count - attempts.length})`}
-                </ControlButton>
-              )}
             </>
           )}
-        </Surface>
-      )}
+        >
+          {shownDoor === "brief" ? activityBrief ?? <Brief task={task} brief={brief} text={draft.text} ticks={ticks} tick={tick} /> : (
+            <Aid
+              id={shownDoor}
+              name={doors.find((one) => one.id === shownDoor)!.name}
+              aids={aids}
+              ready={ready}
+              text={draft.text}
+              hideModel={!!copy.practice && copy.practice.mode !== "full"}
+              onUse={(text) => void useText(text)}
+              onCopy={(text) => {
+                copy.start(text);
+                requestAnimationFrame(() => {
+                  editor.current?.focus({ preventScroll: true });
+                  // The page to write on, wherever the panel stands.
+                  editor.current?.closest("section")?.scrollIntoView({ block: "start", behavior: "smooth" });
+                });
+              }}
+            />
+          )}
+        </Sides>
+      ) : current ? (
+        <>
+          {current.userText !== draft.text && <Notice calm text="Ce bilan concerne la version envoyée. Votre brouillon actuel reste enregistré à part."><ControlButton size="row" icon={<BackIcon {...md} />} onClick={() => setView("write")}>Retour à mon brouillon</ControlButton></Notice>}
+          {!result ? (
+            <Sides doors={[{ id: "tries", name: "Essais", tone: "var(--skill-writing)", Icon: TrendUpIcon }]} value="tries" onPick={() => {}} label="Vos essais" textLabel="Votre texte" text={<><p role="status">Le bilan de cet ancien essai ne peut pas être affiché. Votre texte reste disponible.</p><p className={s.plain} lang="fr">{current.userText}</p></>}>{tries}</Sides>
+          ) : practice ? (
+            <section className={s.card} aria-label="Mon évaluation">
+              <ActivityWritingEvaluation result={result} sourceText={current.userText} onUse={(text) => void useText(text)} />
+              <ControlButton size="row" icon={<AiIcon {...md} />} disabled={busy} onClick={() => void evaluate(current.userText, true)}>Réévaluer avec l’IA</ControlButton>
+            </section>
+          ) : (
+            <WritingEvaluation
+              key={`${current.id}${toTries}`}
+              startAt={toTries ? "tries" : "score"}
+              result={result}
+              sourceText={current.userText}
+              onUse={(text) => void useText(text)}
+              onEvaluate={(text) => void evaluate(text)}
+              busy={busy}
+              sent={`Envoyé le ${when(current.submittedAt)} · ${current.wordCount} mots`}
+              tries={tries}
+            />
+          )}
+          {manualPrompt && <div className={s.card}>{manual}<ControlButton variant="primary" size="row" className={s.main} icon={<SaveIcon {...md} />} disabled={busy || !manualResponse.trim()} onClick={() => void evaluate()}>Valider et enregistrer</ControlButton></div>}
+        </>
+      ) : null}
       {confirmDialog}
     </div>
   );
 }
-function Comparison({
-  attempts,
-  onClose,
-}: {
-  attempts: Attempt[];
-  onClose: () => void;
-}) {
-  const [before, after] = attempts,
-    oldResult = readEvaluation(before.feedbackJson),
-    newResult = readEvaluation(after.feedbackJson);
-  return (
-    <section
-      className={`${w.comparison} motion-unfold`}
-      aria-label="Ce qui a changé"
-    >
-      <header className={w.comparisonHead}>
-        <div className={w.historyTitles}>
-          <h3 className={t.body}>Ce qui a changé</h3>
-          <span className={t.meta}>
-            {date(before.submittedAt)} → {date(after.submittedAt)} ·{" "}
-            {after.wordCount - before.wordCount >= 0 ? "+" : ""}
-            {after.wordCount - before.wordCount} mots · Comparaison locale, sans
-            IA
-          </span>
-        </div>
-        <ControlButton
-          variant="icon"
-          size="row"
-          tooltip="Fermer la comparaison"
-          aria-label="Fermer la comparaison"
-          onClick={onClose}
-        >
-          <CloseIcon size={iconSize.md} />
-        </ControlButton>
-      </header>
-      {oldResult?.criteria && newResult?.criteria ? (
-        <ul className={w.deltas}>
-          {criterionKeys.map((key) => {
-            const delta =
-              newResult.criteria![key].score - oldResult.criteria![key].score;
-            return (
-              <li key={key}>
-                <span className={t.meta}>{criterionLabels[key]}</span>
-                <strong
-                  className={t.body}
-                  data-trend={delta > 0 ? "up" : delta < 0 ? "down" : undefined}
-                >
-                  {delta > 0 ? "+" : ""}
-                  {delta}/20
-                </strong>
-              </li>
-            );
-          })}
-        </ul>
-      ) : (
-        <span className={t.meta}>
-          Les scores des anciens et nouveaux barèmes ne sont pas directement
-          comparables.
-        </span>
-      )}
-      <p className={`${t.meta} ${w.diffLegend}`}>
-        <del>Passage retiré</del>
-        <ins>Passage ajouté</ins>
-      </p>
-      <div className={`${t.body} ${w.diff}`}>
-        {textDiff(before.userText, after.userText).map((part, index) =>
-          part.kind === "removed" ? (
-            <del key={index}>{part.text}</del>
-          ) : part.kind === "added" ? (
-            <ins key={index}>{part.text}</ins>
-          ) : (
-            <span key={index}>{part.text}</span>
-          ),
-        )}
-      </div>
-    </section>
-  );
-}
+/** A word about your draft or an error, with what can be done about it. */
+const Notice = ({ text, calm = false, children }: { text: string; calm?: boolean; children?: import("react").ReactNode }) => (
+  <div className={`${s.notice} motion-unfold`} role={calm ? "status" : "alert"}><WarningIcon {...md} /><p>{text}</p>{children}</div>
+);

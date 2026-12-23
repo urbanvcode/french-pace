@@ -187,7 +187,7 @@ test("U.7: the sound popup is the lesson player: its speed shows in the lesson's
     element.pause();
     element.currentTime = 0;
   });
-  await expect(page.locator(".global-audio-pill")).toBeVisible();
+  await expect(page.locator("[data-sound]")).toBeVisible();
   await page.locator("[data-sound-entry]:visible").click();
   const sound = page.locator("[data-panel=sound]");
   await expect(sound.locator("[data-sound-title]")).toHaveText("Écoute de la leçon");

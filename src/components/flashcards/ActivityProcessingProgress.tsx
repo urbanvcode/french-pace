@@ -1,84 +1,15 @@
 // SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 "use client";
+import { useState } from "react";
+import type { SkillId } from "@/lib/skill-appearance";
+import Making from "./Making";
 
-import { useEffect, useState } from "react";
-import {
-  ClipboardCheck,
-  MessageSquareText,
-  ChartNoAxesColumn,
-} from "lucide-react";
-import GenerationSparkles from "@/components/GenerationSparkles";
-import t from "@/components/ui/Type.module.css";
-import s from "./ActivityPreparationProgress.module.css";
-
-export default function ActivityProcessingProgress({
-  correction = false,
-}: {
-  correction?: boolean;
-}) {
+/** The learner's answers being read, or their progress being saved. */
+export default function ActivityProcessingProgress({ correction = false, skill }: { correction?: boolean; skill?: SkillId }) {
   const [startedAt] = useState(() => Date.now());
-  const [elapsed, setElapsed] = useState(0);
-  useEffect(() => {
-    const timer = setInterval(
-      () => setElapsed(Math.floor((Date.now() - startedAt) / 1000)),
-      1000,
-    );
-    return () => clearInterval(timer);
-  }, [startedAt]);
-  const details = [
-    { label: "Vos réponses", Icon: ClipboardCheck },
-    { label: "Les explications", Icon: MessageSquareText },
-    { label: "Votre bilan", Icon: ChartNoAxesColumn },
-  ];
-  return (
-    <section
-      className={s.panel}
-      aria-label={
-        correction
-          ? "Analyse de vos réponses"
-          : "Enregistrement de votre progression"
-      }
-      aria-busy="true"
-    >
-      <div className={s.hero} aria-hidden="true">
-        <div className={s.halo} />
-        <GenerationSparkles variant="task" />
-      </div>
-      <div className={s.copy} role="status" aria-live="polite">
-        <span className={t.label}>
-          {correction ? "Un instant pour progresser" : "On garde le fil"}
-        </span>
-        <h3>
-          {correction
-            ? "Votre bilan prend forme"
-            : "Votre progression s’enregistre"}
-        </h3>
-        <p>
-          {correction
-            ? "Nous analysons vos réponses pour vous proposer des explications précises et les points à retravailler."
-            : "Nous enregistrons votre travail pour que vous puissiez reprendre là où vous en êtes."}
-        </p>
-      </div>
-      {correction && (
-        <ul className={s.outcomes} aria-label="Votre bilan comprendra">
-          {details.map(({ label, Icon }) => (
-            <li key={label}>
-              <Icon size={16} aria-hidden="true" />
-              <span>{label}</span>
-            </li>
-          ))}
-        </ul>
-      )}
-      <div className={s.footer}>
-        <span className={s.clock}>
-          {Math.floor(elapsed / 60)}:{String(elapsed % 60).padStart(2, "0")}
-        </span>
-        <span>
-          {correction
-            ? "Le bilan s’affichera ici dès qu’il sera prêt."
-            : "Enregistrement en cours."}
-        </span>
-      </div>
-    </section>
+  return correction ? (
+    <Making name="Analyse de vos réponses" skill={skill} startedAt={startedAt} title="Votre bilan prend forme" text="Vos réponses sont lues une à une. Votre bilan comprendra :" steps={["Vos réponses", "Les explications", "Votre bilan"]} />
+  ) : (
+    <Making name="Enregistrement de votre progression" skill={skill} startedAt={startedAt} title="Votre progression s’enregistre" text="Vous pourrez reprendre là où vous en êtes." />
   );
 }

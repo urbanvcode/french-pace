@@ -45,7 +45,7 @@ import {
   type QuizSessionConfig,
   type QuizVerdict,
 } from "./quiz-session";
-import { QuizLookContext, type QuizLook } from "./quiz-look";
+import { QuizLookContext, QuizNumberContext, type QuizLook } from "./quiz-look";
 import s from "./QuizShell.module.css";
 
 export type QuizQuestionContext<Q, A, G> = {
@@ -124,7 +124,7 @@ export type QuizShellProps<Q, A, G, R> = QuizSessionConfig<Q, A, G, R> & {
    * progress is a path of numbers to go through, up to ten of them.
    */
   inCard?: boolean;
-  /** "deck": each question a card on a deck, answers as plain rows (the activities redesign). */
+  /** "deck": each question a card on a deck, answers as plain rows. "stage": the activities' wide card. */
   look?: QuizLook;
 };
 
@@ -301,7 +301,7 @@ export default function QuizShell<Q extends QuizQuestionBase, A, G extends QuizG
 
   const rootProps = {
     ref: root,
-    className: props.inCard ? `${s.shell} ${s.inCard}` : props.look === "deck" ? `${s.shell} ${s.framed} ${s.deck}` : onCard || props.frame === false ? s.shell : `${s.shell} ${s.framed} material-panel`,
+    className: props.look === "stage" ? `${s.shell} ${s.stage}` : props.inCard ? `${s.shell} ${s.inCard}` : props.look === "deck" ? `${s.shell} ${s.framed} ${s.deck}` : onCard || props.frame === false ? s.shell : `${s.shell} ${s.framed} material-panel`,
     "aria-label": props.label,
     "data-quiz-mode": mode,
     "data-quiz-phase": state.phase,
@@ -400,13 +400,14 @@ export default function QuizShell<Q extends QuizQuestionBase, A, G extends QuizG
         ? "Touches 1 à 4, puis Entrée"
         : "Flèches pour changer de question";
 
-  const path = !!props.inCard && total <= 10 && !oneWay;
+  const stage = props.look === "stage";
+  const path = !oneWay && (stage ? total <= 20 : !!props.inCard && total <= 10);
   return (
     <section {...rootProps}>
       {!props.solo && (
       <header className={s.head} data-path={path || undefined}>
         {path && <QuestionPath session={session} reviewing={reviewing} />}
-        {props.skill && !path && <SkillMark skill={props.skill} />}
+        {props.skill && !path && !stage && <SkillMark skill={props.skill} />}
         <div className={path ? "sr-only" : s.count}>
           <div className={s.countRow}>
             <span className={s.countText}>
@@ -546,7 +547,9 @@ export default function QuizShell<Q extends QuizQuestionBase, A, G extends QuizG
         data-quiz-question={question.id}
         className={`${s.question} ${s.focusTarget} ${state.direction > 0 ? "motion-step-forward" : state.direction < 0 ? "motion-step-back" : ""}`}
       >
-        <QuizLookContext.Provider value={props.look ?? "framed"}>{props.renderQuestion(context)}</QuizLookContext.Provider>
+        <QuizLookContext.Provider value={props.look ?? "framed"}>
+          <QuizNumberContext.Provider value={state.index + 1}>{props.renderQuestion(context)}</QuizNumberContext.Provider>
+        </QuizLookContext.Provider>
         {view.revealed && view.grade && props.renderFeedback && (
           <div ref={feedbackBox} tabIndex={-1} className={`${s.focusTarget} motion-enter`} data-quiz-feedback>
             {props.renderFeedback({ ...context, grade: view.grade })}
@@ -597,6 +600,7 @@ export default function QuizShell<Q extends QuizQuestionBase, A, G extends QuizG
             ref={finishButton}
             variant={checkReady ? "primary" : "secondary"}
             size="row"
+            className={stage ? s.main : undefined}
             icon={primaryIcon}
             aria-busy={busy || undefined}
             aria-disabled={!checkReady || busy || undefined}

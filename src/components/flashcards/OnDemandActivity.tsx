@@ -181,7 +181,7 @@ export default function OnDemandActivity({ open, initialSkill, onClose }: { open
       onClose={() => {
         if (!busy) onClose();
       }}
-      className={createWindow}
+      look="window" className={createWindow}
     >
       <Flow skill={skill} steps={STEPS} step={step} onStep={go} busy={busy}>
         <fieldset disabled={busy} className={s.fields}>

@@ -148,6 +148,8 @@ async function realRoutes(page: Page, attemptId: string, evaluations: string[] =
 }
 const count = (page: Page) => page.locator("[data-quiz-count]");
 const shell = (page: Page) => page.locator("[data-quiz-mode]");
+/** Opens a question's correction from the path above the result. */
+const openCorrection = (page: Page, number: number) => page.locator("[data-quiz-results] [data-quiz-path]").getByRole("button", { name: new RegExp(`^Question ${number} :`) }).click();
 const nextQuestion = (page: Page) => page.getByRole("button", { name: "Question suivante", exact: true }).click();
 const primary = (page: Page, action: string) => page.locator(`[data-quiz-primary="${action}"]`);
 const stored = async (id: string) =>
@@ -194,6 +196,7 @@ test("an activity quiz grades built sentences with unused tiles", async ({ page 
   await primary(page, "finish").click();
   const results = page.locator("[data-quiz-results]");
   await expect(results).toBeVisible();
+  await openCorrection(page, questions.length);
   await expect(results.locator(`[data-quiz-result-question="${build.id}"] [data-review-verdict]`)).toHaveAttribute("data-review-verdict", "incorrect");
   expect((await stored(id))[build.id]).toBe("Le");
 });
@@ -206,7 +209,7 @@ test("a reading activity: its texts, saving, a reload, the correction and reopen
   await page.goto(url);
   const { questions } = fixture.exercise;
   await expect(count(page)).toHaveText(`Question 1 sur ${questions.length}`);
-  await expect(page.getByText("Vos textes · lisez avant de répondre").first()).toBeVisible();
+  await expect(page.locator("[data-reading-page]")).toBeVisible();
   await chooseWrong(page, questions[0]);
   await saved(page);
   // Answers are still the option's text on the server, as every old row is.
@@ -232,17 +235,21 @@ test("a reading activity: its texts, saving, a reload, the correction and reopen
   // The same quiz carries on to its results, with focus on them; it doesn't start again.
   await expect(results).toBeFocused();
   await expect(results.locator("[data-results-next]")).toContainText("Relisez les passages");
-  await expect(page.getByText("Vos textes · lisez avant de répondre")).toHaveCount(0);
+  // The text stays, for the corrections to point into.
+  await expect(page.locator("[data-reading-page]")).toBeVisible();
   await expect((await db.scheduledActivityAttempt.findUniqueOrThrow({ where: { id } })).status).toBe("completed");
   await expect(results.locator("[data-results-analysis] a")).toHaveAttribute("href", new RegExp(`/analyser\\?source=activity&id=${id}`));
   // Coming back later opens on the same results.
   await page.reload();
   await expect(results.locator("[data-results-score]")).toContainText(`${questions.length - 1} sur ${questions.length}`);
-  await results.getByRole("button", { name: "Revoir la question 1" }).click();
-  await expect(page.getByText("Vos textes · lisez avant de répondre").first()).toBeVisible();
-  await expect(page.locator("[data-quiz-feedback]")).toContainText("Le document le dit clairement.");
+  await openCorrection(page, 1);
+  await expect(results.locator("[data-review-comment]")).toContainText("Le document le dit clairement.");
+  // Every answer stays in its place, the right one and the learner's own named.
+  await expect(results.locator("[data-review-kind] ol li")).toHaveCount(questions[0].options.length);
+  await expect(results.locator('[data-review-cell="Bonne réponse"]')).toHaveCount(1);
+  await expect(results.locator('[data-review-cell="Votre réponse"]')).toHaveCount(1);
   await page.locator("[data-quiz-back-to-results]").click();
-  await expect(results).toBeVisible();
+  await expect(results.locator("[data-results-score]")).toBeVisible();
 });
 
 test("nothing about the right answer reaches the page before the correction", async ({ page }) => {
@@ -347,12 +354,11 @@ test("a listening activity: order, classify and choice by clicking, and an old t
   const results = page.locator("[data-quiz-results]");
   await expect(results.locator("[data-results-score]")).toBeVisible();
   await expect(results.locator('[data-results-count="not_recorded"]')).toBeVisible();
-  // The review goes one card at a time.
+  await openCorrection(page, 5);
   const unread = results.locator(`[data-quiz-result-question="${questions[4].id}"]`);
-  for (let step = 0; step < questions.length && !(await unread.count()); step++) await results.getByRole("button", { name: "Erreur suivante" }).click();
-  await expect(unread).toContainText("Non enregistré");
+  await expect(unread).toContainText("Choix non enregistré");
   // Still worth reading: the expected answer sits beside it.
-  await expect(results.locator(`[data-quiz-result-question="${questions[4].id}"]`)).toContainText("Bonne réponse");
+  await expect(unread.locator('[data-review-cell="Bonne réponse"]')).not.toBeEmpty();
 });
 
 test("match, build and a gap text save the old strings and come back from them", async ({ page }) => {
@@ -365,7 +371,7 @@ test("match, build and a gap text save the old strings and come back from them",
   expect(match).toBe(0);
   const form = page.locator('[data-format="match"]');
   // The first clue is open: a word from the bank goes straight beside it.
-  const bank = form.getByRole("group", { name: "Les mots à placer" }).getByRole("button");
+  const bank = form.getByRole("list", { name: "Les mots à placer" }).getByRole("button", { name: /^Mot / });
   await bank.first().click();
   await saved(page);
   const pairs = JSON.parse((await stored(id))[questions[0].id]);
@@ -374,7 +380,7 @@ test("match, build and a gap text save the old strings and come back from them",
   // The cards stay where they were.
   const before = await bank.allInnerTexts();
   await page.reload();
-  await expect(form.getByRole("button", { name: /^Retirer / })).toHaveCount(1);
+  await expect(form.getByRole("list", { name: "Les indices" }).getByRole("button", { name: /^Indice \d+ : .*, avec / })).toHaveCount(1);
   expect(await bank.allInnerTexts()).toEqual(before);
 
   const tiles = questions.findIndex((question) => question.responseType === "tiles");
@@ -478,11 +484,10 @@ test("an old attempt with a typed answer reopens, read-only, beside the right on
   await page.goto(url);
   const results = page.locator("[data-quiz-results]");
   const row = results.locator(`[data-quiz-result-question="${typed.id}"]`);
+  await openCorrection(page, 4);
   await expect(row.locator("[data-review-verdict]")).toHaveText("En partie juste");
   await expect(row).toContainText("génie");
   await expect(row).toContainText(typed.expectedAnswer!);
-  await row.getByRole("button", { name: /Revoir la question/ }).click();
-  await expect(page.locator('[data-review="legacyTyped"]')).toContainText("génie");
   await expect(shell(page).locator("input, textarea, [contenteditable=true]")).toHaveCount(0);
 });
 

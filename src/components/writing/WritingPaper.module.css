@@ -1,54 +1,71 @@
 /* SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0 */
-/* The writing page (12.5's, shared since 13.8): the text, the accent keys docked at its foot, the
- * connectors found, and the length bar. Inset from its panel's edges as in the workshop. */
+/* The writing page (23 Dec 2026): no box around the text, it is the page. */
 .wrap {
-  --paper-colour: var(--skill-writing);
+  --ink-tone: var(--tone, var(--skill-writing));
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
   min-width: 0;
 }
 .paper {
-  margin: 0 var(--space-5);
-  border: 1px solid var(--line);
-  border-radius: var(--r-lg);
-  background: var(--surface-card);
-  transition:
-    border-color var(--motion-base),
-    box-shadow var(--motion-base);
-}
-.paper:hover {
-  border-color: var(--line-strong);
-}
-.paper:focus-within {
-  border-color: var(--paper-colour);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--paper-colour) 18%, transparent);
-}
-.editorLabel {
   display: block;
 }
 .editor {
   display: block;
   box-sizing: border-box;
   width: 100%;
-  min-height: 420px;
-  padding: var(--space-5);
+  min-height: 23rem;
+  padding: 0;
   border: 0;
-  border-radius: var(--r-lg) var(--r-lg) 0 0;
+  outline: none;
   background: transparent;
   color: var(--ink);
   font: inherit;
-  font-size: var(--type-lg);
-  line-height: 1.8;
-  resize: vertical;
+  font-size: var(--write, var(--type-xl));
+  line-height: 1.75;
+  field-sizing: content;
+  resize: none;
+}
+textarea.editor:is(:hover, :focus, :focus-visible) {
+  border: 0;
+  outline: none;
+  background: transparent;
+  box-shadow: none;
+}
+/* The page answers the cursor with a line in its colour, not a box. */
+.paper::after {
+  display: block;
+  height: 2px;
+  margin-top: var(--space-2);
+  border-radius: var(--r-pill);
+  background: color-mix(in srgb, var(--ink-tone) 16%, var(--surface-card));
+  transition: background var(--motion-slow);
+  content: "";
+}
+.paper:focus-within::after {
+  background: color-mix(in srgb, var(--ink-tone) 60%, var(--surface-card));
+}
+.editor::placeholder {
+  color: var(--ink-muted);
+}
+.editor:disabled {
+  color: var(--ink-muted);
+  cursor: progress;
 }
 /* The typed text lies over the other, line for line: same box, same type, same wrapping. */
 .layered {
   display: grid;
+  padding: var(--space-5);
+  border-radius: var(--r-lg);
+  background: color-mix(in srgb, var(--ink-tone) 6%, var(--surface-card));
+}
+.layered::after {
+  content: none;
 }
 .layered > .editor {
   grid-area: 1 / 1;
   min-width: 0;
   overflow: hidden;
-  resize: none;
   letter-spacing: normal;
   white-space: pre-wrap;
   overflow-wrap: break-word;
@@ -60,58 +77,11 @@
   color: transparent;
   pointer-events: none;
 }
-.editor::placeholder {
-  color: var(--ink-muted);
-}
-.editor:focus-visible {
-  outline: none;
-}
-.editor:disabled {
-  color: var(--ink-muted);
-  cursor: progress;
-}
-.accents {
-  padding: var(--space-2);
-  border-top: 1px solid var(--line);
-  border-radius: 0 0 var(--r-lg) var(--r-lg);
-  background: color-mix(in srgb, var(--surface-soft) 60%, var(--surface-card));
-}
-.connectorLine {
+.foot {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-2);
-  padding: var(--space-4) var(--space-5) 0;
-}
-.connectorLabel {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-}
-.connectorLabel svg {
-  color: var(--paper-colour);
-}
-.connectors {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.connectors li {
-  padding: var(--space-1) var(--space-3);
-  border-radius: var(--r-pill);
-  background: color-mix(in srgb, var(--paper-colour) 10%, var(--surface-card));
-  color: var(--ink);
-}
-.bar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-  margin: var(--space-4) var(--space-5) 0;
+  gap: var(--space-2) var(--space-4);
   padding-top: var(--space-4);
   border-top: 1px solid var(--line);
 }
@@ -120,31 +90,67 @@
   align-items: center;
   gap: var(--space-3);
 }
-.length > [data-part="ring-meter"] {
-  color: var(--paper-colour);
+.length svg {
+  width: 5.5rem;
 }
-.lengthWords {
-  font-size: var(--type-sm);
-  font-weight: 650;
-  font-variant-numeric: tabular-nums;
+.length path {
+  fill: none;
+  stroke: color-mix(in srgb, var(--ink-tone) 20%, var(--surface-card));
+  stroke-width: 7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
-.lengthText {
+.length path + path {
+  stroke: var(--ink-tone);
+  stroke-dasharray: 1;
+  transition: stroke-dashoffset var(--motion-slow) var(--motion-ease-out);
+}
+.length p {
   display: grid;
+  margin: 0;
+  line-height: 1.25;
 }
-.lengthText strong {
+.length b {
+  font-size: var(--type-xl);
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
-.length[data-out] .lengthText > :last-child {
-  color: var(--state-warn-ink);
+.length small,
+.saved {
+  color: var(--ink-muted);
+  font-size: var(--type-md);
 }
-.barTools {
+.end {
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
+  gap: var(--space-2);
+  margin-left: auto;
 }
 .saved {
   display: inline-flex;
   align-items: center;
   gap: var(--space-1);
-  padding: 0 var(--space-3);
+}
+.links {
+  display: grid;
+  gap: var(--space-2);
+  max-width: 21rem;
+  padding: var(--space-3);
+}
+.links :is(p, ul) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.links li {
+  padding: 3px var(--space-3);
+  border-radius: var(--r-sm);
+  background: color-mix(in srgb, var(--skill-writing) 12%, var(--surface-card));
+  font-weight: 600;
 }
 .srOnly {
   position: absolute;
@@ -154,38 +160,15 @@
   clip-path: inset(50%);
   white-space: nowrap;
 }
-
-@media (max-width: 1099px) {
-  .editor {
-    min-height: 360px;
-  }
+/* A few sentences (the atelier's last step): a short page. */
+.compact .editor {
+  min-height: 11rem;
 }
 @media (max-width: 600px) {
-  .paper,
-  .bar {
-    margin-inline: var(--space-4);
-  }
-  .connectorLine {
-    padding-inline: var(--space-4);
-  }
-  .savedText {
-    display: none;
-  }
   .editor {
-    min-height: 300px;
-    padding: var(--space-4);
-    font-size: var(--type-base);
+    min-height: 15rem;
   }
-}
-
-/* A few sentences (the atelier's last step): a short page, flush with the card around it. */
-.compact .paper {
-  margin: 0;
-}
-.compact .editor {
-  min-height: 220px;
-  padding: var(--space-4);
-}
-.compact .bar {
-  padding-inline: 0;
+  .length svg {
+    width: 4rem;
+  }
 }

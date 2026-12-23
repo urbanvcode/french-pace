@@ -28,7 +28,9 @@ const letter = (index: number) => String.fromCharCode(65 + index);
  * cards by number and letter, so colour never carries it. Click and choose only: no dragging.
  */
 export default function MatchQuestion(props: Props) {
-  return useQuizLook() === "deck" ? <MatchSlots {...props} /> : <MatchCards {...props} />;
+  const look = useQuizLook();
+  if (look === "stage" && !props.revealed) return <MatchCouples {...props} />;
+  return look !== "framed" ? <MatchSlots {...props} /> : <MatchCards {...props} />;
 }
 
 /**
@@ -125,6 +127,71 @@ function MatchSlots({ question, answer, setAnswer, locked, revealed, grade, assi
           )}
         </div>
       )}
+      <SoundError sound={sound} className={s.soundError} />
+    </div>
+  );
+}
+
+/** The wide card: two lists, a clue and its word taking the same number and colour once they are together. */
+function MatchCouples({ question, answer, setAnswer, locked, assist = true, englishAtStart = false }: Props) {
+  const { lefts, rights } = question;
+  const pairs = answer ?? {};
+  const [chosen, setChosen] = useState<string | null>(null);
+  const sound = useSound();
+  const headingId = useId();
+  const clue = (left: string) => (question.leftLanguage === "fr" ? matchingPromptLabel(left) : left);
+  const open = locked ? undefined : chosen && lefts.includes(chosen) ? chosen : lefts.find((left) => pairs[left] === undefined);
+  const paired = lefts.filter((left) => pairs[left] !== undefined).length;
+  const word = (text: string, language: string | undefined) =>
+    language === "fr" ? <French text={text} context={question.prompt.text} clickToOpen={false} /> : text;
+  const press = (right: string) => {
+    if (locked) return;
+    const mine = lefts.find((left) => pairs[left] === right);
+    const target = chosen ?? open;
+    const next: MatchAnswer = {};
+    for (const left of lefts) if (pairs[left] !== undefined && pairs[left] !== right) next[left] = pairs[left];
+    // A word already placed comes back when its own clue is the one open, or when nothing else is.
+    if (mine && (!target || target === mine)) {
+      setAnswer(next);
+      setChosen(mine);
+      return;
+    }
+    if (!target) return;
+    next[target] = right;
+    setAnswer(next);
+    setChosen(null);
+  };
+  return (
+    <div className={s.question} data-format="match">
+      <FormatStem prompt={question.prompt} assist={assist} englishAtStart={englishAtStart} headingId={headingId} splitSentence={false} />
+      <p className="sr-only" aria-live="polite">{paired} sur {lefts.length}</p>
+      <div className={s.couples}>
+        <ul aria-label="Les indices">
+          {lefts.map((left, index) => (
+            <li key={left} data-pair={pairs[left] === undefined ? undefined : index % 6} data-clue={index + 1}>
+              <SurfaceButton aria-pressed={open === left} aria-disabled={locked || undefined} aria-label={`Indice ${index + 1} : ${clue(left)}${pairs[left] === undefined ? "" : `, avec ${pairs[left]}`}`} onClick={() => !locked && setChosen(left)}>
+                <i aria-hidden="true">{index + 1}</i>
+                <b lang={question.leftLanguage}>{word(clue(left), question.leftLanguage)}</b>
+              </SurfaceButton>
+              {question.leftLanguage === "fr" && assist && <SoundButton sound={sound} id={`left-${index}`} text={clue(left)} name={`l’indice ${index + 1}`} />}
+            </li>
+          ))}
+        </ul>
+        <ul aria-label="Les mots à placer">
+          {rights.map((right, index) => {
+            const mine = lefts.findIndex((left) => pairs[left] === right);
+            return (
+              <li key={right} data-pair={mine < 0 ? undefined : mine % 6} data-word={letter(index)}>
+                <SurfaceButton aria-disabled={locked || (!open && mine < 0) || undefined} aria-label={`Mot ${letter(index)} : ${right}${mine < 0 ? "" : `, avec l’indice ${mine + 1}`}`} onClick={() => press(right)}>
+                  <i aria-hidden="true">{mine < 0 ? "" : mine + 1}</i>
+                  <span lang={question.rightLanguage}>{word(right, question.rightLanguage)}</span>
+                </SurfaceButton>
+                {question.rightLanguage === "fr" && assist && <SoundButton sound={sound} id={`right-${index}`} text={right} name={`le mot ${letter(index)}`} />}
+              </li>
+            );
+          })}
+        </ul>
+      </div>
       <SoundError sound={sound} className={s.soundError} />
     </div>
   );

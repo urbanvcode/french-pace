@@ -35,7 +35,7 @@ export const SKIPPED: Record<string, string> = {
   "src/app/api/speaking/conversation/route.ts": "5.6 bug 3",
   "src/app/listening/page.tsx": "wording: listening landing rebuilt in 12.2; shows the raw source code (e.g. RFI) as a label",
   "src/app/reading/page.tsx": "wording: reading landing rebuilt in 12.2; shows the raw source code in upper case",
-  "src/components/writing/WritingAssistance.tsx": "wording: writing editor rebuilt in 12.5; says \"fournisseur IA\"",
+  "src/components/writing/useWritingAids.ts": "wording: writing editor rebuilt in 12.5; says \"fournisseur IA\"",
   "src/components/study/SentenceLookup.tsx": "wording: rebuilt in 12.4; says \"fournisseur IA\"",
   "src/app/grammar/legacy/page.tsx": "internal parser error, never rendered",
 };

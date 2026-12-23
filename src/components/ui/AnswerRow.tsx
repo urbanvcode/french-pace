@@ -20,6 +20,7 @@ export default function AnswerRow({
   moving = true,
   note,
   plain = false,
+  letter,
   dim = false,
   className = "",
   children,
@@ -37,6 +38,8 @@ export default function AnswerRow({
   note?: ReactNode;
   /** The card look (11 Dec 2026): no box, a tinted number and the text; picked rows take a soft tint. */
   plain?: boolean;
+  /** The wide card look (23 Dec 2026): a white tile, with this letter in place of the number. */
+  letter?: string;
   /** In a correction, an option that was neither picked nor right steps back. */
   dim?: boolean;
   ref?: Ref<HTMLButtonElement>;
@@ -57,7 +60,7 @@ export default function AnswerRow({
       aria-checked={checked ?? (state === "picked" || state === "wrong" || settle)}
       data-state={state}
       data-dim={dim || undefined}
-      className={`${s.row} ${plain ? s.plain : ""} ${motion} ${className}`}
+      className={`${s.row} ${letter ? s.lettered : plain ? s.plain : ""} ${motion} ${className}`}
     >
       <span className={s.key}>
         {state === "right" ? (
@@ -65,7 +68,7 @@ export default function AnswerRow({
         ) : state === "wrong" ? (
           <WrongIcon size={14} className={moving ? "motion-mark" : undefined} />
         ) : (
-          number
+          letter ?? number
         )}
       </span>
       <span className={s.text}>{children}</span>

@@ -82,6 +82,10 @@ export async function readConformance(page: Page, scope: string[]): Promise<Omit
           seen.add(el);
           // Words in text have their own shared menu; they aren't controls of the screen.
           // A highlighted target phrase that opens its word card is a word too (12.6).
+          // The row at the foot is a screen of its own, moved inside whatever popup is open.
+          if (el.closest("[data-shelf]")) continue;
+          // A panel's own edge, which folds it: a shared TooltipButton, but not a button in a row (23 Dec 2026).
+          if (el.matches("[data-grip]")) continue;
           if (el.closest(".interactive-word, .word-highlight, .global-word-menu, .tutor-word-menu")) continue;
           const own = `${el.className} ${el.parentElement?.className || ""}`;
           if (!sharedClass.test(own)) {
@@ -93,6 +97,8 @@ export async function readConformance(page: Page, scope: string[]): Promise<Omit
           // The remove « × » inside an attached chip is part of that pill, sized to it (12.15).
           if (el.parentElement && /Chip-module__[^ ]*attached/.test(String(el.parentElement.className))) continue;
           if (/ChoiceCards-module__/.test(String(el.className)) && !el.closest("[class*=ChoiceCards-module__chips]")) continue;
+          // The large yes and no of a question in the band or without a box, as the user chose them (23 Dec 2026).
+          if (el.closest('[role=alertdialog]:is([data-look="band"], [data-look="open"])') && /ControlButton-module__/.test(String(el.className))) continue;
           const h = Math.round(el.getBoundingClientRect().height * 10) / 10;
           if (![...steps].some((step) => Math.abs(step - h) <= 1))
             found.push({ rule: "size step", what: `${name(el)} is ${h}px` });

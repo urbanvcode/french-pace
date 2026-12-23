@@ -45,6 +45,7 @@
 }
 .words.words:hover:not(:disabled),
 .words.words[aria-pressed="true"] {
+  text-decoration-color: transparent;
   background: color-mix(in srgb, var(--screen-tint) 18%, transparent);
 }
 .words.words:focus-visible {

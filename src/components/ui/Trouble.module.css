@@ -1,0 +1,191 @@
+/* SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0 */
+/* Amber waits, rose asks for something, blue is no problem at all. */
+.trouble {
+  --tone: var(--state-partial);
+  display: grid;
+  grid-template-columns: 0.9fr 1.1fr;
+  align-content: center;
+  gap: var(--space-4) var(--space-6);
+  width: 100%;
+  color: var(--ink);
+  text-align: left;
+}
+.trouble[data-mood="act"] {
+  --tone: var(--state-incorrect);
+}
+.trouble[data-mood="calm"] {
+  --tone: var(--tint-flag-a);
+}
+.trouble :where(h3, p, figure) {
+  margin: 0;
+}
+.trouble figure {
+  display: grid;
+  grid-row: 1 / 3;
+  place-items: center;
+  min-height: 18rem;
+  padding: var(--space-6);
+  border-radius: var(--r-xl);
+  background: color-mix(in srgb, var(--tone) 24%, var(--surface-card));
+}
+.trouble svg {
+  overflow: visible;
+}
+.trouble figure svg {
+  width: 100%;
+  height: auto;
+  fill: color-mix(in srgb, var(--tone) 82%, var(--ink));
+}
+.line {
+  fill: none;
+  stroke: color-mix(in srgb, var(--tone) 82%, var(--ink));
+  stroke-width: 9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.soft {
+  opacity: 0.42;
+}
+.paper {
+  fill: var(--surface-card);
+}
+.mark {
+  fill: none;
+  stroke: var(--surface-card);
+  stroke-width: 7;
+  stroke-linecap: round;
+}
+.line[data-fill] {
+  stroke-dasharray: 1;
+  animation: fill calc(var(--motion-slow-reveal) * 2) var(--motion-ease-out);
+}
+@keyframes fill {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+.line[data-needle] {
+  transform-origin: 150px 86px;
+  animation: sweep calc(var(--motion-slow-reveal) * 2) var(--motion-ease-out);
+}
+@keyframes sweep {
+  from {
+    rotate: -120deg;
+  }
+}
+.trouble > div:not(.row) {
+  display: grid;
+  align-content: end;
+  gap: var(--space-3);
+}
+.trouble h3 {
+  color: color-mix(in srgb, var(--tone) 62%, var(--ink));
+  font-size: var(--type-4xl);
+  font-weight: 750;
+  line-height: 1.08;
+  letter-spacing: -0.04em;
+  text-wrap: balance;
+}
+.trouble p {
+  font-size: var(--type-lg);
+  line-height: 1.5;
+}
+.trouble .safe {
+  display: flex;
+  gap: var(--space-2);
+  font-weight: 600;
+}
+.safe svg {
+  flex: none;
+  margin-top: 0.25em;
+  color: color-mix(in srgb, var(--tone) 72%, var(--ink));
+}
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  align-self: start;
+  gap: var(--space-2);
+}
+.trouble summary {
+  width: fit-content;
+  color: var(--ink-muted);
+  font-size: var(--type-base);
+  cursor: pointer;
+}
+.trouble details p {
+  margin-top: var(--space-2);
+  color: var(--ink-muted);
+  font-size: var(--type-md);
+  overflow-wrap: anywhere;
+}
+@media (max-width: 760px) {
+  .trouble {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .trouble figure {
+    min-height: 9rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .line[data-fill],
+  .line[data-needle] {
+    animation: none;
+  }
+}
+
+/* ================ the band ================ */
+:global(dialog[data-look="band"]) .trouble {
+  grid-template-columns: 11rem minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-7);
+  padding-right: var(--space-7);
+}
+:global(dialog[data-look="band"]) .trouble figure {
+  grid-row: auto;
+  min-height: 0;
+  padding: 0;
+  background: none;
+}
+:global(dialog[data-look="band"]) .trouble > div:not(.row) {
+  gap: var(--space-2);
+}
+:global(dialog[data-look="band"]) .trouble h3 {
+  font-size: var(--type-5xl);
+}
+:global(dialog[data-look="band"]) .trouble .row {
+  align-self: center;
+  max-width: 24rem;
+}
+
+/* ================ no box ================ */
+:global(dialog[data-look="open"]) .trouble {
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr);
+  align-items: center;
+  gap: var(--space-6) 5rem;
+}
+:global(dialog[data-look="open"]) .trouble figure {
+  order: 2;
+  grid-row: auto;
+  min-height: 0;
+  padding: 0;
+  background: none;
+}
+:global(dialog[data-look="open"]) .trouble h3 {
+  font-size: var(--type-8xl);
+  line-height: 0.98;
+  letter-spacing: -0.055em;
+}
+:global(dialog[data-look="open"]) .trouble p {
+  font-size: var(--type-2xl);
+}
+:global(dialog[data-look="open"]) .trouble .safe {
+  font-size: var(--type-xl);
+}
+:global(dialog[data-look="open"]) .trouble details p {
+  font-size: var(--type-base);
+}
+:global(dialog[data-look="open"]) .trouble .row {
+  order: 3;
+  grid-column: 1 / -1;
+}

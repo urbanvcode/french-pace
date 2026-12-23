@@ -61,7 +61,7 @@ export const firstSteps: FirstStep[] = [
       en: "Today's activities wait on Home.",
     },
     href: "/",
-    action: { fr: "Tableau de bord", en: "Home" },
+    action: { fr: "Accueil", en: "Home" },
   },
 ];
 

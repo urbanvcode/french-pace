@@ -400,8 +400,8 @@ test("audio is fully prepared before play and one recording drives both speakers
     path: info.outputPath("animated-listening-desktop.png"),
   });
   await page.setViewportSize({ width: 390, height: 844 });
-  expect(
-    await page.evaluate(
+  await expect.poll(() =>
+    page.evaluate(
       () => document.documentElement.scrollWidth <= innerWidth,
     ),
   ).toBe(true);
@@ -453,12 +453,12 @@ test("U.7: the sound popup and this screen are one player, and the transcript st
   const player = page.getByRole("region", { name: "Document sonore" });
   const listen = player.getByRole("button", { name: "Écouter le document", exact: true });
   await expect(listen).toBeEnabled();
-  const pill = page.locator(".global-audio-pill");
+  const pill = page.locator("[data-sound]");
   await expect(pill, "a screen waiting to be played doesn't take the popup").toHaveCount(0);
   await listen.click();
   await expect(pill).toBeVisible();
   await page.locator("[data-sound-entry]:visible").click();
-  const panel = page.locator("[data-panel=sound]");
+  const panel = page.locator('[data-shelf-panel="sound"]');
   await expect(panel.locator("[data-sound-title]")).toHaveText(listeningExercise.title);
   await expect(panel.locator("[data-sentence]"), "the text is what's being tested").toHaveCount(0);
 
@@ -479,10 +479,15 @@ test("U.7: the sound popup and this screen are one player, and the transcript st
   const realRate = () => page.evaluate(() => (window as unknown as { __audios: HTMLAudioElement[] }).__audios.at(-1)?.playbackRate);
   expect(await realRate()).toBe(screenRate);
   // Speed from the popup is the screen's speed, saved where the screen keeps it.
-  await panel.getByRole("button", { name: "1,15×" }).click();
+  // One button goes through the speeds.
+  const speed = panel.getByRole("button", { name: /^Vitesse : / });
+  for (let press = 0; press < 6 && !/^Vitesse : 1,15/.test((await speed.getAttribute("aria-label")) ?? ""); press++) {
+    const before = await speed.getAttribute("aria-label");
+    await speed.click();
+    await expect(speed).not.toHaveAttribute("aria-label", before!);
+  }
   await expect.poll(realRate).toBe(1.15);
   await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem("frenchprep:listening:player-test") || "{}").speed)).toBe(1.15);
-  await expect(panel.getByRole("button", { name: "1,15×" })).toHaveAttribute("aria-pressed", "true");
 
   // The screen moves the popup.
   await slider.press("Home");
@@ -494,6 +499,8 @@ test("U.7: the sound popup and this screen are one player, and the transcript st
 
   // Revealed here, the sentence shows there too.
   await player.getByRole("button", { name: "Afficher la transcription", exact: true }).click();
+  // A press on the page closes the row's window.
+  await page.locator("[data-sound-entry]:visible").click();
   await expect(panel.locator("[data-sentence]")).toContainText(listeningExercise.turns[0].text.slice(0, 20));
 
   // Stop leaves the popup and the screen paused where it was.

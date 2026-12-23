@@ -111,8 +111,8 @@ async function routeSound(page: Page) {
   return { texts, speeds };
 }
 
-const pill = (page: Page) => page.locator(".global-audio-pill");
-const panel = (page: Page) => page.locator("[data-panel=sound]");
+const pill = (page: Page) => page.locator("[data-sound]");
+const panel = (page: Page) => page.locator('[data-shelf-panel="sound"]');
 const bar = (page: Page) => panel(page).getByRole("slider", { name: /Position/ });
 const position = async (page: Page) => Number(await bar(page).inputValue());
 
@@ -204,9 +204,11 @@ test.describe("a long article, read as several clips", () => {
     test.setTimeout(60000);
     const sound = await startArticle(page);
     await openPanel(page);
-    const chip = panel(page).getByRole("button", { name: "1,25×" });
-    await chip.click();
-    await expect(chip).toHaveAttribute("aria-pressed", "true");
+    // One press goes to the next speed.
+    const speed = panel(page).locator("[data-sound-speed]");
+    await expect(speed).toHaveText("1×");
+    await speed.click();
+    await expect(speed).toHaveText("1,25×");
     expect(await playingRate(page)).toBe(1.25);
     expect(sound.texts.length).toBe(1);
     expect(new Set(sound.speeds)).toEqual(new Set(["1"]));
@@ -223,10 +225,10 @@ test.describe("a long article, read as several clips", () => {
     const sound = await startArticle(page);
     await openPanel(page);
     await panel(page).getByRole("button", { name: "Mettre en pause la lecture audio" }).click();
-    await expect(panel(page)).toContainText("Lecture en pause");
+    await expect(panel(page)).toContainText("En pause");
     await drag(page, 0.8);
     await expect.poll(() => sound.texts.length).toBe(2);
-    await expect(panel(page)).toContainText("Lecture en pause");
+    await expect(panel(page)).toContainText("En pause");
     await expect.poll(() => paused(page)).toBe(true);
     // The seek settles on its clip a moment after the drag (12.17: a heavier page showed the race);
     // read the place once two readings agree.
@@ -283,11 +285,11 @@ test.describe("a long article, read as several clips", () => {
     await expect.poll(() => paused(page)).toBe(false);
     expect(await playingRate(page)).toBe(0.75);
     await openPanel(page);
-    await expect(panel(page).getByRole("button", { name: "0,75×" })).toHaveAttribute("aria-pressed", "true");
+    await expect(panel(page).locator("[data-sound-speed]")).toHaveText("0,75×");
   });
 
   for (const [width, height] of [[1440, 900], [1024, 620], [390, 844]] as const)
-    test(`${width} by ${height}: the panel has its whole place, inside the window, with the page blurred behind it`, async ({ page }) => {
+    test(`${width} by ${height}: the player has its whole place, inside the window`, async ({ page }) => {
       await page.setViewportSize({ width, height });
       await startArticle(page);
       await openPanel(page);
@@ -298,17 +300,6 @@ test.describe("a long article, read as several clips", () => {
       expect(box.y).toBeGreaterThanOrEqual(0);
       expect(box.x + box.width).toBeLessThanOrEqual(width);
       expect(box.y + box.height).toBeLessThanOrEqual(height);
-      // A transform or filter on an ancestor would take the panel's place and its blur.
-      const traps = await panel(page).evaluate((node) => {
-        const found: string[] = [];
-        for (let up = node.parentElement; up; up = up.parentElement) {
-          const style = getComputedStyle(up);
-          if (style.transform !== "none" || style.filter !== "none" || style.backdropFilter !== "none" || style.perspective !== "none")
-            found.push(up.className.toString().slice(0, 40));
-        }
-        return found;
-      });
-      expect(traps).toEqual([]);
       await expect(panel(page).getByRole("button", { name: "Avancer de 10 secondes" })).toBeInViewport();
     });
 
@@ -349,6 +340,7 @@ test.describe("a long article, read as several clips", () => {
     await page.locator("#u7-away").dispatchEvent("click");
     await expect(page).toHaveURL(/\/grammar$/);
     await expect(pill(page)).toBeVisible();
+    await openPanel(page);
     await expect(panel(page).locator("[data-sound-back]")).toBeVisible();
     await panel(page).locator("[data-sound-back]").click();
     await expect(page).toHaveURL(new RegExp(`/easy-news/${storyId}$`));
@@ -359,7 +351,7 @@ test.describe("a long article, read as several clips", () => {
     const sound = await startArticle(page);
     // The row shows the sound as one mark; its stop is in the panel the mark opens.
     await openPanel(page);
-    await pill(page).getByRole("button", { name: /Arrêter/ }).first().click();
+    await panel(page).getByRole("button", { name: /Arrêter/ }).click();
     await expect(pill(page)).toHaveCount(0);
     await page.waitForTimeout(400);
     expect(sound.texts.length).toBe(1);
@@ -376,7 +368,7 @@ test.describe("a long article, read as several clips", () => {
       ).length,
     );
     expect(moving).toBe(0);
-    await expect(panel(page).getByRole("button", { name: "1,25×" })).toBeVisible();
+    await expect(panel(page).locator("[data-sound-speed]")).toBeVisible();
   });
 });
 
@@ -441,8 +433,8 @@ test.describe("a word and what can't seek", () => {
     await expect(panel(page).locator("[data-seek-total]")).not.toContainText("≈");
     await panel(page).getByRole("button", { name: "Avancer de 10 secondes" }).click();
     await expect.poll(() => position(page)).toBeGreaterThanOrEqual(10);
-    await panel(page).getByRole("button", { name: "0,75×" }).click();
-    expect(await playingRate(page)).toBe(0.75);
+    await panel(page).locator("[data-sound-speed]").click();
+    expect(await playingRate(page)).toBe(1.25);
     await expect(panel(page).locator("[data-sound-reason]")).toHaveCount(0);
   });
 
@@ -471,39 +463,17 @@ test.describe("a word and what can't seek", () => {
       await button.click({ force: true });
       await expect(pill(page)).toBeVisible();
     }
-    for (const chip of await panel(page).getByRole("group", { name: "Vitesse de lecture" }).getByRole("button").all())
-      await expect(chip).toBeDisabled();
+    await expect(panel(page).locator("[data-sound-speed]")).toHaveAttribute("aria-disabled", "true");
     // It can still pause and stop, which it really can do.
     await panel(page).getByRole("button", { name: "Mettre en pause la lecture audio" }).click();
-    await expect(panel(page)).toContainText("Lecture en pause");
+    await expect(panel(page)).toContainText("En pause");
     expect(await page.evaluate(() => (window as unknown as { __speech: { paused: boolean } }).__speech.paused)).toBe(true);
     await panel(page).getByRole("button", { name: "Reprendre la lecture audio" }).click();
-    await expect(panel(page)).toContainText("Lecture en cours");
+    await expect(panel(page)).toContainText("Vous écoutez");
     await panel(page).getByRole("button", { name: /Arrêter/ }).click();
     await expect(pill(page)).toHaveCount(0);
     expect(await page.evaluate(() => (window as unknown as { __speech: { cancelled: number } }).__speech.cancelled)).toBeGreaterThan(1);
   });
-
-  const shotsFolder = process.env.FRENCHPREP_U7_SHOTS_DIR;
-  for (const [width, height] of [[1440, 900], [390, 844]] as const)
-    for (const theme of ["light", "dark"] as const)
-      test(`shot: the browser's voice, ${width} px, ${theme}`, async ({ page }) => {
-        test.skip(!shotsFolder, "Only when FRENCHPREP_U7_SHOTS_DIR names a folder.");
-        await page.setViewportSize({ width, height });
-        await page.addInitScript((value) => {
-          localStorage.setItem("frenchprep:appearance", JSON.stringify({ theme: value, accent: "green" }));
-        }, theme);
-        await page.emulateMedia({ colorScheme: theme });
-        await fakeBrowserVoice(page);
-        await page.route("**/api/vocabulary/audio**", (route) =>
-          route.fulfill({ contentType: "audio/wav", body: Buffer.from("not a sound file") }),
-        );
-        const popup = await openWord(page);
-        await popup.getByRole("button", { name: "Écouter la prononciation" }).first().click();
-        await openPanel(page);
-        await page.waitForTimeout(500);
-        await page.screenshot({ path: `${shotsFolder}/4-browser-voice-${width}-${theme}.png` });
-      });
 
   test("recording and analysis keep their own modes, with no bar or speed", async ({ page }) => {
     await page.goto("/");
@@ -513,40 +483,18 @@ test.describe("a word and what can't seek", () => {
       await say({ recording: true });
       await expect(pill(page)).toBeVisible({ timeout: 800 });
     }).toPass();
-    await expect(pill(page)).toContainText("Écoute vocale active");
-    await expect(pill(page).getByRole("button", { name: "Terminer" })).toBeVisible();
-    await expect(pill(page).getByRole("slider")).toHaveCount(0);
+    // Its end is in the row itself; giving up is in the window.
+    await expect(pill(page)).toHaveAttribute("aria-label", "Enregistrement vocal en cours");
+    await expect(pill(page).getByRole("button", { name: "Terminer l’enregistrement" })).toBeVisible();
+    await openPanel(page);
+    await expect(panel(page)).toContainText("On vous écoute");
+    await expect(panel(page).getByRole("button", { name: "Abandonner" })).toBeVisible();
+    await expect(panel(page).getByRole("slider")).toHaveCount(0);
     await say({ analyzing: true });
-    await expect(pill(page)).toContainText("Analyse vocale en cours");
-    await expect(pill(page).getByRole("button", { name: "Annuler" })).toBeVisible();
-    await expect(pill(page).getByRole("slider")).toHaveCount(0);
+    await expect(pill(page)).toHaveAttribute("aria-label", "Analyse vocale en cours");
+    await expect(pill(page).getByRole("button", { name: "Annuler l’analyse vocale" })).toBeVisible();
+    await expect(panel(page).getByRole("slider")).toHaveCount(0);
     await say({});
     await expect(pill(page)).toHaveCount(0);
   });
-});
-
-const shotsDir = process.env.FRENCHPREP_U7_SHOTS_DIR;
-test.describe("review shots", () => {
-  test.skip(!shotsDir, "Only when FRENCHPREP_U7_SHOTS_DIR names a folder.");
-  for (const [width, height] of [[1440, 900], [390, 844]] as const)
-    for (const theme of ["light", "dark"] as const)
-      test(`${width} px, ${theme}`, async ({ page }) => {
-        test.setTimeout(120000);
-        const shot = (name: string) => page.screenshot({ path: `${shotsDir}/${name}-${width}-${theme}.png` });
-        await page.setViewportSize({ width, height });
-        await page.addInitScript((value) => {
-          localStorage.setItem("frenchprep:appearance", JSON.stringify({ theme: value, accent: "green" }));
-        }, theme);
-        await page.emulateMedia({ colorScheme: theme });
-        await startArticle(page);
-        await page.waitForTimeout(800);
-        await shot("1-card");
-        await openPanel(page);
-        await page.waitForTimeout(500);
-        await shot("2-panel-long-article");
-        await panel(page).getByRole("button", { name: "Mettre en pause la lecture audio" }).click();
-        await panel(page).getByRole("button", { name: "1,25×" }).click();
-        await page.waitForTimeout(300);
-        await shot("3-panel-paused-speed");
-      });
 });

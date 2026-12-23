@@ -10,6 +10,10 @@ import Surface from "@/components/ui/Surface";
 import { choicePromptLayout, quizQuestionParts } from "@/lib/quiz-question-text";
 import type { FormatPrompt, ItemMark } from "./formats";
 import type { QuizGradeBase } from "./quiz-session";
+import { useQuizLook } from "./quiz-look";
+import { speakable } from "./choice";
+import { SoundButton, useSound } from "./quiz-sound";
+import StageNumber from "./StageNumber";
 import s from "./FormatQuestion.module.css";
 
 const BLANK = /(_{2,}|-{3,}|\.{4,})/u;
@@ -87,9 +91,14 @@ export default function FormatStem({
   };
   const englishText = assist ? prompt.textEnglish?.trim() : "";
   const context = prompt.text;
+  const stage = useQuizLook() === "stage";
+  const sound = useSound();
+  // The wide card reads its question aloud, whatever its format; a format with its own tools keeps them.
+  const hear = stage && assist && speakable(prompt.text) ? <SoundButton sound={sound} id="stem" text={prompt.text} name="la question" /> : null;
   return (
     <div className={s.stemBlock}>
-      {prompt.section && <div className={s.section}>{prompt.section}</div>}
+      {stage && <StageNumber section={prompt.section} />}
+      {prompt.section && !stage && <div className={s.section}>{prompt.section}</div>}
       {layout.situation && (
         <Surface material="sunken" padding="compact" className={s.situation} data-format-situation>
           <span className={s.situationLabel}>La situation</span>
@@ -109,8 +118,9 @@ export default function FormatStem({
             </div>
           )}
         </div>
-        {(englishText || translatable || tools) && (
+        {(englishText || translatable || tools || hear) && (
           <ControlGroup bare aria-label="Aides pour la question" className={s.tools} data-format-tools>
+            {hear}
             {tools}
             {(englishText || (translatable && assist)) && (
               <ControlButton

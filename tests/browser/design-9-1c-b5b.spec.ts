@@ -124,10 +124,10 @@ test.describe("design 9.1c batch 5 round 2", () => {
         await settle(page, theme);
         const fire = (name: string, detail: unknown) => page.evaluate(([n, d]) => window.dispatchEvent(new CustomEvent(n as string, { detail: d })), [name, detail]);
         await fire("frenchprep_audio_state_changed", { playing: true, paused: false, text: "Pourtant, nous avons décidé de continuer la promenade.", modelName: "Neural voice", engine: "edge" });
-        await expect(page.locator(".global-audio-pill")).toBeVisible();
+        await expect(page.locator("[data-sound]")).toBeVisible();
         await settle(page, theme);
         await shot(page, "b5b-audio-playing");
-        measures["audio pill playing"] = await pixelContrast(page.locator(".global-audio-pill"));
+        measures["audio pill playing"] = await pixelContrast(page.locator("[data-sound]"));
         await scan(page, "audio playing");
         await fire("frenchprep_audio_state_changed", { playing: true, paused: true, text: "Pourtant, nous avons décidé de continuer.", modelName: "Neural voice", fallbackMessage: "Voix de secours utilisée." });
         await settle(page, theme);
@@ -160,7 +160,7 @@ test.describe("design 9.1c batch 5 round 2", () => {
         };
         await stubs(page, queue);
         await page.goto("/writing");
-        const bar = page.locator(".ai-job-bar");
+        const bar = page.locator("[data-shelf-button='queue']");
         await expect(bar).toBeVisible();
         await settle(page, theme);
         await shot(page, "b5b-queue-expanded");
@@ -175,10 +175,10 @@ test.describe("design 9.1c batch 5 round 2", () => {
       test("queue collapsed", async ({ page }) => {
         await stubs(page, { jobs: [{ id: "j3", label: "Série de mots", status: "completed", createdAt: now() }], words: [], settings: { paused: false, autoClose: false } });
         await page.goto("/writing");
-        await expect(page.locator(".ai-job-bar")).toBeVisible();
+        await expect(page.locator("[data-shelf-button='queue']")).toBeVisible();
         await settle(page, theme);
         await shot(page, "b5b-queue-collapsed");
-        measures["job bar collapsed"] = await pixelContrast(page.locator(".ai-job-bar"));
+        measures["job bar collapsed"] = await pixelContrast(page.locator("[data-shelf-button='queue']"));
         save();
       });
 

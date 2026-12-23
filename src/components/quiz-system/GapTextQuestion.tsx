@@ -7,6 +7,8 @@ import { useQuizLook } from "./quiz-look";
 import { ControlGroup } from "@/components/ui/ControlButton";
 import SurfaceButton from "@/components/ui/SurfaceButton";
 import GrammarInteractiveText from "@/components/grammar/GrammarInteractiveText";
+import ListeningAvatar from "@/components/flashcards/ListeningAvatar";
+import { speakerGender } from "@/components/flashcards/DialogueText";
 import FormatStem, { FormatFeedback, MarkIcon } from "./FormatStem";
 import { gapMark, type GapTextAnswer, type GapTextGrade, type GapTextQuestionData } from "./formats";
 import { SoundButton, SoundError, useSound } from "./quiz-sound";
@@ -35,7 +37,8 @@ export default function GapTextQuestion({ question, answer, setAnswer, locked, r
   const [editing, setEditing] = useState<string | null>(null);
   const [english, setEnglish] = useState(englishAtStart);
   const sound = useSound();
-  const deckLook = useQuizLook() === "deck";
+  const stage = useQuizLook() === "stage";
+  const deckLook = useQuizLook() !== "framed";
   const baseId = useId();
   const rows = useRef<(HTMLButtonElement | null)[]>([]);
   const refocus = useRef(false);
@@ -129,9 +132,13 @@ export default function GapTextQuestion({ question, answer, setAnswer, locked, r
           const spoken = hearable(turn.french);
           return (
             <div key={index} className={`${s.turn} ${turn.speaker === "B" ? s.turnRight : ""}`} data-turn={index + 1}>
-              <span className={s.avatar} aria-hidden="true">
-                {names ? name.charAt(0).toLocaleUpperCase("fr") : turn.speaker}
-              </span>
+              {stage ? (
+                <ListeningAvatar seed={name} gender={speakerGender(name, turn.speaker === "B" ? 1 : 0)} small />
+              ) : (
+                <span className={s.avatar} aria-hidden="true">
+                  {names ? name.charAt(0).toLocaleUpperCase("fr") : turn.speaker}
+                </span>
+              )}
               <div className={s.bubble}>
                 <span className={s.speakerName}>{name}</span>
                 <p lang="fr" className={s.turnText}>
@@ -202,8 +209,9 @@ export default function GapTextQuestion({ question, answer, setAnswer, locked, r
           </div>
           <div role="radiogroup" aria-labelledby={`${baseId}-label`} className={s.choiceRows} onKeyDown={onPanelKey}>
             {active.options.map((option, index) => (
+              <Fragment key={`${active.id}-${index}`}>
               <AnswerRow
-                key={`${active.id}-${index}`}
+                letter={stage ? "ABCDEFGH"[index] : undefined}
                 ref={(element) => {
                   rows.current[index] = element;
                 }}
@@ -216,6 +224,8 @@ export default function GapTextQuestion({ question, answer, setAnswer, locked, r
               >
                 <span lang="fr">{option}</span>
               </AnswerRow>
+              {stage && assist && <SoundButton sound={sound} id={`option-${active.id}-${index}`} text={option} name={`la réponse ${"ABCDEFGH"[index]}`} />}
+              </Fragment>
             ))}
           </div>
           {!firstOpen && <p className={s.choicesNote}>Toutes les lacunes sont remplies. Vous pouvez en modifier une avant de corriger.</p>}
