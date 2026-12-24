@@ -29,6 +29,7 @@ export default function ScriptWriterSetting({ en }: { en: boolean }) {
   const areas: { id: ScriptArea; label: string; meta: string }[] = [
     { id: "listening", label: say("Listening", "Écoutes"), meta: say("What people say in the audio.", "Ce que disent les gens dans l’audio.") },
     { id: "speaking", label: say("Speaking", "Oral"), meta: say("The other person’s lines and your model answers.", "Les répliques de l’autre et vos réponses modèles.") },
+    { id: "reading", label: say("Reading", "Lectures"), meta: say("The texts you read. Their questions stay with Luna.", "Les textes à lire. Leurs questions restent avec Luna.") },
     { id: "writing", label: say("Writing", "Écrit"), meta: say("The messages and texts you read, and the model answers. Never your corrections.", "Les messages et les textes à lire, et les exemples de réponse. Jamais vos corrections.") },
   ];
   return (

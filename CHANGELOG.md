@@ -2,6 +2,24 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 2.0.15+14 — 2026-12-24
+
+In development.
+
+### Reading: texts people really read
+
+- **Texts are written first, on their own**, and their questions afterwards. They sound like something posted, sent or published, instead of a summary of the day’s lesson, and the day’s words only come if they fit.
+- **A long reading follows the official papers**: notices and messages, then rules, services and work, then a local article where people disagree and a press text with a position. It is sometimes a page of a story, as in the TCF.
+- A remark from the checks now changes a few words of a text, and never rewrites it.
+- Shorter readings, your own readings and « Créer une leçon » work the same way with a Codex connection.
+- **Réglages, « Dialogues et textes »**: a new « Lectures » row. Luna is our recommendation, Astra is an option within the same weekly limit.
+
+### Listening: closer to the TCF and the TEF
+
+- Compared with the official samples: announcements and messages are shorter and come to the point; the street interview is about a question people debate; more scenes take place at work or with a service.
+- The long recording is an interview or a report, as in the TEF, or a talk about a subject, as in the TCF.
+- Some questions are a beginning to finish, such as « La personne appelle pour… ».
+
 ## 2.0.15+13 — 2026-12-24
 
 In development.

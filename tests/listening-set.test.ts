@@ -72,6 +72,10 @@ test("the prompts stay short, and plain questions are asked for and checked", ()
   assert.match(heavyWording("Pourquoi une nouvelle commande chez l’imprimeur de la rue Principale serait-elle désormais inutile pour le marché de samedi ?", [])!, /mots/u);
 });
 
+test("the long one is an interview or a talk, whichever exam it takes after", () => {
+  assert.deepEqual([listeningPieces("talk")[6].genre, listeningPieces("talk", true)[6].genre, listeningPieces("story", true)[6].genre], ["Reportage", "Exposé", "Récit"]);
+});
+
 test("which activities get one, and how a recording is named", () => {
   assert.equal(isListeningSet(activity()), true);
   assert.equal(isListeningSet(activity({ minutes: 20 })), false);
