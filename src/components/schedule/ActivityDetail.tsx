@@ -130,7 +130,7 @@ export default function ActivityDetail({
               <InteractiveText text={paragraph} contextText={activity.guidance} />
             </p>
           ))}
-          {!!activity.focusItems?.length && (
+          {!!activity.focusItems?.length && !(activity.skill === "vocabulary" && activity.learningStage === "recall") && (
             <ul className={s.words} aria-label="Mots et expressions" data-part="detail-focus">
               {activity.focusItems.map((item) => (
                 <li key={item}>

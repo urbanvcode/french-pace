@@ -1095,7 +1095,7 @@ test("activity collection scales through cards and sortable lists with shared fi
   await expect(collection.locator("article")).toHaveCount(1);
   await collection.getByRole("button", { name: "Effacer la recherche" }).click();
   await filter.click();
-  await panel.getByRole("group", { name: "Étape" }).getByRole("button", { name: /^Rappel espacé/ }).click();
+  await panel.getByRole("group", { name: "Étape" }).getByRole("button", { name: /^De mémoire/ }).click();
   await page.keyboard.press("Escape");
   await expect(collection.locator("article")).toHaveCount(10);
   await page.reload();

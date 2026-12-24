@@ -42,7 +42,7 @@ export const stageLabels: Record<LearningStage, string> = {
   recognition: "Repérage",
   application: "Mise en pratique",
   correction: "Correction",
-  recall: "Rappel espacé",
+  recall: "De mémoire",
   simulation: "Simulation chronométrée",
 };
 
