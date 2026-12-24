@@ -12,7 +12,7 @@ export const AI_FEATURES = {
   "grammar-activity": "Rédaction d’une activité de grammaire",
   "reading-set-writing": "Rédaction des textes d’une lecture",
   "reading-set-check": "Relecture des questions d’une lecture",
-  "spoken-script": "Écriture d’un dialogue",
+  "spoken-script": "Écriture d’un dialogue ou d’un texte",
   "listening-questions": "Questions d’une écoute",
   "listening-check": "Relecture d’une écoute",
   "atelier-writing": "Rédaction d’un atelier",

@@ -7,7 +7,7 @@ import SettingsPanel, { SettingNote, SettingRow } from "@/components/ui/Settings
 import Slider from "@/components/ui/Slider";
 import Tabs from "@/components/ui/Tabs";
 import { DialogueIcon, RestartIcon, iconSize } from "@/components/ui/icons";
-import { CAP_RANGE, KEEP_RANGE, RECOMMENDED, isRecommended, type ScriptArea, type WriterState } from "@/lib/spoken-script/choice";
+import { CAP_RANGE, KEEP_RANGE, RECOMMENDED, SCRIPT_AREAS, isRecommended, type ScriptArea, type WriterState } from "@/lib/spoken-script/choice";
 import { useScriptWriter } from "@/lib/spoken-script/use-script-writer";
 import { useAIProvider } from "@/lib/use-ai-provider";
 
@@ -24,22 +24,23 @@ export default function ScriptWriterSetting({ en }: { en: boolean }) {
   const [held, setHeld] = useState<{ cap?: number; keep?: number }>({});
   if (!on) return null;
   const say = (english: string, french: string) => (en ? english : french);
-  const settings = { ...(state?.settings ?? RECOMMENDED), ...held }, off = busy || !state, astra = settings.listening === "astra" || settings.speaking === "astra";
+  const settings = { ...(state?.settings ?? RECOMMENDED), ...held }, off = busy || !state, astra = SCRIPT_AREAS.some((area) => settings[area] === "astra");
   const save = async (change: Parameters<typeof choose>[0]) => { await choose(change); setHeld({}); };
   const areas: { id: ScriptArea; label: string; meta: string }[] = [
     { id: "listening", label: say("Listening", "Écoutes"), meta: say("What people say in the audio.", "Ce que disent les gens dans l’audio.") },
     { id: "speaking", label: say("Speaking", "Oral"), meta: say("The other person’s lines and your model answers.", "Les répliques de l’autre et vos réponses modèles.") },
+    { id: "writing", label: say("Writing", "Écrit"), meta: say("The messages and texts you read, and the model answers. Never your corrections.", "Les messages et les textes à lire, et les exemples de réponse. Jamais vos corrections.") },
   ];
   return (
     <SettingsPanel
       icon={<DialogueIcon size={iconSize.md} />}
-      title={say("Writing the dialogues", "Écriture des dialogues")}
+      title={say("Dialogues and texts", "Dialogues et textes")}
       meta={say("For your plan, your own activities and the lessons you create. Astra was the most natural in our tests; exercises, questions and checks stay with Luna.", "Pour votre parcours, vos activités et les leçons que vous créez. Astra est le plus naturel dans nos essais ; exercices, questions et vérifications restent à Luna.")}
       actions={state && !isRecommended(state.settings) ? <ControlButton size="row" variant="secondary" disabled={busy} icon={<RestartIcon size={iconSize.md} aria-hidden="true" />} onClick={() => void save(RECOMMENDED)}>{say("Recommended settings", "Réglages conseillés")}</ControlButton> : undefined}
       data-script-writer
     >
       {areas.map(({ id, label, meta }) => (
-        <SettingRow key={id} label={label} meta={meta} control={<Tabs label={label} value={settings[id]} onChange={(next) => void save({ [id]: next })} items={[{ id: "astra", label: say("Astra (recommended)", "Astra (recommandé)"), disabled: off }, { id: "luna", label: "Luna", disabled: off }]} />} />
+        <SettingRow key={id} label={label} meta={meta} control={<Tabs label={label} value={settings[id]} onChange={(next) => void save({ [id]: next })} items={(["astra", "luna"] as const).map((writer) => ({ id: writer, label: `${writer === "astra" ? "Astra" : "Luna"}${RECOMMENDED[id] === writer ? say(" (recommended)", " (recommandé)") : ""}`, disabled: off }))} />} />
       ))}
       {astra && (
         <>

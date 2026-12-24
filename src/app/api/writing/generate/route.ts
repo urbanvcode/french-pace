@@ -14,6 +14,9 @@ import { writingFromRecipe, writingInputFromRequest } from "@/lib/lesson-creator
 import type { WritingResult } from "@/lib/generation/recipes/writing";
 import { lessonCreatorEngineOn, runLessonJob } from "@/lib/server/lesson-creator-engine";
 import { saveGeneratedWriting } from "@/lib/server/lesson-creator-save";
+import { writeScript } from "@/lib/server/script-writer";
+import { classifyGenerationError } from "@/lib/ai/telemetry";
+import { WRITTEN_BRIEF } from "@/lib/spoken-script/writing";
 
 async function queuedPOST(req: Request) {
   try {
@@ -65,12 +68,11 @@ async function queuedPOST(req: Request) {
         : "");
     if (b.provider === "manual" && !b.response)
       return Response.json({ prompt });
-    const result = generatedWritingSchema.parse(
-      parseJson(
-        b.response ??
-          (await generate(b.provider, prompt, { feature: "lesson-creator-writing", task: "writing-assistance" })),
-      ),
-    );
+    const usual = async () => generatedWritingSchema.parse(parseJson(b.response ?? (await generate(b.provider, prompt, { feature: "lesson-creator-writing", task: "writing-assistance" }))));
+    // The texts to read come from people, as in the activities; a reply that can't be used is asked for the usual way.
+    const result = b.provider === "codex-cli" && !b.response
+      ? await writeScript("writing", `${WRITTEN_BRIEF}\n\n${prompt}`, {}).then((reply) => generatedWritingSchema.parse(parseJson(reply))).catch((error) => { if (classifyGenerationError(error) === "cancelled") throw error; return usual(); })
+      : await usual();
     const saved = await saveGeneratedWriting({ exam: b.exam, task: b.task, lessonId: source?.id, result });
     return Response.json({ id: saved.id });
   } catch (e) {

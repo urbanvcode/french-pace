@@ -13,11 +13,12 @@ const writer = z.enum(["astra", "luna"]);
 export const scriptSettingsSchema = z.object({
   listening: writer,
   speaking: writer,
+  writing: writer,
   cap: z.number().int().min(CAP_RANGE.min).max(CAP_RANGE.max),
   keep: z.number().int().min(KEEP_RANGE.min).max(KEEP_RANGE.max),
 });
 const storedSchema = z.object({
-  settings: z.object({ listening: writer.catch(RECOMMENDED.listening), speaking: writer.catch(RECOMMENDED.speaking), cap: scriptSettingsSchema.shape.cap.catch(RECOMMENDED.cap), keep: scriptSettingsSchema.shape.keep.catch(RECOMMENDED.keep) }).catch({ ...RECOMMENDED }),
+  settings: z.object({ listening: writer.catch(RECOMMENDED.listening), speaking: writer.catch(RECOMMENDED.speaking), writing: writer.catch(RECOMMENDED.writing), cap: scriptSettingsSchema.shape.cap.catch(RECOMMENDED.cap), keep: scriptSettingsSchema.shape.keep.catch(RECOMMENDED.keep) }).catch({ ...RECOMMENDED }),
   told: z.boolean().catch(false),
   uses: z.array(z.string()).catch([]),
   last: z.object({ reason: z.enum(["cap", "allowance", "refused"]), at: z.string() }).nullable().catch(null),

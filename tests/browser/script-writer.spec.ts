@@ -3,7 +3,7 @@ import { test, expect, type Page } from "./fixtures";
 
 /** Who writes the dialogues: said once on a listening activity, and kept in Réglages. */
 async function answers(page: Page) {
-  const state = { settings: { listening: "astra", speaking: "astra", cap: 15, keep: 20 }, told: false, used: 3, last: null as null | { reason: string; at: string } };
+  const state = { settings: { listening: "astra", speaking: "astra", writing: "luna", cap: 15, keep: 20 }, told: false, used: 3, last: null as null | { reason: string; at: string } };
   await page.addInitScript(() => localStorage.setItem("frenchprep:ai-provider", "codex-cli"));
   await page.route("**/api/script-writer", (route) => {
     if (route.request().method() === "PATCH") { Object.assign(state.settings, route.request().postDataJSON()); state.told = true; }
@@ -25,11 +25,14 @@ test("Réglages: listening and speaking apart, the learner's own limits, and one
   await page.keyboard.press("ArrowRight");
   await expect(panel.locator("[data-astra-used]")).toHaveText("3 / 20");
   await expect.poll(() => state.settings.cap).toBe(20);
+  await expect(panel.getByRole("tab", { name: "Luna (recommandé)" })).toHaveCount(1);
   await panel.getByRole("tablist", { name: "Oral" }).getByRole("tab", { name: "Luna" }).click();
-  await expect.poll(() => state.settings).toEqual({ listening: "astra", speaking: "luna", cap: 20, keep: 20 });
+  await expect.poll(() => state.settings).toEqual({ listening: "astra", speaking: "luna", writing: "luna", cap: 20, keep: 20 });
+  await panel.getByRole("tablist", { name: "Écrit" }).getByRole("tab", { name: "Astra" }).click();
+  await expect.poll(() => state.settings.writing).toBe("astra");
   await reset.click();
   await expect(panel.locator("[data-astra-used]")).toHaveText("3 / 15");
-  await expect.poll(() => state.settings).toEqual({ listening: "astra", speaking: "astra", cap: 15, keep: 20 });
+  await expect.poll(() => state.settings).toEqual({ listening: "astra", speaking: "astra", writing: "luna", cap: 15, keep: 20 });
   await expect(reset).toHaveCount(0);
 });
 

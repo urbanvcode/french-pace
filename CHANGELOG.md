@@ -2,6 +2,19 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 2.0.15+12 — 2026-12-24
+
+In development.
+
+### Writing: something real to answer
+
+- **New writing tasks start from people.** When you write to somebody, you now see the message they sent you, with a real question in it. The two opinions of a TCF task 3 come from people who each have their own reason.
+- The day’s words are offered only when they suit the situation; the task no longer forces them.
+- **Model answers are written on their own first**, the way a good learner would answer, then translated and analysed word for word. They answer the message and the documents you were given.
+- The same goes for your own writing activities and for « Créer une leçon ».
+- **Réglages, « Dialogues et textes »** (formerly « Écriture des dialogues »): a new « Écrit » row. Luna is our recommendation there, Astra is an option and counts in the same weekly limit. Corrections never change.
+- With another AI connection than Codex, writing keeps the earlier way.
+
 ## 2.0.15+11 — 2026-12-24
 
 In development.

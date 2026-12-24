@@ -47,7 +47,8 @@ export function checkExerciseFitsActivity(activity: Activity, exercise: Activity
     const task = writingTaskSpec(activityWritingTask(activity));
     if (exercise.format !== "writing")
       throw new Error(`missionFit : cette activité est une production écrite (${task.examLabel} · ${task.label}). Utilisez le format writing.`);
-    if (exercise.documents.length !== task.documents)
+    const received = !task.documents && exercise.documents.length === 1 && !!exercise.documents[0].received;
+    if (exercise.documents.length !== task.documents && !received)
       throw new Error(
         task.documents
           ? `missionFit : ${task.label} exige exactement ${task.documents} document${task.documents > 1 ? "s" : ""} dans documents, séparé${task.documents > 1 ? "s" : ""} de la consigne. Ne les recopiez pas dans instructions.`

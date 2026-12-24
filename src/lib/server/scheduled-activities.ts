@@ -98,6 +98,7 @@ import { DONE_KEY, doneTexts, isSet, questionsOf, setFeedback } from "@/lib/read
 import { isReadingSet } from "@/lib/reading-set/shape";
 import type { SetCall } from "@/lib/reading-set/write";
 import type { ScriptCall } from "@/lib/spoken-script/write";
+import { generateWrittenTask } from "./written-tasks";
 import { generateSpokenListening, listeningScriptCall, writesSpokenScript } from "./listening-scripts";
 import { atelierCall, atelierOn, finishAtelier, generateAtelier, missedIn } from "./ateliers";
 import { recordMistakes } from "./mistakes";
@@ -821,6 +822,8 @@ export async function generateActivityAttempt(
   readingSet?: SetCall;
   /** Tests write a spoken listening with it. */
   spokenScript?: ScriptCall;
+  /** Tests write a writing task with it. */
+  writtenTask?: (prompt: string) => Promise<string>;
   },
   generator?: Generator,
   prepareAudio?: (
@@ -928,6 +931,22 @@ export async function generateActivityAttempt(
       });
       updateActivityPreparation(input.requestId, { stage: "ready" });
       return { attempt: await activityAttemptView(attempt.id) };
+    } catch (error) {
+      updateActivityPreparation(input.requestId, { stage: "failed", error: error instanceof Error ? error.message : "Échec de la préparation" });
+      await attemptFailure(attempt.id, token, error, "failed");
+      throw error;
+    }
+  }
+  if (planned.skill === "writing" && ((input.provider === "codex-cli" && !input.response && !generator && !activityEngineOn(planned, input.provider, input.response, generator)) || input.writtenTask)) {
+    updateActivityPreparation(input.requestId, { stage: "content", attemptId: attempt.id });
+    const token = await claimAttempt(attempt.id, "generating");
+    try {
+      if (await generateWrittenTask({ attempt, activity: planned, token, context: (await threadContextFor(input.scheduleId, planned)) + (await castPromptFor(attempt.id, input.activityId, recent)), call: input.writtenTask })) {
+        updateActivityPreparation(input.requestId, { stage: "ready" });
+        return { attempt: await activityAttemptView(attempt.id) };
+      }
+      // Nothing usable came back: the earlier way takes over, so the attempt is free again.
+      await db.scheduledActivityAttempt.updateMany({ where: { id: attempt.id, leaseToken: token }, data: { status: "pending", leaseToken: null, leaseUntil: null } });
     } catch (error) {
       updateActivityPreparation(input.requestId, { stage: "failed", error: error instanceof Error ? error.message : "Échec de la préparation" });
       await attemptFailure(attempt.id, token, error, "failed");

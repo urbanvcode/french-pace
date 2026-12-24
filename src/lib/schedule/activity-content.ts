@@ -40,6 +40,8 @@ export const activityExerciseSchema = z.discriminatedUnion("format", [
         z.object({
           title: z.string().trim().max(120).optional(),
           text: z.string().trim().min(40).max(1500),
+          /** What somebody wrote to the learner, who answers it: shown even where the exam gives no document. */
+          received: z.boolean().optional(),
         }),
       )
       .max(2)
