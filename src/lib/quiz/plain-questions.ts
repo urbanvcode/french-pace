@@ -14,9 +14,9 @@ export const PLAIN_QUESTIONS = `COMME AU TCF ET AU TEF : LE DOCUMENT PEUT ÊTRE 
 
 /** Grammar and vocabulary: the sentence carries the point, the question around it stays plain. */
 export const PLAIN_LANGUAGE_QUESTIONS = `LA QUESTION EST FACILE À LIRE, COMME AU TCF ET AU TEF : la difficulté est dans le point travaillé et dans la phrase à comprendre, jamais dans la consigne. Le niveau demandé ne concerne pas la façon de poser la question.
-- Une phrase à compléter se présente simplement : « Complétez la phrase. », autant de fois qu’il le faut. Ce qui aide à choisir est dans la phrase ou dans la petite situation, pas dans la consigne.
+- Une phrase à compléter se présente simplement : « Complétez la phrase. », autant de fois qu’il le faut. Ce qui aide à choisir est dans la phrase ou dans la petite situation, pas dans la consigne. Quand le format demande la phrase à trou dans la question elle-même, elle y reste.
 - Une question de sens tient en 12 mots au plus et dit la chose sans employer la forme étudiée : « Quelle phrase dit que le travail était fini avant ? », « Que dit cette phrase ? », « Que répond Nadia ? ».
-- Les sens proposés sont courts et concrets, de la même forme : « Le train était déjà parti. », « Le train partait à ce moment-là. ». Les phrases entières sont courtes et se disent tous les jours. Aucun mot plus difficile que le point travaillé.`;
+- Les sens proposés sont courts et concrets, de la même forme, dits comme à un ami et jamais comme une définition de dictionnaire : « Le train était déjà parti. », « Le train partait à ce moment-là. ». Les phrases entières sont courtes et se disent tous les jours. Aucun mot plus difficile que le point travaillé.`;
 
 /** What code can see of a question that is harder to read than its document. */
 export function heavyWording(question: string, options: string[]) {
