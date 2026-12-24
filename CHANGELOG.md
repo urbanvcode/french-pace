@@ -2,6 +2,15 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 2.0.15+15 — 2026-12-24
+
+In development.
+
+### Mock exams: listening that sounds like the real thing
+
+- New TCF and TEF listening exams have scripts where somebody speaks to somebody for a reason: guests explain what they do and what gets in the way, and in street interviews you understand who is for, against, or for on a condition.
+- Subjects are those people talk about: work, housing, transport, health, school, shopping, local life. Timing, number of questions and marking don’t change.
+
 ## 2.0.15+14 — 2026-12-24
 
 In development.
