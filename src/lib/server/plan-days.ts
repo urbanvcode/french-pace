@@ -3,7 +3,8 @@ import { randomUUID } from "node:crypto";
 import { turnDeadline } from "@/lib/ai/client";
 import type { CurriculumConfig } from "@/lib/ai/curriculum-generator";
 import { db } from "@/lib/db";
-import { isWritten, planWrittenDays, WRITTEN_AHEAD, type DaysWishes } from "@/lib/schedule/plan-days";
+import { isWritten, planWrittenDays, storyOf, WRITTEN_AHEAD, type DaysWishes } from "@/lib/schedule/plan-days";
+import { auditProgramme } from "@/lib/schedule/engine";
 import { addDays, dateOrdinal, inferWeekdays, readJson, type Activity } from "@/lib/schedule/planner";
 import { writeScript } from "./script-writer";
 
@@ -35,7 +36,11 @@ export const programmeWithDays = (id: string) => db.studySchedule.findUnique({ w
 /** A saved programme as the engine reads it: same dates, same minutes; what is before `from`, done or already written stays. */
 export async function programmeConfig(schedule: Programme, from: string, rewrite = false): Promise<CurriculumConfig> {
   const profile = readJson<Record<string, never>>(schedule.profileJson, {});
-  const kept = schedule.days.filter((day) => day.dateKey < from || day.completed || day.isRestDay || (!rewrite && isWritten(day.activitiesJson)));
+  const prepared = new Set((await db.scheduledActivityAttempt.findMany({ where: { scheduleId: schedule.id }, select: { activityId: true } })).map(({ activityId }) => activityId));
+  const begun = new Set(schedule.days.filter((day) => isWritten(day.activitiesJson) && readJson<Activity[]>(day.activitiesJson, []).some(({ id, checked }) => checked || prepared.has(id))).map(({ dateKey }) => dateKey));
+  const kept = schedule.days.filter((day) => day.dateKey < from || day.completed || day.isRestDay || (!rewrite && begun.has(day.dateKey)));
+  // Written but not begun: the same day, laid out again with what comes before it, so reviews never double up.
+  const stories = rewrite ? {} : Object.fromEntries(schedule.days.flatMap((day) => { const story = kept.includes(day) ? null : storyOf(day.dateKey, day.activitiesJson); return story ? [[day.dateKey, story]] : []; }));
   const last = schedule.days.at(-1)?.dateKey ?? schedule.endDate;
   return {
     track: schedule.track as "learning" | "exam",
@@ -51,6 +56,7 @@ export async function programmeConfig(schedule: Programme, from: string, rewrite
     totalDays: dateOrdinal(last) - dateOrdinal(schedule.startDate) + 1,
     selectedWeekdays: inferWeekdays(schedule.profileJson, schedule.days),
     preservedDays: schedule.days,
+    stories,
     lockedDates: kept.map(({ dateKey }) => dateKey),
     idPrefix: `v5-${randomUUID()}`,
     sessionMinutes: Object.fromEntries(schedule.days.filter((day) => !day.isRestDay).map((day) => [day.dateKey, day.totalMinutes])),
@@ -74,6 +80,8 @@ export async function writeProgrammeDays(id: string, options: { from: string; da
   const config = await programmeConfig(schedule, options.from, options.rewrite);
   const { days, written, faults } = await planWrittenDays({ config, from: options.from, days: options.days ?? WRITTEN_AHEAD, learner: { ...wishesOf(schedule.profileJson), ...(options.wish ? { wish: options.wish } : {}) }, call: daysCall() });
   const locked = new Set(config.lockedDates);
+  // Nothing is saved unless the whole programme holds together: reviews after what they review, minutes, no repeats.
+  if (written.length) auditProgramme(days, true, { ids: new Map((config.earlier ?? []).flatMap(({ dateKey, activities }) => activities.map(({ id: activity }) => [activity, dateKey] as const))), concepts: new Set() });
   let updated = 0;
   if (written.length)
     await db.$transaction(async (tx) => {

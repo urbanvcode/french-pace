@@ -52,9 +52,11 @@ export function eliminationIssues(atelier: Atelier) {
     const core = fold(typed.answer).replace(/^(?:(?:les|la|le|une|un|des|du)\s+|l[’'])/u, "").trim();
     const stem = core.slice(0, Math.max(4, core.length - 2));
     if (stem.length < 4) continue;
+    // A whole expression changes shape around its words: « tient compte sur » still shows « tenir compte de ».
+    const label = atelier.skill === "vocabulary" ? atelier.points.find((point) => point.id === step.point)?.label ?? "" : "", whole = isExpression(label) ? label : "";
     step.moves.forEach((move, index) => {
       if (move.kind !== "choice" && move.kind !== "multi") return;
-      const showing = move.options.filter((option) => fold(option).includes(stem)).length;
+      const showing = move.options.filter((option) => (whole ? usesWord(option, whole) : fold(option).includes(stem))).length;
       if (showing && showing < move.options.length)
         issues.push({ id: step.id, text: `${step.id} : moves[${index}] : le trou donne « ${typed.answer} », donc seules les options qui l’emploient restent ; fais employer le mot visé par TOUTES les options, une seule bien` });
     });

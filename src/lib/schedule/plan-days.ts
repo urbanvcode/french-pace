@@ -12,6 +12,17 @@ export type DaysWishes = Pick<DaysRequest, "subjects" | "avoid" | "situations" |
 /** A day whose own story was written, as opposed to one that waits with a situation of the bank. */
 export const isWritten = (activitiesJson: string) => readJson<Activity[]>(activitiesJson, []).some((activity) => activity.brief?.mission?.document);
 
+/** The story of a written day, read back from its activities, so the engine can lay the day out again. */
+export function storyOf(date: string, activitiesJson: string): DayStory | null {
+  const activities = readJson<Activity[]>(activitiesJson, []), by = (role: string) => activities.find((activity) => activity.brief?.dayRole === role);
+  const mission = (by("output") ?? by("input"))?.brief?.mission, vocabulary = by("vocabulary");
+  if (!mission?.document || !vocabulary?.focusItems?.length) return null;
+  const { topic, setting, situation, document, task, twist, link } = mission;
+  const titles = Object.fromEntries((["input", "vocabulary", "grammar", "output"] as const).flatMap((role) => (by(role)?.title ? [[role, by(role)!.title]] : [])));
+  const recall = by("exit")?.title;
+  return { date, topic, situation, document, task, words: vocabulary.focusItems, titles: { ...titles, ...(recall ? { recall } : {}) }, ...(setting ? { setting } : {}), ...(twist ? { twist } : {}), ...(link ? { link } : {}), ...(by("grammar")?.grammarTopicId ? { grammarTopicId: by("grammar")!.grammarTopicId } : {}) };
+}
+
 /**
  * One way for a new programme, a recalculation, an extension and a single day: the engine lays out every
  * session, the writer tells the next ones, and the engine builds its activities around them. Days the writer
@@ -46,6 +57,10 @@ export async function planWrittenDays(input: { config: CurriculumConfig; from: s
     const activities = readJson<Activity[]>(day.activitiesJson, []), mission = activities.find((activity) => activity.brief?.mission)!.brief!.mission!;
     before.push({ date: day.dateKey, topic: mission.topic, situation: mission.situation });
     for (const activity of activities) if (activity.brief?.dayRole === "vocabulary") for (const word of activity.focusItems ?? []) { known.add(wordKey(word)); words.push(word); }
+  }
+  for (const story of Object.values(config.stories ?? {})) {
+    before.push({ date: story.date, topic: story.topic, situation: story.situation });
+    for (const word of story.words) { known.add(wordKey(word)); words.push(word); }
   }
   const request: DaysRequest = { frames, exam: config.track === "exam" ? ({ tcf: "TCF Canada", tef: "TEF Canada", delf_b1: "DELF B1", delf_b2: "DELF B2" }[config.examType || "tcf"] ?? "") : "", targetLevel: config.targetLevel, before, known, recentWords: words, ...input.learner };
   const { stories, faults } = await writeDays(request, input.call);
