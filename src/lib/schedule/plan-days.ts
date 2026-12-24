@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { generateFullCurriculum, type CurriculumConfig, type GeneratedScheduleDay } from "../ai/curriculum-generator";
-import type { DayStory } from "./day-story";
+import { wordKey, type DayStory } from "./day-story";
 import type { DayFrame, EngineState } from "./engine";
 import { addDays, readJson, type Activity } from "./planner";
 import { writeDays, type DaysCall, type DaysRequest } from "./write-days";
@@ -39,6 +39,13 @@ export async function planWrittenDays(input: { config: CurriculumConfig; from: s
   for (const day of [...(config.earlier ?? []), ...outline.filter(({ dateKey }) => dateKey < from).map(({ dateKey, activitiesJson }) => ({ dateKey, activities: readJson<Activity[]>(activitiesJson, []) }))]) {
     const mission = day.activities.find((activity) => activity.brief?.mission)?.brief?.mission;
     if (mission && !told.has(day.dateKey)) before.push({ date: day.dateKey, topic: mission.topic, situation: mission.situation });
+  }
+  // Days already written further on: their subjects and expressions are taken too.
+  for (const day of config.preservedDays ?? []) {
+    if (day.dateKey < from || told.has(day.dateKey) || !config.lockedDates?.includes(day.dateKey) || !isWritten(day.activitiesJson)) continue;
+    const activities = readJson<Activity[]>(day.activitiesJson, []), mission = activities.find((activity) => activity.brief?.mission)!.brief!.mission!;
+    before.push({ date: day.dateKey, topic: mission.topic, situation: mission.situation });
+    for (const activity of activities) if (activity.brief?.dayRole === "vocabulary") for (const word of activity.focusItems ?? []) { known.add(wordKey(word)); words.push(word); }
   }
   const request: DaysRequest = { frames, exam: config.track === "exam" ? ({ tcf: "TCF Canada", tef: "TEF Canada", delf_b1: "DELF B1", delf_b2: "DELF B2" }[config.examType || "tcf"] ?? "") : "", targetLevel: config.targetLevel, before, known, recentWords: words, ...input.learner };
   const { stories, faults } = await writeDays(request, input.call);
