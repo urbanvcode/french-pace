@@ -9,7 +9,7 @@ import { atelierFinished, atelierResults, closedStep, emptyProgress, firstPlaces
 import { atelierIssues, explanationIssues, stepIssues } from "../src/lib/atelier/check";
 import { ATELIER_GAMES, gameById, pickGame } from "../src/lib/atelier/games";
 import { allSteps, atelierSchema, type Atelier, type AtelierMove, type AtelierStep } from "../src/lib/atelier/schema";
-import { mixOptions, writeAtelier } from "../src/lib/atelier/write";
+import { mixOptions, lastResort, onlyGuessable, spareWords, writeAtelier } from "../src/lib/atelier/write";
 import { tenseForm, withoutForm, writtenForm } from "../src/lib/atelier/tense-forms";
 import { recallSchedule } from "../src/lib/ai/srs";
 import type { Activity } from "../src/lib/schedule/planner";
@@ -690,4 +690,20 @@ test("a long set is written in two halves on the same points; the second never t
   assert.equal(atelier.use.steps.length, 4);
   assert.equal(new Set(allSteps(atelier).map(({ id }) => id)).size, allSteps(atelier).length);
   assert.equal((await run(true)).atelier.play.steps.length, 3, "a second half that can't be made leaves a whole set");
+});
+
+test("once its repairs are spent, a vocabulary set may lose a first question or two, never the whole set", () => {
+  const floors = { discover: 8, play: 6, use: 6 }, of = (skill: "grammar" | "vocabulary", discover: number) => lastResort({ skill, size: { discover, play: 8, use: 8 } }, { ...floors, discover }).discover;
+  assert.deepEqual([of("vocabulary", 8), of("vocabulary", 6), of("vocabulary", 4), of("grammar", 3)], [6, 5, 3, 3]);
+});
+
+test("gaps with two words that serve nowhere can't be answered by elimination", () => {
+  const use = (choices: string[]) => ({ use: { steps: ["un bail", "une clé"].map((answer) => ({ moves: [{ kind: "type", answer, choices }] })) } }) as unknown as Atelier;
+  assert.equal(spareWords(use(["un bail", "une clé", "un loyer", "une cour"])), true);
+  assert.equal(spareWords(use(["un bail", "une clé", "un loyer"])), false);
+});
+
+test("a question that is only guessable may come back at the end, one that is wrong never does", () => {
+  const guess = (id: string) => `${id} : moves[0] se devine sans lire la question (option plus longue) ; rends les options égales`;
+  assert.deepEqual(onlyGuessable([guess("p1"), guess("p2"), "p2 : moves[0] : un correcteur sans corrigé accepte deux réponses", "use contient 5 steps, il en faut 8", guess("d3")]), ["p1", "d3"]);
 });

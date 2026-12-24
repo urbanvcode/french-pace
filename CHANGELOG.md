@@ -2,6 +2,15 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 2.0.16+3 — 2026-12-25
+
+In development.
+
+### Vocabulary activities that no longer fail over a sentence
+
+- When a few questions can’t be put right, they leave the activity instead of cancelling it. Their words still come in the game or from memory.
+- A question with two possible right answers is still never shown.
+
 ## 2.0.16+2 — 2026-12-25
 
 In development.

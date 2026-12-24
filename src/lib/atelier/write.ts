@@ -158,12 +158,32 @@ const floors = (size: AtelierSize): AtelierSize => ({ discover: Math.max(2, size
 const CHAINED = new Set(["grow", "locks", "case"]);
 
 export const ATELIER_MAX_ROUNDS = 4;
+/** Steps with no other fault than « se devine »: fair, with one right answer, only a little easier than they should be. */
+export function onlyGuessable(issues: string[]) {
+  const faults = new Map<string, boolean>();
+  for (const issue of issues) {
+    const id = /^([a-z]\d+) : /u.exec(issue)?.[1];
+    if (id) faults.set(id, (faults.get(id) ?? true) && issue.includes("se devine sans lire la question"));
+  }
+  return [...faults].filter(([, only]) => only).map(([id]) => id);
+}
+/** Do the gaps still offer words that serve nowhere? Then no answer is found by elimination, even if each word comes once. */
+export function spareWords(atelier: Pick<Atelier, "use">) {
+  const moves = atelier.use.steps.flatMap((step) => step.moves.flatMap((move) => (move.kind === "type" ? [move] : [])));
+  const answers = new Set(moves.map(({ answer }) => answer.trim().toLocaleLowerCase("fr")));
+  return moves.length > 0 && moves.every(({ choices }) => choices.filter((choice) => !answers.has(choice.trim().toLocaleLowerCase("fr"))).length >= 2);
+}
+/** What a set must still hold once its repairs are spent. */
+export function lastResort(request: Pick<AtelierRequest, "skill" | "size" | "extra">, least: Record<AtelierRound, number>): Record<AtelierRound, number> {
+  // A word without its first question still comes in the game and from memory (25 Dec 2026: one bad line out of eight cost whole sets).
+  return { discover: request.skill === "vocabulary" && !request.extra ? Math.max(3, request.size.discover - (request.size.discover >= 8 ? 2 : 1)) : least.discover, play: Math.max(3, Math.ceil(request.size.play / 2)), use: Math.max(2, Math.ceil(request.size.use / 2)) };
+}
 export async function writeAtelier(request: AtelierRequest, call: AtelierCall, seed: string, maxRounds = ATELIER_MAX_ROUNDS): Promise<Atelier> {
   const prompt = atelierPrompt(request);
   const least = floors(request.size);
   if (request.skill === "vocabulary" || request.extra) least.discover = request.size.discover;
   // After two repairs, a shorter atelier whose questions are all fair beats more waiting, or none.
-  const last = { discover: least.discover, play: Math.max(3, Math.ceil(request.size.play / 2)), use: Math.max(2, Math.ceil(request.size.use / 2)) };
+  const last = lastResort(request, least);
   let draft: Atelier | null = null;
   let issues: string[] = [];
   /** Steps whose question is fair and whose explanation isn't: only the explanation may change. */
@@ -318,13 +338,16 @@ export async function writeAtelier(request: AtelierRequest, call: AtelierCall, s
         checked.bad.add(step.id);
         checked.issues.push(...weak);
       }
+    const holds = (set: Atelier) => (["discover", "play", "use"] as AtelierRound[]).every((id) => set[id].steps.length >= (round >= 2 ? last[id] : round === 1 ? least[id] : request.size[id]));
+    // On the last try, a question whose only fault is a small clue comes back rather than losing the whole set.
+    if (round >= maxRounds - 1 && !holds(withoutSteps(atelier, checked.bad))) for (const id of onlyGuessable(checked.issues)) checked.bad.delete(id);
     const kept = withoutSteps(atelier, checked.bad);
-    const enough = (["discover", "play", "use"] as AtelierRound[]).every((id) => kept[id].steps.length >= (round >= 2 ? last[id] : round === 1 ? least[id] : request.size[id]));
+    const enough = holds(kept);
     const chainBroken = CHAINED.has(request.game.board) && atelier.play.steps.some((step) => !step.game && checked.bad.has(step.id));
     const structural = checked.issues.filter((issue) => /^(?:chaque|points|play\.(?:lanes|start))/u.test(issue));
     // A cheat sheet that came out wrong is asked for again, and only the last round goes without it.
     const sheetMissing = round < maxRounds - 1 && missing.some((issue) => SHEET.test(issue));
-    if (enough && !chainBroken && !structural.length && !sheetMissing && !balanceIssues(kept).length) {
+    if (enough && !chainBroken && !structural.length && !sheetMissing && !balanceIssues(kept).some((issue) => !(round >= 2 && issue.startsWith("use : ") && spareWords(kept)))) {
       const fixed = kept.play.lanes || (request.game.board === "witnesses" ? (kept.play.start || "").split("|").map((name) => name.trim()) : []);
       const mix = (steps: AtelierStep[]) => steps.map((step) => mixOptions(step, fixed, seed));
       const ready = {
@@ -365,7 +388,8 @@ export function shareBank(atelier: Atelier) {
   const bare = !answers.some((answer) => ARTICLE.test(answer.trim()));
   const answerKeys = new Set(answers.map((answer) => answer.trim().toLocaleLowerCase("fr")));
   const even = bank.map((word) => (bare && !answerKeys.has(word.trim().toLocaleLowerCase("fr")) ? word.trim().replace(ARTICLE, "") : word.trim()));
-  bank.splice(0, bank.length, ...new Set(even));
+  // Ten words at most: eight answers leave room for two that never serve.
+  bank.splice(0, bank.length, ...[...new Set(even)].slice(0, Math.max(10, answerKeys.size)));
   const sorted = [...bank].sort((a, b) => a.replace(/^(?:les?|la|l[’']|une?|des|se|s[’'])\s*/iu, "").localeCompare(b.replace(/^(?:les?|la|l[’']|une?|des|se|s[’'])\s*/iu, ""), "fr"));
   if (sorted.length > 10) return;
   for (const step of atelier.use.steps) for (const move of step.moves) if (move.kind === "type") {
