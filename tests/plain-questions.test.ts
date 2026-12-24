@@ -26,16 +26,16 @@ test("a heavy question or answer is named, a plain one passes", () => {
   assert.match(heavyWording("Que fait Lou ?", ["Il a surtout aimé l’adaptation de la troupe, tandis que le narrateur retient surtout l’entraide des acteurs."]) ?? "", /une réponse fait \d+ mots/u);
 });
 
+const atelierOf = (skill: "grammar" | "vocabulary", game: string) =>
+  atelierPrompt({ skill, game: gameById(game)!, level: "B1", title: "t", guidance: "", theme: "", topic: "Le passé", words: { theme: ["un bail"], saved: [], pick: 0, invent: 0 }, size: { discover: 3, play: 5, use: 6 }, recall: false, weak: [], used: [], cast: "" });
+
 function questionPrompts(): Record<string, string> {
   const activity = (skill: string) => ({ id: "a", skill, cefrLevel: "B1", minutes: 20, title: "t", objective: "o", focusItems: [], steps: [] }) as unknown as Activity;
-  const atelier = (skill: "grammar" | "vocabulary", game: string) =>
-    atelierPrompt({ skill, game: gameById(game)!, level: "B1", title: "t", guidance: "", theme: "", topic: "Le passé", words: { theme: ["un bail"], saved: [], pick: 0, invent: 0 }, size: { discover: 3, play: 5, use: 6 }, recall: false, weak: [], used: [], cast: "" });
   const reading: SetRequest = { level: "B1", mission: "m", context: "", words: [], avoid: [], cast: "" };
   const texts = Array.from({ length: 7 }, () => ({ genre: "Message", subject: "s", tension: "t" }));
   const config = { exam: "tef", scope: "targeted", theme: "", instructions: "" };
   return {
-    grammarAtelier: atelier("grammar", "deux-sens"),
-    vocabularyAtelier: atelier("vocabulary", "ensemble"),
+    grammarAtelier: atelierOf("grammar", "deux-sens"),
     mistakes: revanchePrompt([], 3, "B1", []),
     longReading: textsPrompt(reading, { title: "Le quartier", mission: "m", texts }, [1], () => []),
     grammarActivity: activityGenerationPrompt(activity("grammar"), [], "x"),
@@ -49,6 +49,11 @@ function questionPrompts(): Record<string, string> {
     olderExam: batchPrompt(config as unknown as Parameters<typeof batchPrompt>[0], [], []),
   };
 }
+
+test("a vocabulary atelier keeps its own wording, which was already plain", () => {
+  assert.ok(!atelierOf("vocabulary", "ensemble").includes(PLAIN_LANGUAGE_QUESTIONS));
+  assert.ok(atelierOf("grammar", "deux-sens").includes(PLAIN_LANGUAGE_QUESTIONS));
+});
 
 test("every prompt that writes questions carries the plain rule once, and none asks for polished or hard questions", () => {
   assert.ok(quizQualityGuidance.startsWith(PLAIN_QUESTIONS));

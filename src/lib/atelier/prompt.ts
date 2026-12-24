@@ -45,8 +45,7 @@ CHAQUE step de CHAQUE manche a id, point, text, result et moves. La parenthèse 
  * with two or three right answers (live runs, 22 Dec 2026). */
 const SAFE_TENSES = `Pour le plus-que-parfait, deux constructions sûres : « J’ai compris / vu / appris que… ___ » (« Au moment de payer, j’ai vu que j’___ (oublier) mon portefeuille »), ou « Quand + passé composé, … ___ : + la conséquence » (« Quand je suis arrivé sur le quai, le train ___ (partir) : il n’y avait plus personne ») ; jamais un simple « avant », qui laisse le passé composé possible. Pour le passé composé, un événement bref dans une suite (puis, aussitôt) ; pour l’imparfait, une action interrompue ou pas encore finie.`;
 
-const QUALITY = `${PLAIN_LANGUAGE_QUESTIONS}
-RÈGLES DE QUALITÉ (contrôlées une par une) :
+const QUALITY = `RÈGLES DE QUALITÉ (contrôlées une par une) :
 1. UNE SEULE bonne réponse. Avant de garder une question, mets chaque autre option dans la phrase : si un francophone peut la dire dans ce contexte, ajoute un indice (moment, cause, suite) ou change la question.
 2. La clé est du français irréprochable : auxiliaire (être ou avoir), accord, élision, préposition. Le trou rempli se lit exactement comme result, sans mot répété autour du trou.
 3. why EXPLIQUE, il ne raconte pas. L’élève vient de lire la phrase : la redire avec d’autres mots ne lui apprend rien. Deux phrases courtes au plus, en « vous » ou neutre : d’abord la RAISON qui vaut partout (ce que le mot veut dire, ce que cette forme exprime), puis l’indice exact, cité entre « ». Interdit : « Louise peut utiliser les machines régulièrement. » Attendu : « Un abonnement se paie pour profiter d’un service pendant une période ; ici, « pendant toute la semaine » montre cette durée. » Interdit : « Les arbres forment le décor. » Attendu : « L’imparfait décrit un cadre, sans dire quand il commence ni finit : « était calme », « couvraient ». » Test : quelqu’un qui n’a pas compris la question comprend-il son erreur en lisant why ? Jamais « l’option A », jamais « les deux sont possibles ».
@@ -66,7 +65,7 @@ function firstRound(request: AtelierRequest) {
     return `RETROUVER LE MOT : ${each}. L’élève a déjà appris ces mots : ne les lui montre pas. text = une petite situation ou une définition concrète, en une ou deux phrases, qui fait penser au mot SANS l’écrire, ni un mot de sa famille, et sans trou ; ask = « Quel mot cherchez-vous ? », jamais le mot lui-même ; options = le mot visé et deux ou trois vrais mots voisins de même nature, tous avec leur article ou tous à l’infinitif ; un seul répond à TOUTE la situation. result = une phrase naturelle qui emploie le mot. Varie les situations : jamais deux steps bâtis pareil. summary et trap : ce qui aide à ne plus confondre ces mots. Ne pose AUCUNE question « Que veut dire … ? ».`;
   if (request.stage === "practice")
     return `LE MOT EN SITUATION : ${each}. L’élève connaît déjà le sens : ne le demande pas. text = une situation courte, sans trou, où l’on a besoin du mot ; ask = « Laquelle se dit vraiment ? » ; options = trois phrases courtes qui emploient TOUTES le mot visé ; une seule le construit bien (la bonne préposition, le verbe ou l’adjectif qui l’accompagne) ; les autres sont des fautes nettes d’anglophone (« postuler pour un poste » n’en est pas une : elle se dit), jamais une tournure seulement plus rare. result = la bonne phrase. summary et trap : les constructions et les associations à retenir. Ne pose AUCUNE question « Que veut dire … ? ».`;
-  return `VÉRIFICATION RAPIDE : ${each}. text = une phrase où le mot est employé ; ask = « Que veut dire … ici ? » ; trois sens en français simple, de même longueur et de même construction, qui disent ce qui se passe dans cette phrase (« Elle va habiter là. », « Elle va visiter le logement. », « Elle va rendre les clés. ») ; les deux faux sont des sens PROCHES, du même domaine (pour « un salaire » : une prime, une indemnité), qu’un élève pourrait confondre ; le bon sens ne reprend jamais les mots de rule et n’est jamais le plus long ; et la phrase ne définit pas le mot (« Jade négocie depuis ce matin. », pas « Jade discute pour trouver un accord »). Un mot réussi sera sauté ensuite : la question ne doit pas se deviner. summary et trap : ce qu’il faut remarquer sur ces mots (faux ami, préposition).`;
+  return `VÉRIFICATION RAPIDE : ${each}. text = une phrase où le mot est employé ; ask = « Que veut dire … ici ? » ; trois sens en français simple, de même longueur ; les deux faux sont des sens PROCHES, du même domaine (pour « un salaire » : une prime, une indemnité), qu’un élève pourrait confondre ; le bon sens n’est jamais la définition recopiée et n’est jamais le plus long ; et la phrase ne définit pas le mot (« Jade négocie depuis ce matin. », pas « Jade discute pour trouver un accord »). Un mot réussi sera sauté ensuite : la question ne doit pas se deviner. summary et trap : ce qu’il faut remarquer sur ces mots (faux ami, préposition).`;
 }
 /** Two sentences side by side: the answers are the sentences themselves (the user, 24 Dec 2026: « the answers I just guess »). */
 export const SENTENCE_CHOICES = ["La phrase 1", "La phrase 2", "Les deux"];
@@ -84,6 +83,8 @@ const PRODUCTION = {
   recall: "Ici, la tâche est de raconter un souvenir ou une opinion de l’élève, sur un autre sujet que la situation de l’atelier ; prompt ne cite aucun des mots.",
 };
 
+/** A vocabulary set was already worded plainly: with the plain rule, its meanings copied the definitions and
+ * its games lost their own gap sentences (live runs, 24 Dec 2026). Only grammar takes it. */
 export function atelierPrompt(request: AtelierRequest) {
   const { game, size } = request;
   const data = (value: unknown) => JSON.stringify(value);
@@ -117,7 +118,7 @@ ${game.contract}
 MANCHE 3, use : ${size.use} steps, chacun avec text à trou ___ et UN move type. Les phrases racontent la suite de la même situation ; ${grammar ? "mélange les points ; choices = les formes des emplois RIVAUX (un autre temps, un autre mode, une autre construction), jamais la même forme avec un autre accord, sauf si la notion étudiée est l’accord" : "PAS D’ÉLIMINATION : les mots ne passent pas chacun une fois à tour de rôle ; au moins un mot revient dans DEUX trous (sous la même forme ou une autre), dans un ordre mélangé, pour qu’on ne puisse jamais répondre « celui-là n’est pas encore sorti ». BANQUE COMMUNE : tous les trous de la manche partagent une seule banque de mots, comme au DELF. bank = 2 ou 3 vrais mots proches des mots du jour (même catégorie, même thème), qui ne conviennent à aucun trou, écrits sous la MÊME forme que les réponses (avec article seulement si les réponses en ont) ; l’application y ajoute les réponses. Chaque phrase doit donc écarter TOUS les autres mots de la banque, pas seulement ses propres choices"}. Puis production : prompt = une petite tâche personnelle (2 à 4 phrases à écrire) où ${grammar ? "les emplois rivaux sont nécessaires" : "au moins trois des mots sont utiles"}${!grammar && request.stage && request.stage !== "correction" ? `. ${PRODUCTION[request.stage]}` : ""} ; checklist = 2 à 4 vérifications concrètes ; model = un exemple réussi.
 
 ${STEP_FORMAT}
-${QUALITY}
+${grammar ? `${PLAIN_LANGUAGE_QUESTIONS}\n` : ""}${QUALITY}
 ${request.cast}
 ${request.used.length ? `PHRASES DÉJÀ VUES, à ne pas reprendre ni paraphraser : ${data(request.used.slice(0, 40))}` : ""}
 
@@ -205,6 +206,7 @@ export function revanchePrompt(targets: RevancheTarget[], perPoint: number, leve
 POINTS : ${JSON.stringify(targets)}
 Écris exactement ${perPoint} steps par point (point = son id), dans des situations quotidiennes différentes. Pour chaque point : d’abord un step avec un move choice entre la bonne forme et les formes ou mots qu’il confond, puis les autres avec un move type. Chaque step a un text à trou ___ et un seul move. Mélange : pour un point de grammaire, la phrase doit obliger à reconnaître l’emploi parmi ses rivaux, rien ne l’annonce. Quand une forme rivale reste correcte quelle que soit la phrase (passé antérieur et plus-que-parfait après dès que ou quand), n’écris pour ce point que des moves choice, sans cette rivale parmi les options. ${SAFE_TENSES} Devant le trou, écris « j’ » ou « je » selon la réponse : « j’___ » si elle commence par une voyelle. result = la phrase complète. Alterne les points dans l’ordre des steps.
 ${STEP_FORMAT}
+${PLAIN_LANGUAGE_QUESTIONS}
 ${QUALITY}
 ${used.length ? `PHRASES DÉJÀ VUES, à ne pas reprendre : ${JSON.stringify(used.slice(0, 40))}` : ""}
 ${refused.length ? `REFUSÉES À L’ESSAI PRÉCÉDENT, avec la raison. Écris d’autres phrases qui évitent ces défauts : ${JSON.stringify(refused)}` : ""}
