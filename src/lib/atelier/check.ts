@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { explanationContradictions, fillBlank, sentenceErrors } from "@/lib/schedule/french-checks";
-import { wordStem } from "@/lib/schedule/vocabulary-ladder";
+import { isExpression, usesWord, wordStem } from "@/lib/schedule/vocabulary-ladder";
 import { answerText, gradeMove } from "./engine";
 import { gameById, gameOf } from "./games";
 import { SENTENCE_CHOICES } from "./prompt";
@@ -197,13 +197,12 @@ export function atelierIssues(atelier: Atelier, size: { discover: number; play: 
   // a set that uses the words again asks how each one is built, not what it means.
   if (atelier.skill === "vocabulary")
     for (const step of atelier.discover.steps) {
-      const stem = wordStem(atelier.points.find((point) => point.id === step.point)?.label || "");
+      const label = atelier.points.find((point) => point.id === step.point)?.label || "", stem = wordStem(label);
       if (stem.length < 3) continue;
-      const root = stem.slice(0, Math.max(3, stem.length - 1));
       const plain = (text: string) => text.normalize("NFD").replace(/\p{M}/gu, "").toLocaleLowerCase("fr");
-      const uses = (text: string) => plain(text).includes(root);
+      const uses = (text: string) => usesWord(text, label, 1);
       // « équipement » is not « équipe » said aloud: only the word itself, or its own endings, gives it away.
-      const says = (text: string) => (plain(text).match(/[\p{L}-]+/gu) ?? []).some((word) => word.startsWith(stem) && word.length <= stem.length + 3);
+      const says = (text: string) => isExpression(label) ? plain(text).includes(stem) : (plain(text).match(/[\p{L}-]+/gu) ?? []).some((word) => word.startsWith(stem) && word.length <= stem.length + 3);
       const [move] = step.moves;
       const flag = (text: string) => {
         bad.add(step.id);

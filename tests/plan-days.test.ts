@@ -11,6 +11,7 @@ import { missionForPrompt } from "../src/lib/schedule/format-contract";
 import { GRAMMAR_PATH, RECOGNISE_ONLY } from "../src/lib/schedule/grammar-path";
 import { isWritten, planWrittenDays } from "../src/lib/schedule/plan-days";
 import type { Activity } from "../src/lib/schedule/planner";
+import { usesWord } from "../src/lib/schedule/vocabulary-ladder";
 import { daysPrompt, readDays, type DaysRequest } from "../src/lib/schedule/write-days";
 
 const config = { track: "exam" as const, examType: "tcf", currentLevel: "B1", targetLevel: "B2", hoursPerDay: 3.5, startDate: "2027-01-04", totalDays: 42, selectedWeekdays: [1, 2, 3, 4, 5, 6, 7] };
@@ -116,4 +117,13 @@ test("the surprise is for the speaking or writing activity alone", () => {
   const brief = { dayRole: "input", mission: { topic: "t", twist: "secret" } };
   assert.ok(!JSON.stringify(missionForPrompt({ skill: "reading", brief } as unknown as Activity)).includes("secret"));
   assert.ok(JSON.stringify(missionForPrompt({ skill: "speaking", brief } as unknown as Activity)).includes("secret"));
+});
+
+test("an expression is recognised in use, conjugated or not, and a wrong one isn't", () => {
+  for (const [text, word] of [
+    ["La famille s’est retrouvée sans rien.", "se retrouver sans rien"], ["Ils ont mis deux manteaux de côté.", "mettre de côté"], ["Il en a vraiment besoin.", "en avoir besoin"],
+    ["On tiendra compte de votre avis.", "tenir compte de"], ["Je me débrouillais.", "se débrouiller"], ["Elle ne lui en veut pas.", "ne pas en vouloir à quelqu’un"], ["Il loue un studio.", "louer"], ["Les charges sont élevées.", "les charges"],
+  ]) assert.ok(usesWord(text, word), word);
+  assert.ok(!usesWord("Ils ont rangé deux manteaux.", "mettre de côté"));
+  assert.ok(!usesWord("Il vend un studio.", "louer"));
 });

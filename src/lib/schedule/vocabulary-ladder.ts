@@ -37,6 +37,27 @@ export function wordStem(word: string) {
   return bare.length > 4 ? bare.replace(/s$/u, "") : bare;
 }
 
+const SMALL = new Set("a au aux avec ca ce ces cette dans de des du elle en entre et il j je la le les leur ma mes mon n ne nos notre on ou par pas plus pour qu que qui quelque quelqu chose quelques s sa sans se ses si son sur ta te tes ton tout toute un une vers vos votre vous y m t l d c est sont".split(" "));
+// Conjugated, these no longer look like their infinitive: they can't tell whether an expression is there.
+const CHANGING = new Set("aller avoir etre faire mettre prendre tenir venir devenir revenir pouvoir vouloir devoir savoir voir recevoir dire mourir comprendre apprendre remettre permettre promettre soutenir obtenir retenir convenir prevenir servir sortir partir sentir suivre vivre boire croire craindre peindre joindre rejoindre".split(" "));
+/** The words that carry an expression: « se retrouver sans rien » is found by « rien », « tenir compte de » by « compte ». */
+function carriers(expression: string) {
+  const words = (normalize(expression).match(/[\p{L}\p{N}]+/gu) ?? []).filter((word) => !SMALL.has(word) && !CHANGING.has(word));
+  const verb = (word: string) => /^\p{L}{3,}(?:er|ir|re)$/u.test(word);
+  const others = words.filter((word) => !verb(word));
+  return others.length ? others.map((word) => word.replace(/s$/u, "")) : words.map((word) => word.slice(0, -2));
+}
+export const isExpression = (word: string) => /[\s’'-]\p{L}/u.test(normalize(word).replace(/^(?:(?:une|un|des|les|le|la|se)\s+|[ls]['’]\s*)/u, "").trim());
+/** Is this word or expression in the text, whatever its form? An expression made of small or changing words can't be told, and passes. */
+export function usesWord(text: string, word: string, cut = 0) {
+  if (!isExpression(word)) {
+    const stem = wordStem(word);
+    return normalize(text).includes(cut ? stem.slice(0, Math.max(3, stem.length - cut)) : stem);
+  }
+  const said = normalize(text).match(/[\p{L}\p{N}]+/gu) ?? [];
+  return carriers(word).every((part) => said.some((one) => one.startsWith(part)));
+}
+
 /** The words a question really practises: its pairs, its correct option and
  * the sentence it builds, plus its stem. Distractors are not practice, and a
  * mistake belongs to the word that was the right answer; in a text with gaps,
@@ -69,7 +90,7 @@ export function vocabularyDayHistory(words: string[], practiced: PracticedExerci
       const format = question.practiceFormat || "choice";
       for (const word of words) {
         const stem = wordStem(word);
-        if (stem.length < 3 || !text.includes(stem)) continue;
+        if (stem.length < 3 || !usesWord(text, word)) continue;
         const entry = history.get(word)!;
         entry.steps.add(format === "choice" && hasStory ? "story" : format);
         if (verdicts?.[question.id] && verdicts[question.id] !== "correct") entry.mistakes++;

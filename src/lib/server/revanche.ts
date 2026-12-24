@@ -8,7 +8,7 @@ import { atelierPointSchema, atelierStepSchema } from "@/lib/atelier/schema";
 import { writeRevanche, type AtelierCall } from "@/lib/atelier/write";
 import { dateKeyAfter, REVANCHE_POINTS } from "@/lib/revanche";
 import { localDate } from "@/lib/schedule/planner";
-import { normalize, wordStem } from "@/lib/schedule/vocabulary-ladder";
+import { usesWord } from "@/lib/schedule/vocabulary-ladder";
 import { applyMove, atelierCall, missedIn } from "./ateliers";
 import { afterRevanche, readExamples, recordWeakPoints, rememberWords, type NewWeakPoint } from "./weak-points";
 
@@ -37,7 +37,7 @@ export function shortMistake(point: { skill: string; label: string; examplesJson
       .map((item) => ({ given: bare(item.given), answer: bare(item.answer) }))
       .filter((item) => item.given && item.answer && item.given !== item.answer && !/^Lacune/u.test(item.answer))
       .filter((item) => item.given.length + item.answer.length <= 120)
-      .filter((item) => point.skill !== "vocabulary" || normalize(item.answer).includes(wordStem(point.label)))
+      .filter((item) => point.skill !== "vocabulary" || usesWord(item.answer, point.label))
       .sort((a, b) => a.given.length + a.answer.length - b.given.length - b.answer.length)[0] || null
   );
 }

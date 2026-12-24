@@ -32,7 +32,7 @@ import { GRAMMAR_TOPICS } from "@/lib/grammar-topics";
 import { activitiesFor, type Activity } from "@/lib/schedule/planner";
 import { grammarStage, plannedWords, setWords, troubleWords, vocabularyStage } from "@/lib/atelier/planned-words";
 import { readExercise } from "@/lib/schedule/read-exercise";
-import { wordStem } from "@/lib/schedule/vocabulary-ladder";
+import { usesWord, wordStem } from "@/lib/schedule/vocabulary-ladder";
 import { saveGeneratedExercise } from "./activity-attempt-save";
 import { readExamples, recordWeakPoints, rememberWords, stillToLearn, wordsForAtelier, type NewWeakPoint } from "./weak-points";
 
@@ -466,7 +466,7 @@ export function missedIn(row: StoredAttempt): NewWeakPoint[] {
     if (!answer) continue;
     const words = activity.brief?.targets.words?.length ? activity.brief.targets.words : activity.focusItems || [];
     const spoken = `${answer} ${question.question}`.normalize("NFD").replace(/\p{M}/gu, "").toLocaleLowerCase("fr");
-    const label = activity.skill === "grammar" ? activity.focusItems?.[0] || activity.title : words.find((word) => wordStem(word).length >= 3 && spoken.includes(wordStem(word)));
+    const label = activity.skill === "grammar" ? activity.focusItems?.[0] || activity.title : words.find((word) => wordStem(word).length >= 3 && usesWord(spoken, word));
     if (!label) continue;
     const sentence = question.sourceText ? question.sourceText.replace(/_{2,}/u, answer) : question.responseType === "conversation" ? question.question : answer;
     const point = found.get(label) || { skill: activity.skill as "grammar" | "vocabulary", label, rule: question.explanation, topic: topicKey(activity), examples: [] };
