@@ -2,6 +2,34 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 2.0.16+1 — 2026-12-25
+
+In development.
+
+### Your programme: days written for you
+
+- **Each day is one story**: something happens to somebody, you read or hear about it, you learn the expressions it needs, then you speak or write to those people. Days are written about two weeks ahead, and some stories go on another day.
+- **Learning goes on from one programme to the next**: an expression is taught as new only once, and grammar starts from what you have already worked on.
+- **Grammar follows a more useful order**: opposition, reported speech, « y » and « en », « dont » come early; literary tenses come last, once, to be recognised.
+- **Six expressions a day** instead of three words, all taught in the first vocabulary activity, with two of your own cards.
+- Reading and listening contain the day’s own document; speaking and writing take place with the same people.
+- The programme speaks plainly: no internal labels, no computer dates, no « 57 days ago ». Activities done from memory no longer show their answers first.
+- Full mock exams no longer replace a day’s work.
+- **Réglages, « Dialogues et textes »**: a new « Parcours » row. Astra is our recommendation, Luna is an option.
+
+### Speaking: lines you can really say
+
+- Model answers use short sentences, one idea each, with phrases you can reuse. The level comes from the ideas, not from long sentences.
+
+### Questions in plain words, just as demanding
+
+- Questions and answers are worded plainly at every level, and stay about as hard as before.
+- Grammar questions ask what a sentence says, not what its form « expresses », and can’t repeat the verb form that gives the answer away.
+- Mock exams write each question for its own level.
+- Ideas, plans and useful phrases for writing are given in everyday words.
+- Writing reviews explain mistakes more simply; scores and corrections are unchanged.
+- Vocabulary activities recognise whole expressions, in whatever form they are used.
+
 ## 2.0.15+15 — 2026-12-24
 
 In development.
