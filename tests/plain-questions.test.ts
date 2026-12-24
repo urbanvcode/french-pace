@@ -4,6 +4,8 @@ import { test } from "node:test";
 import { PLAIN_LANGUAGE_QUESTIONS, PLAIN_QUESTIONS, heavyWording } from "../src/lib/quiz/plain-questions";
 import { languageQuizGuidance, quizQualityGuidance } from "../src/lib/quiz-quality";
 import { textFaults } from "../src/lib/reading-set/write";
+import { atelierIssues } from "../src/lib/atelier/check";
+import type { Atelier } from "../src/lib/atelier/schema";
 import { gameById } from "../src/lib/atelier/games";
 import { atelierPrompt, revanchePrompt } from "../src/lib/atelier/prompt";
 import { analysisPrompt } from "../src/lib/ai/prompts";
@@ -63,4 +65,10 @@ test("a long reading sends back a question heavier than its text", () => {
   const faults = (text: string) => textFaults({ genre: "Message", title: "Un départ", text: "Karim part demain matin.", english: "Karim leaves tomorrow morning.", questions: [question(text)] }, 1, "B1", []).questions.get(0) ?? [];
   assert.ok(faults(elite).some((fault) => /la question fait/u.test(fault)));
   assert.ok(!faults("Que va faire Karim ?").some((fault) => /la question fait/u.test(fault)));
+});
+
+test("a plain grammar question never repeats the form that only one of the two sentences shows", () => {
+  const issues = (ask: string) => atelierIssues({ skill: "grammar", game: "pourquoi", points: [{ id: "a", label: "x", rule: "x", example: "x" }], discover: { steps: [{ id: "d1", point: "a", text: "Les collègues parlaient quand Lucien est entré.\nLes collègues ont parlé quand Lucien est entré.", result: "Les collègues parlaient quand Lucien est entré.", moves: [{ kind: "choice", ask, options: ["La phrase 1", "La phrase 2", "Les deux"], correct: 0, why: "Une raison." }] }] }, play: { steps: [] }, use: { steps: [] } } as unknown as Atelier, { discover: 0, play: 0, use: 0 }).issues.filter((issue) => /ask reprend/u.test(issue));
+  assert.equal(issues("Quelle phrase dit qu’ils parlaient à son arrivée ?").length, 1);
+  assert.equal(issues("Quelle phrase dit que Lucien les a interrompus ?").length, 0);
 });

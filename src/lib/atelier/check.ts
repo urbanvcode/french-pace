@@ -161,8 +161,16 @@ export function atelierIssues(atelier: Atelier, size: { discover: number; play: 
   // Two sentences and a meaning that belongs to one of them: an answer that names neither can only be guessed.
   if (atelier.skill === "grammar" && !atelier.stage) {
     const pairs = atelier.discover.steps.filter((step) => step.text.trim().split(/\n+/u).length === 2);
+    const words = (text: string) => new Set((text.toLocaleLowerCase("fr").match(/\p{L}+/gu) ?? []).filter((word) => word.length > 3));
     for (const step of pairs) {
       const [move] = step.moves;
+      // « Quelle phrase dit qu’ils parlaient ? » over « parlaient » and « ont parlé »: matching the word is enough (24 Dec 2026).
+      const [first, second] = step.text.trim().split(/\n+/u).map(words);
+      const shown = [...words(move.ask)].find((word) => first.has(word) !== second.has(word));
+      if (shown) {
+        bad.add(step.id);
+        issues.push(`${step.id} : ask reprend « ${shown} », écrit dans une seule des deux phrases, ce qui donne la réponse ; dis ce sens avec un autre verbe`);
+      }
       if (move.kind !== "choice" || (move.options.join() === SENTENCE_CHOICES.join() && !/qu[’']est-ce qui change/iu.test(move.ask))) continue;
       bad.add(step.id);
       issues.push(`${step.id} : ask dit un seul sens, en mots simples : « Quelle phrase dit que … ? » ; options = exactement ${SENTENCE_CHOICES.join(" / ")}`);
