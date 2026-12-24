@@ -25,23 +25,28 @@ import {
 } from "@/lib/schedule/listening-content";
 import { assertLocalSettingsOrigin } from "@/lib/server/local-request-origin";
 import { activityVoiceMemory } from "@/lib/server/activity-voice-memory";
+import { audioOf, readAudioKey } from "@/lib/listening-set/shape";
+import { listeningSetAudio, makeListeningSetAudio } from "@/lib/server/listening-set-audio";
 import { savedSpeakingSwap } from "@/lib/server/speaking-swap";
 export const runtime = "nodejs";
 async function context(id: unknown) {
-  const attemptId = z.string().min(1).max(100).parse(id);
+  // A long listening's recordings are asked for one by one: « id~3 » is the fourth.
+  const { attemptId, index } = readAudioKey(z.string().min(1).max(100).parse(id));
   const attempt = await db.scheduledActivityAttempt.findUniqueOrThrow({
     where: { id: attemptId },
   });
-  const exercise = requireExercise(attempt);
-  if (exercise.format !== "listening" && exercise.format !== "speaking")
+  const whole = requireExercise(attempt);
+  if (whole.format !== "listening" && whole.format !== "speaking")
     throw new Error("Cette activité n’a pas de script audio.");
+  // The questions stay out of a recording: only its lines and its people are needed.
+  const exercise = index !== null && whole.format === "listening" ? { ...audioOf(whole, index), questions: [] as typeof whole.questions } : whole;
   return { attemptId, exercise, attempt };
 }
 export async function GET(request: Request) {
   try {
-    const { attemptId, exercise, attempt } = await context(
-      new URL(request.url).searchParams.get("attemptId"),
-    );
+    const query = new URL(request.url).searchParams;
+    const { attemptId, exercise, attempt } = await context(query.get("attemptId"));
+    if (query.get("audios") && exercise.format === "listening") return Response.json({ audios: await listeningSetAudio(attemptId, exercise) }, { headers: { "Cache-Control": "no-store" } });
     // The same person keeps one voice: in a new version, a « Nouvelle pratique » and the rest
     // of the day. Every other voice heard lately waits its turn.
     const memory = await activityVoiceMemory(attempt, exercise);
@@ -144,6 +149,11 @@ export async function POST(request: Request) {
           "L’activité a changé pendant la préparation. Rechargez-la.",
         );
       return Response.json({ ok: true });
+    }
+    // Every recording of a long listening, with a voice that costs nothing.
+    if (body.action === "all") {
+      if (exercise.format !== "listening" || !exercise.audios) throw new Error("Cette écoute n’a qu’un audio.");
+      return Response.json({ audios: await makeListeningSetAudio(attemptId, exercise, z.enum(["local-natural", "local-design", "standard"]).parse(body.provider), z.enum(providers).parse(body.aiProvider)) });
     }
     if (body.action === "quote")
       return Response.json(

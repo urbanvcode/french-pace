@@ -196,7 +196,7 @@ async function fromActivity(id: string): Promise<AnswerAnalysis> {
   const stored = asRecord(parse(row.feedbackJson)).answers;
   const answers = Array.isArray(stored) ? (stored as (StoredCorrection & { questionId: string })[]) : [];
   // A long reading counts the texts that were read; the others were never asked.
-  const read = isSet(exercise) ? { ...exercise, questions: exercise.questions.filter((question) => answers.some((answer) => answer.questionId === question.id)) } : exercise;
+  const read = isSet(exercise) ? ({ ...exercise, questions: (exercise.questions as { id: string }[]).filter((question) => answers.some((answer) => answer.questionId === question.id)) } as typeof exercise) : exercise;
   const documents = activityDocuments(exercise);
   const questions = analyseActivityQuestions(read, responses, answers, row.activityJson);
   return finish(

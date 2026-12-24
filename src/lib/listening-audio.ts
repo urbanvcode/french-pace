@@ -15,11 +15,29 @@ export const listeningVoices = [
     description: "Voix française pour les dialogues",
     engine: "edge" as const,
   },
+  // The Swiss « Fabrice » stood here until the service stopped giving it any sound (24 Dec 2026).
   {
-    id: "fr-CH-FabriceNeural",
-    name: "Fabrice",
+    id: "fr-CA-AntoineNeural",
+    name: "Antoine",
     gender: "male" as const,
-    accent: "Suisse (Français)",
+    accent: "Canada (Français)",
+    description: "Voix française pour les dialogues",
+    engine: "edge" as const,
+  },
+  // Third voices, for a scene with three women or three men.
+  {
+    id: "fr-CA-SylvieNeural",
+    name: "Sylvie",
+    gender: "female" as const,
+    accent: "Canada (Français)",
+    description: "Voix française pour les dialogues",
+    engine: "edge" as const,
+  },
+  {
+    id: "fr-BE-GerardNeural",
+    name: "Gérard",
+    gender: "male" as const,
+    accent: "Belgique (Français)",
     description: "Voix française pour les dialogues",
     engine: "edge" as const,
   },
@@ -29,7 +47,9 @@ export function frenchListeningVoice(id: string) {
     ? "fr-FR-HenriNeural"
     : id === "fr-FR-VivienneMultilingualNeural"
       ? "fr-FR-DeniseNeural"
-      : id;
+      : id === "fr-CH-FabriceNeural"
+        ? "fr-CA-AntoineNeural"
+        : id;
 }
 export function defaultListeningVoices(
   speakers: ListeningExercise["speakers"],

@@ -2,6 +2,46 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 2.0.15+15 — 2026-12-24
+
+In development.
+
+### Mock exams: listening that sounds like the real thing
+
+- New TCF and TEF listening exams have scripts where somebody speaks to somebody for a reason: guests explain what they do and what gets in the way, and in street interviews you understand who is for, against, or for on a condition.
+- Subjects are those people talk about: work, housing, transport, health, school, shopping, local life. Timing, number of questions and marking don’t change.
+
+## 2.0.15+14 — 2026-12-24
+
+In development.
+
+### Reading: texts people really read
+
+- **Texts are written first, on their own**, and their questions afterwards. They sound like something posted, sent or published, instead of a summary of the day’s lesson, and the day’s words only come if they fit.
+- **A long reading follows the official papers**: notices and messages, then rules, services and work, then a local article where people disagree and a press text with a position. It is sometimes a page of a story, as in the TCF.
+- A remark from the checks now changes a few words of a text, and never rewrites it.
+- Shorter readings, your own readings and « Créer une leçon » work the same way with a Codex connection.
+- **Réglages, « Dialogues et textes »**: a new « Lectures » row. Luna is our recommendation, Astra is an option within the same weekly limit.
+
+### Listening: closer to the TCF and the TEF
+
+- Compared with the official samples: announcements and messages are shorter and come to the point; the street interview is about a question people debate; more scenes take place at work or with a service.
+- The long recording is an interview or a report, as in the TEF, or a talk about a subject, as in the TCF.
+- Some questions are a beginning to finish, such as « La personne appelle pour… ».
+
+## 2.0.15+13 — 2026-12-24
+
+In development.
+
+### Listening: seven recordings instead of one
+
+- **A long listening now has seven recordings**, as in the TCF and the TEF: four short ones (an announcement, a voice message, a street interview, a counter), two medium ones and a long one, with about 22 questions. You hear and correct them one at a time, in any order, and may stop after any of them.
+- **« Entraînement » or « Comme à l’examen »**: replay and read along, or hear each recording once, from start to end, with no text.
+- **« Préparer les 7 audios »** records them all in one go with a free voice. A premium voice is chosen recording by recording, so you only pay for those you want.
+- Planned listenings of 28 minutes or more get one, and your own conversations of 40 minutes or more. News, dictations and other AI connections keep a single recording.
+- **Questions are worded plainly**: short, everyday French in the question and the answers. The level stays in what you have to understand.
+- Fixed: a free recording with two men could fail, because one voice no longer gives any sound. Another one takes its place, and three people of the same gender now each have their own voice.
+
 ## 2.0.15+12 — 2026-12-24
 
 In development.

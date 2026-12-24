@@ -10,7 +10,7 @@ import { validateActivityExercise } from "../src/lib/schedule/activity-content";
 import type { Activity } from "../src/lib/schedule/planner";
 import { WRITTEN } from "./fixtures/reading-set";
 
-const PLAN = { title: "La médiathèque du quartier", mission: "Comprendre ce que chacun attend d’une médiathèque.", texts: WRITTEN.map(({ genre }) => ({ genre, subject: "Un sujet.", tension: "Un enjeu." })) };
+const PLAN = { title: "La médiathèque du quartier", mission: "Comprendre ce que chacun attend d’une médiathèque." };
 const request = { level: "B1", mission: "{}", context: "", words: [], avoid: [], cast: "" };
 const key = new Map(WRITTEN.flatMap((text) => text.questions.map((question) => [question.question, question.options[0]] as const)));
 /** Writes the fixture, and reads it as an honest reader would. `twist` changes one reader's mind. */
@@ -24,7 +24,10 @@ function writer(twist: { doubt?: string; guess?: string; onRepair?: (prompt: str
       return JSON.stringify({ texts: [], questions: asked.map(({ id, question, options }) => ({ id, valid: question === twist.doubt ? [0, 1] : [Math.max(0, options.indexOf(key.get(question) ?? options.find((option) => option.startsWith("Juste"))!))], problem: "" })) });
     }
     if (phase === "repairing") return JSON.stringify(twist.onRepair?.(prompt) ?? {});
-    if (prompt.includes("Tu prépares une séance")) return JSON.stringify(PLAN);
+    if (phase === "texts") {
+      const left = [...prompt.matchAll(/^(\d)\. /gmu)].map((match) => Number(match[1])), first = phases.filter((name) => name === "texts").length === 1;
+      return JSON.stringify({ ...PLAN, texts: WRITTEN.filter(({ n }) => left.includes(n)).map(({ n, genre, title, text }) => ({ n, genre, title, text: first && title === twist.drop ? "Trop court." : text })) });
+    }
     const wanted = [...prompt.matchAll(/^TEXTE (\d),/gmu)].map((match) => Number(match[1]));
     return JSON.stringify({ texts: WRITTEN.filter(({ n }) => wanted.includes(n)) });
   };
@@ -72,13 +75,12 @@ test("a question two readers answer differently, or guess, is replaced alone", a
 });
 
 test("code refuses a copied answer, a false proof and a set of plain facts", () => {
-  const base = WRITTEN[4] as unknown as SetText, faults = (change: Partial<SetText["questions"][number]>, at = 0) => textFaults({ ...base, questions: base.questions.map((question, index) => (index === at ? { ...question, ...change } : question)) }, 5, "B1", []);
+  const base = WRITTEN[4] as unknown as SetText, faults = (change: Partial<SetText["questions"][number]>, at = 0) => textFaults({ ...base, questions: base.questions.map((question, index) => (index === at ? { ...question, ...change } : question)) }, 5, "B1");
   assert.deepEqual([...faults({}).questions], []);
   assert.match(faults({ proof: "Ces mots ne sont pas dans le courriel." }).questions.get(0)!.join(), /citation exacte/u);
   assert.match(faults({ options: ["notre nouvelle salle n’en compte que douze", "b", "c", "d"] }).questions.get(0)!.join(), /recopie/u);
   const plain = { ...base, questions: base.questions.map((question) => ({ ...question, kind: "detail" as const })) };
-  assert.ok(textFaults(plain, 5, "B1", []).questions.size >= 3, "at most one question only asks to find something");
-  assert.match(textFaults(base, 5, "B1", ["un aspirateur"]).text.join(), /aspirateur/u);
+  assert.ok(textFaults(plain, 5, "B1").questions.size >= 3, "at most one question only asks to find something");
 });
 
 const plan = (minutes: number, more: object = {}) => ({ id: "r1", skill: "reading", category: "reading", title: "Lecture", minutes, cefrLevel: "B1", checked: false, brief: { version: "brief-v1", threadId: "t", dayRole: "input", theme: "Vie locale", targets: { words: [] }, operation: "recognise", sourceActivityIds: [], successEvidence: "x" }, ...more }) as unknown as Activity;
@@ -135,4 +137,21 @@ test("texts are corrected one at a time: answers, mistakes and the score follow,
   for (let passage = 0; passage < 7; passage++) ({ attempt: whole } = await correctActivityText(whole.id, passage, answers(passage), whole.revision));
   assert.equal(whole.status, "completed");
   assert.equal(whole.results!.review.length, 28);
+});
+
+test("a text that can't be kept is asked for alone; a remark changes a few words, never the text", async () => {
+  const { applyMend, writeFewTexts } = await import("../src/lib/reading-set/write");
+  const { withTexts } = await import("../src/lib/server/reading-sets");
+  const { call, phases } = writer({ drop: WRITTEN[3].title }), set = await writeReadingSet(request, call, "graine");
+  assert.equal(phases.filter((phase) => phase === "texts").length, 2);
+  assert.equal(set.texts[3].text, WRITTEN[3].text);
+  assert.equal(applyMend("Il a venu hier soir.", { from: "a venu", to: "est venu" }), "Il est venu hier soir.");
+  assert.equal(applyMend("Il est venu.", { from: "Il", to: "mot ".repeat(30) }), "Il est venu.");
+  assert.equal(applyMend("Oui et oui et non.", { from: "et", to: "ou" }), "Oui et oui et non.", "never when it could be two places");
+  const one = { genre: "Courriel", title: "Une place en trop", text: Array.from({ length: 200 }, (_, at) => `mot${at}`).join(" ") };
+  let calls = 0;
+  const few = { level: "B1", count: 1, words: { min: 180, max: 240 }, day: {}, dayWords: ["négocier"], avoid: [] };
+  assert.deepEqual(await writeFewTexts(few, async (prompt) => { calls++; assert.match(prompt, /seulement s’ils viennent tout seuls/u); return JSON.stringify({ texts: [calls === 1 ? { ...one, text: one.text.slice(0, 300) } : one] }); }), [one]);
+  assert.equal(await writeFewTexts(few, async () => "rien"), null);
+  assert.deepEqual(withTexts({ passages: [{ title: "x", text: "changé", englishTranslation: "y" }] }, [one]), { passages: [{ englishTranslation: "y", ...one }] });
 });

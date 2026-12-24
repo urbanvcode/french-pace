@@ -143,6 +143,7 @@ export default function ActivityListeningPlayer({
   presentation,
   onReveal,
   storyKey,
+  once = false,
 }: {
   exercise: Omit<ListeningExercise, "questions">;
   attemptId: string;
@@ -154,7 +155,16 @@ export default function ActivityListeningPlayer({
   objectives?: ListeningExercise["listeningType"][];
   presentation?: ListeningPresentation;
   onReveal: () => Promise<void>;
+  /** As in the exam: heard once, start to end, with no text. Ends with the correction. */
+  once?: boolean;
 }) {
+  const strict = once && !completed, onceKey = `frenchprep:listening:once:${attemptId}`;
+  const [spent, setSpent] = useState(false);
+  const strictRef = useRef(strict);
+  strictRef.current = strict;
+  useEffect(() => {
+    try { setSpent(localStorage.getItem(onceKey) === "1"); } catch {}
+  }, [onceKey]);
   const storageKey = `frenchprep:listening:${attemptId}`;
   // News, explainers and points of view are a talk, not a conversation.
   const talk = !!presentation && presentation !== "dialogue";
@@ -228,7 +238,7 @@ export default function ActivityListeningPlayer({
   const SceneIcon = sceneIcons[scene];
   const ambienceUrl = ambienceFiles[scene];
   const activeAmbience = !!preferences.ambience && !!ambienceUrl;
-  const speed = preferences.speed ?? recommendedListeningSpeed(level),
+  const speed = strict ? 1 : preferences.speed ?? recommendedListeningSpeed(level),
     speedRef = useRef(speed);
   speedRef.current = speed;
   const currentIndex =
@@ -343,7 +353,7 @@ export default function ActivityListeningPlayer({
         // A browser resets the rate to its default at `load()`, below, so the default holds it too.
         audio.defaultPlaybackRate = speedRef.current;
         audio.playbackRate = speedRef.current;
-        const positionKey = `frenchprep:listening:position:${attemptId}:${data.id}`;
+        const positionKey = `frenchprep:listening:position:${attemptId}:${data.id}${strictRef.current ? ":once" : ""}`;
         let resumeAt = 0;
         try {
           const savedPosition = Number(localStorage.getItem(positionKey));
@@ -394,6 +404,10 @@ export default function ActivityListeningPlayer({
           setTime(data.duration);
           rememberPosition?.();
           setPhase("ready");
+          if (strictRef.current) {
+            setSpent(true);
+            try { localStorage.setItem(onceKey, "1"); } catch {}
+          }
         };
         audio.onerror = () => {
           setError("La lecture a échoué. Relancez la préparation audio.");
@@ -542,6 +556,7 @@ export default function ActivityListeningPlayer({
     } catch {}
   }
   function seek(next: number, keepLoop = false) {
+    if (strict) return;
     until.current = null;
     if (player.current && manifest) {
       const position = Math.max(0, Math.min(manifest.duration, next));
@@ -560,7 +575,7 @@ export default function ActivityListeningPlayer({
     }
   }
   async function play(at?: number, to: number | null = null) {
-    if (!player.current || !ready) return;
+    if (!player.current || !ready || (strict && spent)) return;
     stopFrenchAudio();
     setError("");
     if (at !== undefined) seek(at);
@@ -745,15 +760,15 @@ export default function ActivityListeningPlayer({
           </span>
           {!noAudio && (
             <div className={u.transport}>
-              <ControlButton variant="icon" size="comfortable" className={u.skip} tooltip="Reculer de 5 secondes" disabled={!ready} onClick={() => seek(time - 5)}>
+              {!strict && <ControlButton variant="icon" size="comfortable" className={u.skip} tooltip="Reculer de 5 secondes" disabled={!ready} onClick={() => seek(time - 5)}>
                 <Skip />
-              </ControlButton>
+              </ControlButton>}
               <ControlButton
                 variant="icon"
                 size="hero"
                 className={u.play}
-                tooltip={playing ? "Pause" : phase === "error" ? "Préparer à nouveau l’audio" : phase === "paused" ? "Continuer l’écoute" : "Écouter le document"}
-                disabled={!ready && phase !== "error"}
+                tooltip={strict && spent ? "Une seule écoute, comme à l’examen" : playing ? "Pause" : phase === "error" ? "Préparer à nouveau l’audio" : phase === "paused" ? "Continuer l’écoute" : "Écouter le document"}
+                disabled={(!ready && phase !== "error") || (strict && spent)}
                 aria-busy={preparing || undefined}
                 onClick={() => {
                   if (phase === "error") setRetry((value) => value + 1);
@@ -763,12 +778,13 @@ export default function ActivityListeningPlayer({
               >
                 {phase === "error" ? <RestartIcon size={iconSize.lg} aria-hidden="true" /> : preparing ? <LoadingIcon size={iconSize.lg} className="spin" aria-hidden="true" /> : <PlayPauseMark playing={playing} />}
               </ControlButton>
-              <ControlButton variant="icon" size="comfortable" className={u.skip} tooltip="Avancer de 5 secondes" disabled={!ready} onClick={() => seek(time + 5)}>
+              {!strict && <ControlButton variant="icon" size="comfortable" className={u.skip} tooltip="Avancer de 5 secondes" disabled={!ready} onClick={() => seek(time + 5)}>
                 <Skip forward />
-              </ControlButton>
+              </ControlButton>}
             </div>
           )}
           <div className={u.tools}>
+            {strict ? <span className={u.time}>{spent ? "Écoute utilisée" : "Une seule écoute"}</span> : <>
             <ControlButton
               size="row"
               variant="quiet"
@@ -834,6 +850,7 @@ export default function ActivityListeningPlayer({
                 </div>
               )}
             </Popover>
+            </>}
             <ActivityAudioStudio attemptId={attemptId} exercise={exercise} face={face} onSelect={selectAudio} onChecked={markAudioChecked} />
           </div>
         </div>

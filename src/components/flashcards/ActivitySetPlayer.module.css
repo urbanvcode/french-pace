@@ -102,3 +102,35 @@
   gap: var(--space-4);
   color: var(--ink-muted);
 }
+
+/* A long listening wears the listening colour, and its tools sit across from the count. */
+.set[data-listening-set] {
+  --tone: var(--skill-listening);
+  --screen: var(--skill-listening);
+}
+.top,
+.tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+.top {
+  justify-content: space-between;
+}
+.making {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--ink-muted);
+  font-size: var(--type-md);
+}
+.voices {
+  display: grid;
+  gap: var(--space-2);
+  width: var(--popover-room);
+}
+.voices small {
+  color: var(--ink-muted);
+  font-size: var(--type-sm);
+}

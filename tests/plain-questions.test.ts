@@ -14,7 +14,7 @@ import { practicePrompt } from "../src/lib/generation/recipes/practice-questions
 import { questionsPrompt as examQuestionsPrompt } from "../src/lib/generation/recipes/exam-comprehension";
 import { questionsPrompt } from "../src/lib/quiz/question-prompt";
 import { batchPrompt } from "../src/lib/reading-exam";
-import { textsPrompt, type SetRequest } from "../src/lib/reading-set/prompt";
+import { textQuestionsPrompt, type SetRequest } from "../src/lib/reading-set/prompt";
 import { activityGenerationPrompt } from "../src/lib/schedule/activity-content";
 import type { Activity } from "../src/lib/schedule/planner";
 
@@ -32,12 +32,11 @@ const atelierOf = (skill: "grammar" | "vocabulary", game: string) =>
 function questionPrompts(): Record<string, string> {
   const activity = (skill: string) => ({ id: "a", skill, cefrLevel: "B1", minutes: 20, title: "t", objective: "o", focusItems: [], steps: [] }) as unknown as Activity;
   const reading: SetRequest = { level: "B1", mission: "m", context: "", words: [], avoid: [], cast: "" };
-  const texts = Array.from({ length: 7 }, () => ({ genre: "Message", subject: "s", tension: "t" }));
   const config = { exam: "tef", scope: "targeted", theme: "", instructions: "" };
   return {
     grammarAtelier: atelierOf("grammar", "deux-sens"),
     mistakes: revanchePrompt([], 3, "B1", []),
-    longReading: textsPrompt(reading, { title: "Le quartier", mission: "m", texts }, [1], () => []),
+    longReading: textQuestionsPrompt(reading, [{ n: 1, text: { genre: "Message", title: "T", text: "Un texte." } }]),
     grammarActivity: activityGenerationPrompt(activity("grammar"), [], "x"),
     vocabularyActivity: activityGenerationPrompt(activity("vocabulary"), [], "x"),
     readingActivity: activityGenerationPrompt(activity("reading"), [], "x"),
