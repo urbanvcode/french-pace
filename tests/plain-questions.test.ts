@@ -66,7 +66,7 @@ test("every prompt that writes questions carries the plain rule once, and none a
 
 test("a long reading sends back a question heavier than its text", () => {
   const question = (text: string) => ({ question: text, english: "", options: ["Il part.", "Il reste.", "Il attend.", "Il revient."], correct: 0, why: ["a", "b", "c", "d"], proof: "Karim part demain matin", kind: "deduction" as const });
-  const faults = (text: string) => textFaults({ genre: "Message", title: "Un départ", text: "Karim part demain matin.", english: "Karim leaves tomorrow morning.", questions: [question(text)] }, 1, "B1", []).questions.get(0) ?? [];
+  const faults = (text: string) => textFaults({ genre: "Message", title: "Un départ", text: "Karim part demain matin.", english: "Karim leaves tomorrow morning.", questions: [question(text)] }, 1, "B1").questions.get(0) ?? [];
   assert.ok(faults(elite).some((fault) => /la question fait/u.test(fault)));
   assert.ok(!faults("Que va faire Karim ?").some((fault) => /la question fait/u.test(fault)));
 });

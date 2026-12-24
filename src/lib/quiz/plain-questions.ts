@@ -8,7 +8,7 @@ import { countWords } from "@/lib/reading-set/shape";
  * heavy questions, so the level isn't the cause. Short limits with models to follow are what changed it.
  * Plainer is never easier: the learner aims for B2, others for A2 to C2.
  */
-export const PLAIN_QUESTIONS = `LA QUESTION EST FACILE À LIRE, COMME AU TCF ET AU TEF, ET RESTE AUSSI DIFFICILE À RÉUSSIR QUE LE NIVEAU LE DEMANDE. La difficulté est dans le document, dans ce qu’il faut comprendre ou déduire et dans des mauvaises réponses proches, jamais dans une phrase lourde.
+export const PLAIN_QUESTIONS = `LA QUESTION EST FACILE À LIRE, comme au TCF et au TEF, ET RESTE AUSSI DIFFICILE À RÉUSSIR QUE LE NIVEAU LE DEMANDE. La difficulté est dans le document, dans ce qu’il faut comprendre ou déduire et dans des mauvaises réponses proches, jamais dans une phrase lourde.
 - Question : 3 à 12 mots, une idée, un verbe simple, comme à voix haute : « Pourquoi Manon appelle-t-elle ? », « Que pense Gilles du marché ? », « Que va faire Karim ? ». Ou un début à finir : « La personne appelle pour… », « Selon la gérante, la salle… ». On sait de qui on parle : « la cliente », « Benoît », pas « elle » tout seul.
 - Elle demande surtout un but, une raison, un avis (pour, contre, à condition que), ce que quelqu’un affirme ou va faire, ce qu’on comprend sans que ce soit dit. Un simple détail à repérer, une fois au plus. Pas de « que révèle », « que laisse entendre », « quel rôle joue ».
 - Réponses : 2 à 10 mots, une seule idée, toutes de la même forme, et chacune répond vraiment à la question : « Elle a trop de bagages. », « Attendre une place. ». Si l’exercice demande des phrases entières, elles restent courtes.
