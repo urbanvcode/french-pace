@@ -6,7 +6,7 @@ import { codexModelFor, codexReasoningFor } from "../src/lib/ai/generation-polic
 import type { Activity } from "../src/lib/schedule/planner";
 import { validateActivityExercise } from "../src/lib/schedule/activity-content";
 import { listeningExercise, listeningSize, scriptKind, writesSpokenScript } from "../src/lib/server/listening-scripts";
-import { LEAST_WEEK_LEFT, WEEKLY_ASTRA, pickWriter } from "../src/lib/spoken-script/choice";
+import { RECOMMENDED, isRecommended, pickWriter } from "../src/lib/spoken-script/choice";
 import { SPOKEN_BRIEF, scriptPrompt } from "../src/lib/spoken-script/prompt";
 import { applyFixes, scriptFaults, tidyScript, writeListening, type ScriptCall, type SpokenScript } from "../src/lib/spoken-script/write";
 
@@ -83,14 +83,18 @@ test("names for ids and silent people are put right here", () => {
   assert.deepEqual(scriptFaults(tidy, request.words), []);
 });
 
-test("Astra by default, Luna when chosen, when the week is used or when little is left", () => {
-  const now = Date.parse("2026-12-24T20:00:00Z"), uses = Array.from({ length: WEEKLY_ASTRA }, () => "2026-12-23T10:00:00Z");
-  assert.deepEqual(pickWriter({ writer: "astra", uses: [] }, 58, now), { writer: "astra", reason: "chosen" });
-  assert.equal(pickWriter({ writer: "astra", uses: [] }, null, now).writer, "astra", "unknown limits stop nothing");
-  assert.equal(pickWriter({ writer: "luna", uses: [] }, 90, now).reason, "chosen");
-  assert.equal(pickWriter({ writer: "astra", uses }, 90, now).reason, "cap");
-  assert.equal(pickWriter({ writer: "astra", uses: uses.map(() => "2026-12-10T10:00:00Z") }, 90, now).writer, "astra", "an older week is over");
-  assert.equal(pickWriter({ writer: "astra", uses: [] }, LEAST_WEEK_LEFT - 1, now).reason, "allowance");
+test("Astra by default; Luna when chosen, when the learner's limit is reached or their share would be touched", () => {
+  const now = Date.parse("2026-12-24T20:00:00Z"), uses = (count: number, at = "2026-12-23T10:00:00Z") => Array.from({ length: count }, () => at);
+  assert.deepEqual(pickWriter("speaking", RECOMMENDED, [], 58, now), { writer: "astra", reason: "chosen" });
+  assert.equal(pickWriter("listening", RECOMMENDED, [], null, now).writer, "astra", "unknown limits stop nothing");
+  assert.deepEqual(["listening", "speaking"].map((area) => pickWriter(area as "listening", { ...RECOMMENDED, speaking: "luna" }, [], 90, now).writer), ["astra", "luna"], "each has its own choice");
+  assert.equal(pickWriter("speaking", RECOMMENDED, uses(15), 90, now).reason, "cap");
+  assert.equal(pickWriter("speaking", { ...RECOMMENDED, cap: 40 }, uses(15), 90, now).writer, "astra", "the learner may raise it");
+  assert.equal(pickWriter("speaking", RECOMMENDED, uses(15, "2026-12-10T10:00:00Z"), 90, now).writer, "astra", "an older week is over");
+  assert.equal(pickWriter("speaking", RECOMMENDED, [], 19, now).reason, "allowance");
+  assert.equal(pickWriter("speaking", { ...RECOMMENDED, keep: 0 }, [], 1, now).writer, "astra");
+  assert.equal(isRecommended({ ...RECOMMENDED }), true);
+  assert.equal(isRecommended({ ...RECOMMENDED, cap: 20 }), false);
   assert.deepEqual(readLimits({ rateLimits: { primary: { usedPercent: 33 }, secondary: { usedPercent: 43 } } }), { fiveHoursLeft: 67, weekLeft: 57 });
   assert.equal(readLimits({}), null);
 });

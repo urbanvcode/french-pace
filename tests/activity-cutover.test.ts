@@ -392,10 +392,15 @@ after(async () => {
 
 // ---------- flags ----------
 
-test("every activity flag stays on legacy, and nothing makes a job while it does", async () => {
+test("every activity flag stays on legacy, and only speaking with Codex makes a job while it does", async () => {
   for (const skill of activityEngineSkills) assert.equal(engineFor(skill), "legacy");
   const { schedule, planned } = await plan("legacy");
-  for (const skill of SKILLS) assert.equal(activityEngineOn(planned[skill], "codex-cli"), false);
+  // Speaking with Codex keeps its written script word for word, so it goes by its recipe unless its flag says otherwise.
+  for (const skill of SKILLS) assert.equal(activityEngineOn(planned[skill], "codex-cli"), skill === "speaking");
+  for (const skill of SKILLS) assert.equal(activityEngineOn(planned[skill], "gemini"), false, "other connections are untouched");
+  process.env.FRENCHPREP_ENGINE_SPEAKING = "legacy";
+  assert.equal(activityEngineOn(planned.speaking, "codex-cli"), false);
+  delete process.env.FRENCHPREP_ENGINE_SPEAKING;
   const before = await db.generationJob.count();
   const asked = request(schedule.id, planned.reading);
   const { prompt } = await generateActivityAttempt({ ...asked, provider: "manual" });

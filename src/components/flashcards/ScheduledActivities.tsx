@@ -726,7 +726,7 @@ export default function ScheduledActivities({
       style={{ "--skill": skillColorFor(a.skill) } as CSSProperties}
     >
       <ErrorMessage message={error} report="Activities: mission" />
-      {a.skill === "listening" && <ScriptWriterNotice />}
+      {(a.skill === "listening" || a.skill === "speaking") && <ScriptWriterNotice skill={a.skill} />}
       <div className={s.activityIntro}>
         <ActivityShellHead
           activity={a}

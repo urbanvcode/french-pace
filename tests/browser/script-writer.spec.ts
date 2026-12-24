@@ -3,26 +3,34 @@ import { test, expect, type Page } from "./fixtures";
 
 /** Who writes the dialogues: said once on a listening activity, and kept in Réglages. */
 async function answers(page: Page) {
-  const state = { writer: "astra", told: false, used: 3, cap: 15, last: null as null | { reason: string; at: string } };
+  const state = { settings: { listening: "astra", speaking: "astra", cap: 15, keep: 20 }, told: false, used: 3, last: null as null | { reason: string; at: string } };
   await page.addInitScript(() => localStorage.setItem("frenchprep:ai-provider", "codex-cli"));
   await page.route("**/api/script-writer", (route) => {
-    if (route.request().method() === "PATCH") { state.writer = route.request().postDataJSON().writer; state.told = true; }
+    if (route.request().method() === "PATCH") { Object.assign(state.settings, route.request().postDataJSON()); state.told = true; }
     return route.fulfill({ json: state });
   });
   return state;
 }
 
-test("Réglages: Astra is recommended, Luna is one press away, and the week's count is shown", async ({ page }) => {
+test("Réglages: listening and speaking apart, the learner's own limits, and one press back to ours", async ({ page }) => {
   const state = await answers(page);
   await page.goto("/settings?tab=ai");
-  const panel = page.locator("[data-script-writer]");
-  await expect(panel.getByRole("tab", { name: "Astra (recommandé)" })).toHaveAttribute("aria-selected", "true");
+  const panel = page.locator("[data-script-writer]"), reset = panel.getByRole("button", { name: "Réglages conseillés" });
+  await expect(panel.getByRole("tab", { name: "Astra (recommandé)" })).toHaveCount(2);
   await expect(panel.locator("[data-astra-used]")).toHaveText("3 / 15");
   await expect(panel).toContainText("votre usage peut être différent");
-  await panel.getByRole("tab", { name: "Luna" }).click();
-  await expect(panel.getByRole("tab", { name: "Luna" })).toHaveAttribute("aria-selected", "true");
-  await expect(panel.locator("[data-astra-used]")).toHaveCount(0);
-  expect(state).toMatchObject({ writer: "luna", told: true });
+  await expect(reset).toHaveCount(0);
+  const limit = panel.getByRole("slider", { name: /Requêtes Astra par semaine/ });
+  await limit.focus();
+  await page.keyboard.press("ArrowRight");
+  await expect(panel.locator("[data-astra-used]")).toHaveText("3 / 20");
+  await expect.poll(() => state.settings.cap).toBe(20);
+  await panel.getByRole("tablist", { name: "Oral" }).getByRole("tab", { name: "Luna" }).click();
+  await expect.poll(() => state.settings).toEqual({ listening: "astra", speaking: "luna", cap: 20, keep: 20 });
+  await reset.click();
+  await expect(panel.locator("[data-astra-used]")).toHaveText("3 / 15");
+  await expect.poll(() => state.settings).toEqual({ listening: "astra", speaking: "astra", cap: 15, keep: 20 });
+  await expect(reset).toHaveCount(0);
 });
 
 test("a script Luna wrote in Astra's place says why", async ({ page }) => {

@@ -16,6 +16,9 @@ import { speakingFromRecipe, speakingInputFromRequest } from "@/lib/lesson-creat
 import type { SpeakingResult } from "@/lib/generation/recipes/speaking";
 import { lessonCreatorEngineOn, runLessonJob } from "@/lib/server/lesson-creator-engine";
 import { saveGeneratedSpeaking, saveOpeningPractice } from "@/lib/server/lesson-creator-save";
+import { writeScript } from "@/lib/server/script-writer";
+import { speakingScriptOf } from "@/lib/server/speaking-scripts";
+import { SPOKEN_LINES } from "@/lib/spoken-script/speaking";
 
 async function queuedPOST(req: Request) {
   try {
@@ -54,7 +57,9 @@ async function queuedPOST(req: Request) {
       const source = b.lessonId ? await db.lesson.findUnique({ where: { id: b.lessonId } }) : null;
       const input = speakingInputFromRequest(b, source ? { title: source.title, text: source.rawText } : null, randomUUID());
       if (input) {
-        const { result: made } = await runLessonJob<SpeakingResult>({ skill: "speaking", provider: b.provider, input });
+        // What people say comes first, as in the activities; without it the recipe writes everything.
+        const script = b.provider === "codex-cli" ? await speakingScriptOf(input) : null;
+        const { result: made } = await runLessonJob<SpeakingResult>({ skill: "speaking", provider: b.provider, input: script ? { ...input, script } : input });
         const { lesson, opening } = speakingFromRecipe(made, { exam: b.exam, task: b.task, level: b.level });
         const { saved, lesson: stored } = await saveGeneratedSpeaking({
           exam: b.exam,
@@ -173,7 +178,7 @@ Réponds uniquement en JSON valide sous la forme {"openingLine":"...","openingSu
     if (generateOpeningAfterSave) {
       try {
         openingPractice = generatedOpeningPracticeSchema.parse(
-          parseJson(await generate(b.provider, openingPrompt(result), { feature: "lesson-creator-speaking" })),
+          parseJson(await (b.provider === "codex-cli" ? writeScript("speaking", `${openingPrompt(result)}\n\n${SPOKEN_LINES}`, {}) : generate(b.provider, openingPrompt(result), { feature: "lesson-creator-speaking" }))),
         );
         await saveOpeningPractice(saved.id, result, openingPractice);
       } catch (openingError) {

@@ -2,16 +2,24 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
-## 2.0.15+10 — 2026-12-24
+## 2.0.15+11 — 2026-12-24
 
 In development.
+
+### Speaking: answers you would really say
+
+- **The other person’s lines and your model answers are written together, as one real exchange**: something is at stake, the other person reacts, a small surprise comes up. The French stays right for an exam, without sounding like a teacher’s.
+- The exercises are built around those very lines, word for word: translations, the trap, key phrases, follow-up questions.
+- The same goes for your own speaking activities, and for how a conversation opens in « Créer une leçon ».
+- With a Codex connection, every new speaking activity uses the recipe that writes a scene moment by moment. Other AI connections keep the earlier way.
+- **Réglages, « Écriture des dialogues »**: Astra or Luna for listening and for speaking apart, **your own limit of Astra requests a week** (15 recommended) and the share of your Codex week to keep for the rest (20 % recommended). « Réglages conseillés » brings ours back.
 
 ### Listening: people who talk like people
 
 - **New listening activities start from people, not from a list of facts.** They want something, tease, misunderstand and answer half the question. The day’s words only come if they fall naturally.
 - **The questions are written afterwards**, from what was really said, and one of them is about what explains the story. A weak question is replaced on its own; the dialogue is never rewritten for it.
 - A story told in order also has its moments to put back in order.
-- **Astra writes the dialogues** with a Codex connection, and nothing else: questions and checks stay with Luna. It is asked for one dialogue per activity, two at most, and 15 a week. When little of the week’s Codex allowance is left, or if Astra doesn’t answer, Luna writes instead and Réglages says why.
+- **Astra writes the dialogues** with a Codex connection, and nothing else: questions and checks stay with Luna. It is asked for one dialogue per activity, two at most, within a weekly limit. When little of the week’s Codex allowance is left, or if Astra doesn’t answer, Luna writes instead and Réglages says why.
 - **Réglages, IA et connexions, « Écriture des dialogues »**: Astra (recommended) or Luna, with this week’s count. A short message says it once, on your first listening activity.
 - News, dictations and other AI connections keep the earlier way.
 

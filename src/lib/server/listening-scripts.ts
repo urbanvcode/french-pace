@@ -40,7 +40,7 @@ export function listeningScriptCall(provider: Provider, onPhase?: (phase: Parame
   return async (prompt, phase) => {
     await onPhase?.(phase);
     const deadlines = [total, turnDeadline(TURN_MS)];
-    if (phase === "script") return writeScript(prompt, { deadlines });
+    if (phase === "script") return writeScript("listening", prompt, { deadlines });
     return generate(provider, prompt, phase === "questions" ? { feature: "listening-questions", task: "atelier-writing", deadlines } : { feature: "listening-check", task: "atelier-check", deadlines });
   };
 }

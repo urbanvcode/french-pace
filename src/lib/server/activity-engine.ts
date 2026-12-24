@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
+import { speakingScriptOf } from "./speaking-scripts";
 import { randomUUID } from "node:crypto";
 import { abortError, aiQueueRowHeld, aiQueueSignal, aiQueueStopAllCount, reportAIQueueStep } from "@/lib/ai/request-queue";
 import { ENGINE_STEPS, engineStepOf } from "@/lib/job-steps";
@@ -6,7 +7,7 @@ import type { Provider } from "@/lib/ai/client";
 import { db } from "@/lib/db";
 import { publicError } from "@/lib/generation/api/jobs";
 import { ASSEMBLE_KEY, compileGenerationRecipe, readAssembledResult, type GenerationRecipe } from "@/lib/generation/engine";
-import { activityEngineSkills, engineFor } from "@/lib/generation/flags";
+import { activityEngineSkills, engineFlagName, engineFor } from "@/lib/generation/flags";
 import { isLimitError } from "@/lib/generation/providers/errors";
 import { READING_RECIPE, readingRecipe, type ReadingInput, type ReadingResult } from "@/lib/generation/recipes/reading";
 import { LISTENING_RECIPE, listeningRecipe, type ListeningInput, type ListeningResult } from "@/lib/generation/recipes/listening";
@@ -57,6 +58,9 @@ const GENERIC_MESSAGE = "La génération n’a pas abouti. Réessayez : le trava
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
+/** Speaking with Codex keeps a written script word for word, which only its recipe does (24 Dec 2026). The flag can still put it back. */
+const scriptedSpeaking = (skill: string, provider: string) => skill === "speaking" && provider === "codex-cli" && process.env[engineFlagName("speaking")] !== "legacy";
+
 export const activityEngineOn = (
   activity: Pick<Activity, "skill">,
   provider: string,
@@ -65,7 +69,7 @@ export const activityEngineOn = (
   generator?: unknown,
 ) =>
   (activityEngineSkills as readonly string[]).includes(activity.skill) &&
-  engineFor(activity.skill as (typeof activityEngineSkills)[number]) === "v2" &&
+  (engineFor(activity.skill as (typeof activityEngineSkills)[number]) === "v2" || scriptedSpeaking(activity.skill, provider)) &&
   provider !== "manual" &&
   !response &&
   !generator;
@@ -333,11 +337,14 @@ export async function generateOnEngine({
     await changeGenerationJob("retry", latest.id);
   } else {
     if (!(await claim())) return;
+    const input = activityJobInput(activity, requestId, gathered, await savedLearnerAddress());
+    // What people say comes first, in one request; without it the recipe writes everything, as before.
+    const script = activity.skill === "speaking" && provider === "codex-cli" ? await speakingScriptOf(input as SpeakingInput) : null;
     jobId = await enqueueGenerationJob({
       owner,
       recipe: activity.skill,
       provider,
-      input: activityJobInput(activity, requestId, gathered, await savedLearnerAddress()),
+      input: script ? { ...input, script } : input,
       deadlineMs: JOB_DEADLINE_MS,
       background: requestId.startsWith("prep-"),
     });

@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0 */
 .notice {
-  --control-tint: var(--skill-listening);
+  --control-tint: var(--tone);
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
@@ -13,8 +13,8 @@
   width: 3rem;
   aspect-ratio: 1;
   border-radius: var(--r-circle);
-  background: color-mix(in srgb, var(--skill-listening) 14%, var(--surface-card));
-  color: var(--skill-listening);
+  background: color-mix(in srgb, var(--tone) 14%, var(--surface-card));
+  color: var(--tone);
 }
 .notice h2 {
   margin: 0;
