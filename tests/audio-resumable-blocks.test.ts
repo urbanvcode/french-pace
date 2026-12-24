@@ -132,7 +132,7 @@ test("block 3 of 5 fails: the retry asks the provider only for blocks 3 to 5", a
   const first = await run(attemptId, id, {
     onBlock: (block) => (block === 3 ? 422 : undefined),
   });
-  assert.deepEqual(first.sent, [1, 2, 3]);
+  assert.deepEqual(first.sent, [1, 2, 3, 3], "refused with the link, then once without it");
   const failed = await readVersion(attemptId, id);
   assert.equal(failed.status, "failed");
   assert.equal(failed.completed, 2);
@@ -149,6 +149,40 @@ test("block 3 of 5 fails: the retry asks the provider only for blocks 3 to 5", a
   assert.equal(
     (await readVersion(attemptId, id)).chargedCredits,
     5 * CREDITS_PER_BLOCK,
+  );
+});
+
+test("each part is linked to the three before it, also when a recording resumes", async () => {
+  const whole = await quoted();
+  const all = await run(whole.attemptId, whole.id);
+  const id = (n: number) => `request-${n}`;
+  assert.deepEqual(all.links, [
+    [],
+    [id(1)],
+    [id(1), id(2)],
+    [id(1), id(2), id(3)],
+    [id(2), id(3), id(4)],
+  ]);
+  const stopped = await quoted();
+  await run(stopped.attemptId, stopped.id, {
+    onBlock: (block) => (block === 3 ? 422 : undefined),
+  });
+  const resumed = await run(stopped.attemptId, stopped.id);
+  assert.deepEqual(resumed.links[0], [id(1), id(2)], "saved parts keep their place");
+});
+
+test("a refused link is dropped once and the part is paid once", async () => {
+  const { attemptId, id } = await quoted();
+  const fake = await run(attemptId, id, {
+    onBlock: (block, _attempt, linked) =>
+      block === 3 && linked ? 400 : undefined,
+  });
+  assert.deepEqual(fake.sent, [1, 2, 3, 3, 4, 5]);
+  assert.deepEqual(fake.links[3], []);
+  await assertFinishedLikeAnUninterruptedRun(attemptId, id);
+  assert.equal(
+    (await readVersion(attemptId, id)).chargedCredits,
+    BLOCK_COUNT * CREDITS_PER_BLOCK,
   );
 });
 

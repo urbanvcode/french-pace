@@ -41,7 +41,7 @@ type Behaviour =
 export type FakeVoiceOptions = {
   remaining?: number;
   /** What block N's request does on its Mth try. Nothing means a good reply. */
-  onBlock?: (block: number, attempt: number) => Behaviour | Promise<Behaviour>;
+  onBlock?: (block: number, attempt: number, linked: boolean) => Behaviour | Promise<Behaviour>;
 };
 
 const account = (remaining: number) => ({
@@ -79,6 +79,8 @@ const voices = [
 export function fakeVoice(options: FakeVoiceOptions = {}) {
   /** The block number of every paid request sent, repeats included. */
   const sent: number[] = [];
+  /** The earlier requests each paid request was linked to, in the order of `sent`. */
+  const links: string[][] = [];
   const free: string[] = [];
   let requests = 0;
   const client = new ElevenLabsClient({
@@ -93,9 +95,10 @@ export function fakeVoice(options: FakeVoiceOptions = {}) {
         const rows = body.inputs as { voice_id: string; text: string }[];
         const block = Number(/^Bloc (\d+)\./.exec(rows[0].text)?.[1]);
         sent.push(block);
+        links.push(body.previous_request_ids ?? []);
         requests++;
         const attempt = sent.filter((item) => item === block).length;
-        const behaviour = await options.onBlock?.(block, attempt);
+        const behaviour = await options.onBlock?.(block, attempt, !!body.previous_request_ids);
         if (behaviour === "reset")
           throw Object.assign(new TypeError("fetch failed"), {
             cause: { code: "ECONNRESET" },
@@ -158,5 +161,5 @@ export function fakeVoice(options: FakeVoiceOptions = {}) {
       return new Response("{}", { status: 404 });
     },
   });
-  return { client, sent, free };
+  return { client, sent, links, free };
 }

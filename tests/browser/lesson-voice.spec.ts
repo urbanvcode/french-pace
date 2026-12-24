@@ -114,7 +114,9 @@ test("a lesson with no media can be given a free voice, and then plays it, timed
     blocker: null,
   };
   await panel(page).getByRole("button", { name: "Créer une voix" }).click();
-  await expect(panel(page).getByRole("status")).toHaveText("Création de la voix · 2/3");
+  await expect(panel(page)).toContainText("Création de la voix · 2/3");
+  // The popup of what is being made, over the lesson; the row under it says the same.
+  await expect(page.getByRole("dialog", { name: "On enregistre les voix" })).toBeVisible();
   expect(posts.map((post) => post.action)).toEqual(["quote", "generate"]);
   // Only ever the free voice from this screen, and no yes to paying again.
   expect((posts[0].choice as { provider: string }).provider).toBe("standard");
@@ -129,6 +131,7 @@ test("a lesson with no media can be given a free voice, and then plays it, timed
     `/api/scheduled-activities/audio/${AUDIO_ID}`,
   );
   await expect(page.getByText("Minutage issu de la voix.")).toBeVisible();
+  await page.getByRole("button", { name: "Passer à l’écoute", exact: true }).click();
   // The voice exists: nothing left to create but the premium one.
   await expect(panel(page).getByRole("button", { name: "Créer une voix" })).toHaveCount(0);
   await page.getByRole("button", { name: "Afficher le texte" }).click();
@@ -189,7 +192,7 @@ test("U.7: the sound popup is the lesson player: its speed shows in the lesson's
   });
   await expect(page.locator("[data-sound]")).toBeVisible();
   await page.locator("[data-sound-entry]:visible").click();
-  const sound = page.locator("[data-panel=sound]");
+  const sound = page.locator("[data-shelf-panel=sound]");
   await expect(sound.locator("[data-sound-title]")).toHaveText("Écoute de la leçon");
   await expect(sound.locator("[data-sentence]")).toHaveCount(0);
   await sound.getByRole("button", { name: "0,85×" }).click();

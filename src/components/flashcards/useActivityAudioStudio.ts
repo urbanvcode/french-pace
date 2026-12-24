@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { createElement, Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { FreeListenIcon, LocalEngineIcon, OnlineEngineIcon } from "@/components/ui/icons";
 import { useConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { activityVoiceCast, type VoiceCastMemory } from "@/lib/activity-voice-cast";
@@ -12,6 +12,7 @@ import type { ElevenLabAccount } from "@/lib/audio-lab-elevenlabs";
 import type { ActivityAudioChoice, ActivityAudioVersion } from "@/lib/activity-audio-versions";
 import { activityAudioExercise, type AudioExercise } from "@/lib/activity-audio-exercise";
 import type { ListeningAudio } from "@/lib/listening-audio";
+import AudioMaking, { audioStarted, type AudioStarted } from "./AudioMaking";
 
 export const engines = [
   {
@@ -91,6 +92,8 @@ export function useActivityAudioStudio({
     [error, setError] = useState("");
   const { provider: aiProvider, ready: aiReady } = useAIProvider();
   const { confirm, confirmDialog } = useConfirmDialog();
+  // The recording begun here, while its popup is up.
+  const [making, setMaking] = useState<AudioStarted | null>(null);
   const [voiceDefault] = useVoiceDefault();
   const engineKey = `frenchprep:audio-engine:${attemptId}`;
   const engineChosen = useRef<string | null>(null);
@@ -196,6 +199,7 @@ export function useActivityAudioStudio({
     setSelected("");
     setVersions([]);
     setQuote(null);
+    setMaking(null);
     setVoices({});
     setMemory({});
     picked.current = {};
@@ -326,6 +330,7 @@ export function useActivityAudioStudio({
       selectedRef.current = data.version.id;
       setSelected(data.version.id);
       setQuote(null);
+      setMaking(audioStarted(data.version.id));
       onStarted?.();
       await refresh();
     } catch (cause) {
@@ -389,6 +394,7 @@ export function useActivityAudioStudio({
         };
       }
       await command(body);
+      setMaking(audioStarted(version.id));
       await refresh();
     } catch (cause) {
       setError(
@@ -427,9 +433,23 @@ export function useActivityAudioStudio({
     }));
     setVoices((current) => ({ ...current, [speakerId]: voice.id }));
   }
+  const made = versions.find((version) => version.id === making?.id);
+  const dialogs = createElement(
+    Fragment,
+    null,
+    confirmDialog,
+    createElement(AudioMaking, {
+      started: making,
+      work: made ?? null,
+      url: `/api/scheduled-activities/audio/versions?attemptId=${encodeURIComponent(attemptId)}`,
+      skill: inputExercise.format === "speaking" ? "speaking" : "listening",
+      retry: made && (() => void retryVersion(made)),
+      onClose: () => setMaking(null),
+    }),
+  );
   return {
     exercise, provider, versions, selected, account, voices, quote, setQuote, busy, error, setError, aiReady, ready, refining, estimating, active,
-    choose, estimate, generate, removeVersion, retryVersion, percent, pickEngine, pickVoice, clear, confirmDialog,
+    choose, estimate, generate, removeVersion, retryVersion, percent, pickEngine, pickVoice, clear, confirmDialog: dialogs,
   };
 }
 export type AudioStudio = ReturnType<typeof useActivityAudioStudio>;

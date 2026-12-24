@@ -1,0 +1,69 @@
+/* SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0 */
+/* The audio card: its colour is --tone, given by the screen. Selectors go through .card to stand over the old blanket rules. */
+.card { --title: color-mix(in srgb, var(--tone) 72%, var(--ink)); --control-tint: var(--tone); display: grid; align-content: start; gap: var(--space-4); box-sizing: border-box; padding: var(--space-5); border-radius: var(--r-xl); background: var(--surface-card); color: var(--ink); box-shadow: var(--shadow-3); font-size: var(--type-base); line-height: 1.4; }
+.card :is(h2, h3, p, ul, ol) { margin: 0; padding: 0; }
+.card :is(ul, ol) { list-style: none; }
+.card :is(i, em) { font-style: normal; }
+.card h2 { color: var(--title); font-size: var(--type-3xl); font-weight: 750; line-height: 1.15; letter-spacing: -0.03em; }
+.card h2 + p { margin-top: calc(var(--space-2) * -1); }
+.card p { color: var(--ink-muted); font-size: var(--type-lg); line-height: 1.45; }
+.card small { color: var(--ink-muted); font-size: var(--type-base); font-weight: 450; line-height: 1.4; }
+.card b { color: var(--ink); font-size: var(--type-lg); font-weight: 700; }
+.card a { color: var(--title); font-weight: 650; }
+.step { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); }
+.foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--space-2); }
+.quiet { display: grid; flex: none; place-items: center; width: 2.4rem; aspect-ratio: 1; padding: 0; border: 0; border-radius: var(--r-circle); background: none; color: var(--ink-muted); cursor: pointer; }
+.quiet:hover { background: color-mix(in srgb, var(--tone) 10%, transparent); color: var(--tone); }
+
+.way { display: flex; align-items: center; gap: var(--space-2); }
+.way ol { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); color: var(--ink-muted); font-weight: 600; }
+.way li { display: flex; align-items: center; gap: var(--space-2); }
+.way li + li::before { content: ""; width: var(--space-4); height: 2px; border-radius: var(--r-pill); background: color-mix(in srgb, var(--tone) 22%, var(--surface-card)); }
+.way i { display: grid; place-items: center; width: 1.1rem; aspect-ratio: 1; border-radius: var(--r-circle); background: color-mix(in srgb, var(--tone) 16%, var(--surface-card)); }
+.way [data-done] i { background: color-mix(in srgb, var(--tone) 78%, var(--surface-card)); color: var(--surface-card); }
+.way [aria-current] { color: var(--title); }
+.way [aria-current] i { background: var(--surface-card); box-shadow: inset 0 0 0 3px var(--tone); }
+
+.card .cast { display: flex; flex-wrap: wrap; align-items: start; justify-content: center; gap: var(--space-4) var(--space-5); padding: var(--space-4); border-radius: var(--r-lg); background: color-mix(in srgb, var(--tone) 8%, var(--surface-card)); }
+.cast li { display: grid; justify-items: center; gap: var(--space-1); max-width: 10rem; text-align: center; }
+.face { position: relative; display: grid; }
+.face > svg { width: 5.5rem; height: 5.5rem; border-radius: var(--r-circle); background: color-mix(in srgb, var(--tone) 12%, var(--surface-card)); }
+.face > :not(svg) { position: absolute; right: -0.5rem; bottom: -0.3rem; }
+.voice { display: inline-flex; align-items: center; gap: var(--space-1); max-width: 100%; min-height: 1.9rem; padding: 0 var(--space-3); border-radius: var(--r-pill); background: color-mix(in srgb, var(--tone) 11%, var(--surface-card)); color: var(--title); font-weight: 650; }
+.voice span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.voice svg { flex: none; }
+.voice:hover { background: color-mix(in srgb, var(--tone) 20%, var(--surface-card)); }
+
+.rows { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-1); }
+.rows li { position: relative; display: flex; flex-wrap: wrap; align-items: center; overflow: hidden; padding-right: var(--space-2); border-radius: var(--r-lg); transition: background var(--motion-slow); }
+.rows li:hover { background: color-mix(in srgb, var(--tone) 6%, transparent); }
+.rows [data-on], .rows [data-on]:hover { background: color-mix(in srgb, var(--tone) 13%, var(--surface-card)); }
+.rows li > :is(button, div):first-child { display: flex; flex: 1; align-items: center; gap: var(--space-3); min-width: 0; padding: var(--space-2); border-radius: inherit; color: var(--ink); text-align: left; }
+.rows li > :first-child > i { display: grid; flex: none; place-items: center; width: 2.5rem; aspect-ratio: 1; border-radius: var(--r-circle); background: color-mix(in srgb, var(--tone) 11%, var(--surface-card)); color: var(--tone); }
+.rows [data-on] > :first-child > i { background: var(--surface-card); }
+.rows li > :first-child > span { flex: 1; min-width: 0; }
+.rows small { display: block; }
+.rows em { flex: none; color: var(--title); font-weight: 650; }
+.rows [role="radio"] em:not([data-paid]) { color: var(--ink-muted); font-weight: 450; }
+.rows li > p { display: flex; flex-basis: 100%; align-items: center; gap: var(--space-2); padding: 0 var(--space-2) var(--space-2) 3.75rem; font-size: var(--type-base); }
+.rows progress { position: absolute; bottom: 0; left: 0; width: 100%; height: 4px; border: 0; appearance: none; background: color-mix(in srgb, var(--tone) 14%, var(--surface-card)); }
+.rows progress::-webkit-progress-bar { background: none; }
+.rows progress::-webkit-progress-value { border-radius: var(--r-pill); background: color-mix(in srgb, var(--tone) 70%, var(--surface-card)); transition: width var(--motion-slow); }
+
+.cost { display: grid; gap: var(--space-3); }
+.cost p { display: flex; align-items: center; gap: var(--space-4); color: var(--ink); font-size: var(--type-xl); font-weight: 700; }
+.cost small { display: block; }
+.cost strong { color: var(--title); font-size: var(--type-6xl); font-weight: 750; line-height: 1; letter-spacing: -0.045em; white-space: nowrap; }
+.cost[data-short] small { color: var(--state-incorrect-ink); }
+.cost > i, .wait > i { display: block; overflow: hidden; height: 8px; border-radius: var(--r-pill); background: color-mix(in srgb, var(--tone) 13%, var(--surface-card)); }
+.cost u, .wait u { display: block; height: 100%; border-radius: inherit; background: color-mix(in srgb, var(--tone) 70%, var(--surface-card)); }
+.wait { display: grid; gap: var(--space-3); }
+.wait > span { display: grid; place-items: center; height: 4.5rem; border-radius: var(--r-lg); background: color-mix(in srgb, var(--tone) 9%, var(--surface-card)); color: var(--tone); }
+.wait u { width: 35%; animation: wait var(--motion-moment) var(--motion-ease-glide) infinite alternate; }
+@keyframes wait { to { transform: translateX(186%); } }
+.trouble { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-4); border-radius: var(--r-lg); background: color-mix(in srgb, var(--tone) 8%, var(--surface-card)); }
+.trouble i { display: grid; flex: none; place-items: center; width: 2.7rem; aspect-ratio: 1; border-radius: var(--r-circle); background: var(--surface-card); color: var(--tone); }
+.trouble p { flex: 1; color: var(--ink); font-size: var(--type-base); }
+
+@media (prefers-reduced-motion: reduce) { .wait u { animation: none; } }
+:global([data-reduced-motion="true"]) .wait u { animation: none; }

@@ -11,10 +11,11 @@ import s from "./Making.module.css";
  * Something being made for the learner (redrawn 23 Dec 2026): the skill's own drawing, drawing itself
  * again and again while it lasts, what is going on in one large line, and every step in sight.
  */
-export default function Making({ name, skill = "reading", title, text, steps = [], at = -1, state = "working", startedAt, note, actions, controls, error }: {
+export default function Making({ name, skill = "reading", title, text, steps = [], at = -1, state = "working", startedAt, note, actions, controls, error, tone }: {
   /** What this is, for a screen reader. */
   name: string; skill?: SkillId; title: string; text: string; steps?: string[]; /** The step going on; all are done once ready. */ at?: number;
   state?: "waiting" | "working" | "ready" | "failed"; startedAt: number; note?: string; /** What the learner can do about it. */ actions?: ReactNode; /** Round buttons beside the clock: pause, stop. */ controls?: ReactNode; error?: string;
+  /** The colour of the page it belongs to, when that is not its skill's: the news is in the flag's. */ tone?: string;
 }) {
   const [elapsed, setElapsed] = useState(0), [turn, setTurn] = useState(0);
   const busy = state === "working" || state === "waiting";
@@ -31,7 +32,7 @@ export default function Making({ name, skill = "reading", title, text, steps = [
     return () => clearInterval(timer);
   }, [busy]);
   return (
-    <section className={s.making} data-state={state} style={{ ["--tone" as string]: skillColors[skill] }} aria-label={name} aria-busy={busy}>
+    <section className={s.making} data-state={state} style={{ ["--tone" as string]: tone ?? skillColors[skill] }} aria-label={name} aria-busy={busy}>
       <figure aria-hidden="true"><span key={turn} className="motion-fade-in"><SkillDrawing skill={skill} /></span></figure>
       <div>
        <div role="status" aria-live="polite">

@@ -343,7 +343,7 @@ test("paid: block 3 of 5 fails and the retry asks only for blocks 3 to 5, under 
   const first = await run(lesson, id, {
     onBlock: (block) => (block === 3 ? 422 : undefined),
   });
-  assert.deepEqual(first.sent, [1, 2, 3]);
+  assert.deepEqual(first.sent, [1, 2, 3, 3], "refused with the link, then once without it");
   const failed = await readVersion(lesson.id, id);
   assert.equal(failed.status, "failed");
   assert.equal(failed.completed, 2);

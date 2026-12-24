@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 /** Popups tucked away beside the row at the foot (23 Dec 2026). One that makes something goes on when the page is left. */
 import type { ActivityPreparation } from "@/lib/activity-preparation";
+import type { AudioWork } from "@/lib/audio-work";
 import type { SkillId } from "@/lib/skill-appearance";
 
 export type TuckedState = "still" | "working" | "ready" | "failed";
@@ -14,6 +15,8 @@ export type Tucked = {
   skill?: SkillId;
   /** Where the work is, once its popup is gone. */
   preparation?: ActivityPreparation;
+  /** The same, for a recording. */
+  audio?: AudioWork;
   /** How far, from 0 to 1. */
   share?: number;
   startedAt?: number;

@@ -13,17 +13,16 @@ import {
 import { useVoiceDefault } from "@/lib/use-voice-default";
 import type { ListeningAudio } from "@/lib/listening-audio";
 import { useAIProvider } from "@/lib/use-ai-provider";
-import Chip from "@/components/ui/Chip";
+import { AudioTrouble, AudioVersions, audioCard as c, type AudioRow } from "@/components/audio/AudioCard";
+import ListeningAvatar from "@/components/flashcards/ListeningAvatar";
 import { useConfirmDialog } from "@/components/ui/ConfirmDialog";
 import ControlButton from "@/components/ui/ControlButton";
 import {
   ListenIcon,
-  LoadingIcon,
   PremiumVoiceIcon,
-  RestartIcon,
   iconSize,
 } from "@/components/ui/icons";
-import Surface from "@/components/ui/Surface";
+import AudioMaking, { audioStarted, type AudioStarted } from "@/components/flashcards/AudioMaking";
 import s from "./LessonVoice.module.css";
 import { ReportFailureButton } from "@/components/ui/ProblemReport";
 
@@ -87,6 +86,7 @@ export default function LessonVoice({
   const [selected, setSelected] = useState<string | null>(null);
   const [problem, setProblem] = useState("");
   const [busy, setBusy] = useState(false);
+  const [making, setMaking] = useState<AudioStarted | null>(null);
   const onSelectRef = useRef(onSelect);
   onSelectRef.current = onSelect;
 
@@ -176,9 +176,13 @@ export default function LessonVoice({
         choice: { provider: LESSON_APP_VOICE, voices: {} },
       });
       await post(lessonId, { action: "generate", id: version.id });
+      setMaking(audioStarted(version.id));
     });
   const resume = (id: string) =>
-    act(() => post(lessonId, { action: "generate", id }));
+    act(async () => {
+      await post(lessonId, { action: "generate", id });
+      setMaking(audioStarted(id));
+    });
   /** The cost first, then the yes. A quote nobody confirmed is deleted so none are left behind. */
   const createPremium = () =>
     act(async () => {
@@ -213,6 +217,7 @@ export default function LessonVoice({
         id: quoted.id,
         confirmedCredits: quoted.estimatedCredits,
       });
+      setMaking(audioStarted(quoted.id));
     });
   /** A stopped premium recording: says what would be paid, and if a block may be paid twice. */
   const resumePremium = (version: LessonAudioVersion) =>
@@ -233,6 +238,7 @@ export default function LessonVoice({
         confirmedCredits: version.estimatedCredits,
         ...(state.payAgain ? { payAgain: true } : {}),
       });
+      setMaking(audioStarted(version.id));
     });
 
   if (!versions)
@@ -258,114 +264,53 @@ export default function LessonVoice({
   )
     return null;
   const premiumFirst = voiceDefault === "premium";
-  const freeButton = canCreate && !failed && (
-    <ControlButton
-      size="row"
-      variant={hasMedia || premiumFirst ? "secondary" : "primary"}
-      icon={<ListenIcon size={iconSize.sm} aria-hidden="true" />}
-      disabled={busy}
-      onClick={create}
-    >
-      Créer une voix
-    </ControlButton>
+  const made = versions.find((item) => item.id === making?.id);
+  const heard = ready.find((item) => item.id === selected);
+  const dateOf = (version: LessonAudioVersion) => new Date(version.createdAt).toLocaleDateString("fr-FR", { day: "numeric", month: "short" });
+  const resuming = [failed, premiumFailed].filter((item) => !!item);
+  const rows: AudioRow[] = [
+    ...(hasMedia && ready.length ? [{
+      id: ORIGINAL, voice: "original", state: selected === ORIGINAL ? "heard" as const : "ready" as const, about: "avec la leçon",
+      act: { label: "Écouter", name: "Audio d’origine", run: () => { saveChoice(lessonId, ORIGINAL); choose(ORIGINAL, versions); } },
+    }] : []),
+    ...(showChoices ? ready : []).map((item): AudioRow => ({
+      id: item.id, voice: item.provider, name: voiceLabel(item), state: selected === item.id ? "heard" : "ready", about: dateOf(item),
+      act: { label: "Écouter", name: voiceLabel(item), run: () => { saveChoice(lessonId, item.id); choose(item.id, versions); } },
+    })),
+    ...(working ? [{ id: working.id, voice: working.provider, state: "working" as const, share: working.total ? Math.round((working.completed / working.total) * 100) : undefined, about: working.stage }] : []),
+    ...resuming.map((item): AudioRow => ({
+      id: item.id, voice: item.provider, state: "stopped", error: item.error, report: item.error && <ReportFailureButton where="Lesson voice" error={item.error} />,
+      act: item.provider === "elevenlabs" ? { label: "Reprendre", name: "Reprendre la voix premium", run: () => void resumePremium(item) } : { label: "Reprendre", name: "Reprendre la voix", run: () => void resume(item.id) },
+    })),
+  ];
+  const free = canCreate && !failed && (
+    <ControlButton key="free" size="row" variant={premiumFirst ? "secondary" : "primary"} icon={<ListenIcon size={iconSize.md} aria-hidden="true" />} disabled={busy} onClick={create}>Créer une voix</ControlButton>
   );
-  const premiumButton = canCreatePremium && (
-    <ControlButton
-      size="row"
-      variant={premiumFirst && !hasMedia ? "primary" : "secondary"}
-      icon={<PremiumVoiceIcon size={iconSize.sm} aria-hidden="true" />}
-      disabled={busy}
-      onClick={createPremium}
-    >
-      {PREMIUM_VOICE_NAME}
-    </ControlButton>
+  const premium = canCreatePremium && (
+    <ControlButton key="premium" size="row" variant={premiumFirst ? "primary" : "secondary"} icon={<PremiumVoiceIcon size={iconSize.md} aria-hidden="true" />} disabled={busy} onClick={createPremium}>{PREMIUM_VOICE_NAME}</ControlButton>
   );
-
+  const offers = [premiumFirst ? premium : free, premiumFirst ? free : premium].filter(Boolean);
+  const [title, text] = working ? ["L’audio se crée", "Vous pouvez continuer pendant ce temps."]
+    : heard ? [voiceLabel(heard), "C’est la voix de cette leçon en ce moment."]
+    : hasMedia ? ["Audio d’origine", offers.length ? "Vous pouvez aussi donner une autre voix à cette leçon." : ""]
+    : ["Pas encore de voix", blocker || "Cette leçon n’a pas d’audio. Donnez-lui une voix pour l’écouter."];
   return (
-    <Surface
-      as="section"
-      material="sunken"
-      padding="compact"
-      className={s.voice}
-      aria-label="Voix de la leçon"
-    >
-      {message && !working && (
-        <p className={s.note}>
-          {blocker || "Cette leçon n’a pas d’audio. Donnez-lui une voix pour l’écouter."}
-        </p>
-      )}
-      <div className={s.row}>
-        {showChoices && (
-          <div className={s.choices}>
-            {hasMedia && (
-              <Chip
-                selected={selected === ORIGINAL}
-                onClick={() => {
-                  saveChoice(lessonId, ORIGINAL);
-                  choose(ORIGINAL, versions);
-                }}
-              >
-                Audio d’origine
-              </Chip>
-            )}
-            {ready.map((version) => (
-              <Chip
-                key={version.id}
-                selected={selected === version.id}
-                onClick={() => {
-                  saveChoice(lessonId, version.id);
-                  choose(version.id, versions);
-                }}
-              >
-                {voiceLabel(version)}
-              </Chip>
-            ))}
-          </div>
-        )}
-        {working && (
-          <p className={s.status} role="status">
-            <LoadingIcon size={iconSize.sm} className={s.spin} aria-hidden="true" />
-            {working.stage}
-          </p>
-        )}
-        {failed && (
-          <ControlButton
-            size="row"
-            icon={<RestartIcon size={iconSize.sm} aria-hidden="true" />}
-            disabled={busy}
-            onClick={() => resume(failed.id)}
-          >
-            Reprendre la voix
-          </ControlButton>
-        )}
-        {premiumFailed && (
-          <ControlButton
-            size="row"
-            icon={<RestartIcon size={iconSize.sm} aria-hidden="true" />}
-            disabled={busy}
-            onClick={() => resumePremium(premiumFailed)}
-          >
-            Reprendre la voix premium
-          </ControlButton>
-        )}
-        {premiumFirst ? premiumButton : freeButton}
-        {premiumFirst ? freeButton : premiumButton}
-        {estimating && (
-          <p className={s.status} role="status">
-            <LoadingIcon size={iconSize.sm} className={s.spin} aria-hidden="true" />
-            Calcul du coût de la voix premium…
-          </p>
-        )}
+    <section className={`${c.card} ${s.voice}`} aria-label="Voix de la leçon">
+      <div className={s.line}>
+        <span className={c.face}><ListeningAvatar seed={`lesson:${lessonId}`} gender="female" small /></span>
+        <div><h2>{title}</h2>{text && <p>{text}</p>}</div>
+        {(offers.length > 0 || estimating) && <footer className={c.foot}>{estimating ? <small role="status">Calcul du coût de la voix premium…</small> : offers}</footer>}
       </div>
-      {failed?.error && (
-        <p className={s.problem}>
-          {failed.error}
-          <ReportFailureButton where="Lesson voice" error={failed.error} />
-        </p>
-      )}
-      {premiumFailed?.error && <p className={s.problem}>{premiumFailed.error}</p>}
-      {problem && <p className={s.problem}>{problem}</p>}
+      {problem && <AudioTrouble>{problem}</AudioTrouble>}
+      {rows.length > 0 && <AudioVersions rows={rows} disabled={busy} />}
       {confirmDialog}
-    </Surface>
+      <AudioMaking
+        started={making}
+        work={made ?? null}
+        url={`/api/lessons/${lessonId}/audio`}
+        retry={made && (() => void (made.provider === "elevenlabs" ? resumePremium(made) : resume(made.id)))}
+        onClose={() => setMaking(null)}
+      />
+    </section>
   );
 }

@@ -838,6 +838,7 @@ test("the news signature is paid too: its cost is asked first and the amount goe
     .getByRole("button", { name: "Voix premium", exact: true })
     .click();
   const audio = page.getByRole("complementary", { name: "Voix premium du journal", exact: true });
+  await audio.getByText("Réglages du journal", { exact: true }).click();
   await audio.getByText("Accueil et conclusion", { exact: true }).click();
   await audio.getByRole("button", { name: /Vérifier le coût de la signature/ }).click();
   await audio.getByRole("button", { name: /Créer une seule fois/ }).click();
@@ -1031,6 +1032,7 @@ test("news ElevenLabs offers direction, exact credit review, explicit generation
     .getByRole("button", { name: "Voix premium", exact: true })
     .click();
   await expect(audio.getByText(/2.?000 crédits disponibles/)).toBeVisible();
+  await audio.getByText("Réglages du journal", { exact: true }).click();
   const after = await introduction.boundingBox();
   expect(after!.y).toBeCloseTo(before!.y, 0);
   expect(after!.width).toBeCloseTo(before!.width, 0);
@@ -1061,29 +1063,35 @@ test("news ElevenLabs offers direction, exact credit review, explicit generation
     .getByRole("spinbutton", { name: "Plafond de crédits" })
     .fill("10");
   await audio
-    .getByRole("button", { name: "Vérifier le coût", exact: true })
+    .getByRole("button", { name: "Voir le coût", exact: true })
     .click();
   const generate = audio.getByRole("button", {
-    name: /Générer · ≈ 321 crédits/,
+    name: "Créer l’audio",
   });
   await expect(generate).toBeDisabled();
   await expect(audio.getByText(/Le coût dépasse votre plafond/)).toBeVisible();
+  const change = async () => {
+    await audio.getByRole("button", { name: "Retour au studio audio", exact: true }).click();
+    await audio.getByText("Réglages du journal", { exact: true }).click();
+  };
+  await change();
   await audio
     .getByRole("spinbutton", { name: "Plafond de crédits" })
     .fill("5000");
   await expect(generate).toHaveCount(0);
   await audio
-    .getByRole("button", { name: "Vérifier le coût", exact: true })
+    .getByRole("button", { name: "Voir le coût", exact: true })
     .click();
   await expect(generate).toBeEnabled();
   expect(paidStarts).toBe(0);
+  await change();
   await script.fill(
     "Une diction claire pour présenter les nouvelles du jour. Voici un texte modifié avant validation.",
   );
   await expect(generate).toHaveCount(0);
   await expect(audio.getByText("Préparé", { exact: true })).toHaveCount(0);
   await audio
-    .getByRole("button", { name: "Vérifier le coût", exact: true })
+    .getByRole("button", { name: "Voir le coût", exact: true })
     .click();
   await page.mouse.move(0, 0);
   await page.screenshot({
@@ -1101,6 +1109,7 @@ test("news ElevenLabs offers direction, exact credit review, explicit generation
   expect(paidStarts).toBe(0);
   await generate.click();
   await ask.getByRole("button", { name: "Utiliser les crédits" }).click();
+  await page.getByRole("button", { name: "Passer à l’écoute", exact: true }).click();
   await expect(
     audio.getByRole("region", {
       name: "Enregistrements du journal",
@@ -1150,8 +1159,9 @@ test("news ElevenLabs offers direction, exact credit review, explicit generation
         const source = getComputedStyle(buttons[1]);
         const play = getComputedStyle(buttons[2]);
         return (
-          source.backgroundColor !== play.backgroundColor &&
-          source.color === play.backgroundColor &&
+          // Both in the page's colour, never charcoal, and readable in dark.
+          source.backgroundColor === play.backgroundColor &&
+          source.color === play.color &&
           play.color !== play.backgroundColor
         );
       }),
@@ -1667,8 +1677,8 @@ test("shots: the news recording asks its cost first", async ({ page }) => {
         .getByRole("button", { name: "Voix premium", exact: true })
         .click();
       const audio = page.getByRole("complementary", { name: "Voix premium du journal", exact: true });
-      await audio.getByRole("button", { name: "Vérifier le coût", exact: true }).click();
-      await audio.getByRole("button", { name: /Générer · ≈ 321 crédits/ }).click();
+      await audio.getByRole("button", { name: "Voir le coût", exact: true }).click();
+      await audio.getByRole("button", { name: "Créer l’audio" }).click();
       await expect(page.getByRole("alertdialog")).toContainText("environ 321 crédits");
       await page.waitForTimeout(700);
       await page.screenshot({ path: `${newsShots}/news-confirm-${width}-${theme}.png` });

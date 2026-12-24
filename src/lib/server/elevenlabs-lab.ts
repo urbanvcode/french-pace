@@ -162,7 +162,7 @@ export async function quoteEleven(
       throw new Error(`Voix de ${speaker.name} inaccessible sur ce compte.`);
     if (!allowedElevenVoice(voice))
       throw new Error(
-        "La voix Gaëlle est exclue. Choisissez une autre voix ElevenLabs.",
+        `La voix ${voice.name} est exclue. Choisissez une autre voix ElevenLabs.`,
       );
     if (voice.language !== "fr")
       throw new Error(`Choisissez une voix française pour ${speaker.name}.`);

@@ -463,6 +463,7 @@ export async function startNewsAudio(
           segments: NonNullable<NewsAudioVersion["audio"]>["segments"] = [],
           words: NewsTimedWord[] = [];
         let allAligned = true;
+        const previousRequestIds: string[] = [];
         let duration = 0,
           offset = 0;
         version.status = "running";
@@ -480,6 +481,7 @@ export async function startNewsAudio(
             firstTurn: offset,
             voices: { reporter: version.settings.voiceId },
             stability: version.settings.stability,
+            previousRequestIds: [...previousRequestIds],
             onPaidReply: async (paid) => {
               await atomic(
                 file(dateKey, id, `receipt-${index}.json`),
@@ -493,6 +495,8 @@ export async function startNewsAudio(
               await save(version);
             },
           });
+          if (decoded.requestId) previousRequestIds.push(decoded.requestId);
+          else previousRequestIds.length = 0;
           chunks.push(decoded.pcm);
           // Original-text timing retains written numbers and source anchors.
           const originalWords = newsAlignmentWords(

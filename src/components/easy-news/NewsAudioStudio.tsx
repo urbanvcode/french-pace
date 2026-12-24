@@ -8,11 +8,9 @@ import {
   AudioLines,
   ChevronDown,
   Clapperboard,
-  Coins,
-  Headphones,
   TvMinimalPlay,
 } from "lucide-react";
-import { AiIcon, CloseIcon, CorrectIcon, ListenIcon, LoadingIcon, PauseIcon, PlayIcon, RefreshIcon, RestartIcon } from "@/components/ui/icons";
+import { AddIcon, AiIcon, CloseIcon, ContinueIcon, CorrectIcon, DisclosureIcon, iconSize, ListenIcon, LoadingIcon, OptionsIcon, PauseIcon, PlayIcon, RefreshIcon, RestartIcon } from "@/components/ui/icons";
 import ControlButton from "@/components/ui/ControlButton";
 import { useConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { premiumSpend } from "@/lib/audio/premium-flow";
@@ -40,7 +38,12 @@ import type {
   NewsAudioVersion,
   NewsDirection,
 } from "@/lib/news-audio";
+import { audioParts } from "@/lib/audio-work";
 import { useTrackedAudio } from "@/lib/now-playing";
+import { AudioCast, AudioCost, AudioPath, AudioTrouble, AudioVersions, audioCard as c, type AudioRow } from "@/components/audio/AudioCard";
+import SoundBars from "@/components/ui/SoundBars";
+import { creditsWord } from "@/lib/audio/premium-flow";
+import AudioMaking, { audioStarted, type AudioStarted } from "@/components/flashcards/AudioMaking";
 import s from "./NewsAudioStudio.module.css";
 import { ReportFailureButton } from "@/components/ui/ProblemReport";
 
@@ -127,6 +130,8 @@ export default function NewsAudioStudio({
   const [versions, setVersions] = useState<NewsAudioVersion[]>([]);
   const [selected, setSelected] = useState("");
   const { confirm, confirmDialog } = useConfirmDialog();
+  const [picking, setPicking] = useState(false);
+  const [making, setMaking] = useState<AudioStarted | null>(null);
   const [busy, setBusy] = useState<"director" | "quote" | "generate" | null>(
     null,
   );
@@ -528,6 +533,8 @@ export default function NewsAudioStudio({
         ...old.filter((item) => item.id !== result.version.id),
       ]);
       setSelected(result.version.id);
+      setMaking(audioStarted(result.version.id));
+      setPicking(false);
       setQuote(null);
       setPollPaused(false);
     } catch (cause) {
@@ -538,6 +545,22 @@ export default function NewsAudioStudio({
     }
   }
 
+  // The card says one thing at a time: what is heard, the voice of a new version, its cost.
+  const kept = versions.filter((item) => item.status !== "quoted");
+  const step = quote ? "cost" : picking || !kept.length ? "pick" : "heard";
+  const title = step === "cost" ? "Prête à créer" : step === "pick" ? "Quelle voix ?" : working ? "L’audio se crée" : selectedVersion?.audio ? selectedVersion.voiceName : "Pas encore de voix";
+  const text = step === "cost" ? "Une dernière confirmation avant de dépenser." : step === "pick" ? (accountLoading ? "Vérification des voix et des crédits…" : account?.configured ? `Vous verrez le coût avant de dire oui. ${(account.remaining ?? 0).toLocaleString("fr-FR")} crédits disponibles.` : "") : working ? "Vous pouvez continuer pendant ce temps." : selectedVersion?.audio ? "C’est la voix de ce journal en ce moment." : "Donnez une voix à ce journal pour l’écouter.";
+  const rows = kept.map((item): AudioRow => {
+    const time = new Date(item.createdAt).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
+    const making = item.status === "queued" || item.status === "running", failed = item.status === "failed", parts = audioParts(item);
+    return {
+      id: item.id, voice: "elevenlabs", name: item.voiceName, state: making ? "working" : failed ? "stopped" : selectedVersion?.id === item.id ? "heard" : "ready",
+      about: [time, item.matchesCurrentDigest === false && "résumé précédent", failed && item.chargedCredits !== undefined && `${creditsWord(item.chargedCredits)} facturés`].filter(Boolean).join(" · "),
+      share: making && parts ? Math.round((parts.done / parts.total) * 100) : undefined,
+      error: failed ? item.error : undefined, report: failed && <ReportFailureButton where="News audio" error={item.error} />,
+      act: making || failed ? undefined : { label: "Écouter", name: `${item.voiceName}, ${time}`, run: () => setSelected(item.id) },
+    };
+  });
   const playbackLabel =
     engine === "app"
       ? playing
@@ -704,70 +727,105 @@ export default function NewsAudioStudio({
             ref={panel}
             id={panelId}
             tabIndex={-1}
-            className={s.panel}
+            className={`${c.card} ${s.panel}`}
             aria-label="Voix premium du journal"
             data-closing={panelClosing || undefined}
           >
             <header className={s.panelHeading}>
-              <div>
-                <span className={s.eyebrow}>
-                  <AudioLines size={12} /> Voix premium · Français
-                </span>
-                <h2>La voix du journal</h2>
-              </div>
-              <ControlButton
-                variant="icon"
-                tooltip="Fermer le panneau audio"
-                onClick={() => closePanel()}
-              >
-                <CloseIcon size={17} />
-              </ControlButton>
+              {step === "heard" ? <small>{account?.configured && typeof account.remaining === "number" ? `${account.remaining.toLocaleString("fr-FR")} crédits disponibles` : "La voix du journal"}</small> : <AudioPath at={step === "cost" ? 1 : 0} onBack={() => { if (quote) return setQuote(null); setPicking(false); }} />}
+              <ControlButton variant="icon" tooltip="Actualiser les voix et les crédits" disabled={accountLoading || !!busy} onClick={() => void refresh()}><RefreshIcon size={iconSize.md} className={accountLoading ? "motion-turn" : undefined} /></ControlButton>
+              <ControlButton variant="icon" tooltip="Fermer le panneau audio" onClick={() => closePanel()}><CloseIcon size={iconSize.md} /></ControlButton>
             </header>
-            <div className={s.eleven}>
-              <div className={s.connection}>
-                <div>
-                  <span className={s.eyebrow}>Voix premium · Journal radio</span>
-                  <p>
-                    {accountLoading ? (
-                      "Vérification des voix et des crédits…"
-                    ) : account?.configured ? (
-                      <>
-                        <Coins size={13} />{" "}
-                        {account.remaining?.toLocaleString("fr-FR") ?? "—"}{" "}
-                        crédits disponibles
-                      </>
-                    ) : (
-                      "Votre compte de voix premium habituel"
+            <div key={step} className={`${c.step} ${s.eleven} motion-step-forward`}>
+              {step !== "cost" && <AudioCast
+                people={[{
+                  id: "reporter",
+                  name: "Votre journaliste",
+                  gender: (step === "heard" ? selectedVersion?.voiceGender : chosenVoice?.gender) === "male" ? "male" : "female",
+                  seed: `news:${step === "heard" ? selectedVersion?.settings.voiceId : settings.voiceId}`,
+                  voice: (step === "heard" ? selectedVersion?.voiceName : chosenVoice?.name.split(" - ")[0]) || "Voix à choisir",
+                  speaking: recordingPlaying || previewPlaying,
+                  sample: step === "pick" && (
+                    <ControlButton variant="icon" tooltip={previewPlaying ? "Arrêter l’extrait de la voix" : "Écouter un extrait existant de la voix · aucune génération"} disabled={!chosenVoice?.preview} onClick={() => void playPreview()}>
+                      {previewPlaying ? <SoundBars /> : <PlayIcon size={iconSize.md} />}
+                    </ControlButton>
+                  ),
+                }]}
+              />}
+              <h2>{title}</h2>
+              {text && <p>{text}</p>}
+              {error && <AudioTrouble>{error}</AudioTrouble>}
+              {step === "heard" && (
+                <section className={s.recordings} aria-label="Enregistrements du journal">
+                  <AudioVersions rows={rows} disabled={!!busy} />
+                  {selectedVersion?.status === "ready" &&
+                    selectedVersion.audio && (
+                      <div className={s.savedAudio} key={selectedVersion.id}>
+                        <div className={s.seekRow}>
+                          <input
+                            type="range"
+                            min={0}
+                            max={selectedVersion.audio.duration}
+                            step={0.1}
+                            value={Math.min(
+                              time,
+                              selectedVersion.audio.duration,
+                            )}
+                            aria-label="Position dans l’enregistrement"
+                            onChange={(event) => {
+                              const value = Number(event.target.value);
+                              if (audio.current)
+                                audio.current.currentTime = value;
+                              setTime(value);
+                            }}
+                          />
+                          <span>
+                            {Math.floor(time / 60)}:
+                            {String(Math.floor(time % 60)).padStart(2, "0")} /{" "}
+                            {Math.floor(selectedVersion.audio.duration / 60)}:
+                            {String(
+                              Math.floor(selectedVersion.audio.duration % 60),
+                            ).padStart(2, "0")}
+                          </span>
+                        </div>
+                        <p>
+                          {selectedVersion.chargedCredits !== undefined
+                            ? `${selectedVersion.chargedCredits.toLocaleString("fr-FR")} crédits facturés`
+                            : `≈ ${selectedVersion.estimatedCredits.toLocaleString("fr-FR")} crédits estimés`}
+                          {selectedVersion.balanceAfter !== undefined
+                            ? ` · ${selectedVersion.balanceAfter.toLocaleString("fr-FR")} restants après génération`
+                            : ""}
+                        </p>
+                        <details>
+                          <summary>Script de cet enregistrement</summary>
+                          {selectedVersion.audio.segments.map(
+                            (segment, index) => (
+                              <p
+                                key={index}
+                                className={
+                                  time >= segment.start && time < segment.end
+                                    ? s.activePassage
+                                    : ""
+                                }
+                              >
+                                <InteractiveText
+                                  text={segment.text}
+                                  showVocabularyLink={false}
+                                />
+                              </p>
+                            ),
+                          )}
+                        </details>
+                      </div>
                     )}
-                  </p>
-                </div>
-                <ControlButton
-                  variant="icon"
-                  tooltip="Actualiser les voix et les crédits"
-                  disabled={accountLoading || !!busy}
-                  onClick={() => void refresh()}
-                >
-                  <RefreshIcon
-                    size={16}
-                    className={accountLoading ? "spin" : undefined}
-                  />
-                </ControlButton>
-              </div>
-              {account && !account.configured ? (
-                <div className={s.connect}>
-                  <p>
-                    Connectez votre compte de voix premium dans les réglages audio pour retrouver
-                    vos voix et votre solde ici.
-                  </p>
-                  <Link href="/settings?tab=audio">
-                    Ouvrir les réglages <Headphones size={14} />
-                  </Link>
-                </div>
-              ) : (
-                account?.configured && (
-                  <>
-                    <div className={s.voiceRow}>
-                      <label>
+                </section>
+              )}
+              {step === "pick" && account && !account.configured && (
+                <p>Connectez votre compte de voix premium dans <Link href="/settings?tab=audio">Réglages</Link> pour retrouver vos voix et votre solde ici.</p>
+              )}
+              {step === "pick" && account?.configured && (
+                <>
+                      <label className={s.voicePick}>
                         La voix du journal
                         <select
                           value={settings.voiceId}
@@ -793,42 +851,13 @@ export default function NewsAudioStudio({
                           ))}
                         </select>
                       </label>
-                      <ControlButton
-                        variant="icon"
-                        tooltip={
-                          previewPlaying
-                            ? "Arrêter l’extrait de la voix"
-                            : "Écouter un extrait existant de la voix · aucune génération"
-                        }
-                        disabled={!chosenVoice?.preview}
-                        onClick={() => void playPreview()}
-                      >
-                        {previewPlaying ? (
-                          <PauseIcon size={16} />
-                        ) : (
-                          <PlayIcon size={16} />
-                        )}
-                      </ControlButton>
-                      <span>Voix premium · Français</span>
-                    </div>
-                    {settings.voiceId && (
-                      <NewsIdentityPanel
-                        voiceId={settings.voiceId}
-                        dateKey={dateKey}
-                        sourceScript={sourceScript}
-                        onBalance={(remaining) =>
-                          setAccount((old) =>
-                            old ? { ...old, remaining } : old,
-                          )
-                        }
-                      />
-                    )}
-                    {!voices.length && (
-                      <p className={s.help}>
-                        Aucune voix française disponible. Ajoutez une voix
-                        française à votre compte de voix premium, puis actualisez.
-                      </p>
-                    )}
+                    {!voices.length && <p className={s.help}>Aucune voix française disponible. Ajoutez-en une à votre compte de voix premium, puis actualisez.</p>}
+                  <details className={s.settings}>
+                    <summary>
+                      <OptionsIcon size={iconSize.md} aria-hidden="true" />
+                      <span><b>Réglages du journal</b><small>{settings.delivery === "measured" ? "Posé" : "Naturel"} · {settings.stability === PREMIUM_STABILITY.steady ? "régulière" : "souple"} · {settings.maxCredits.toLocaleString("fr-FR")} crédits au plus</small></span>
+                      <DisclosureIcon size={iconSize.md} className={s.disclosure} aria-hidden="true" />
+                    </summary>
                     <div className={s.scriptHeading}>
                       <label htmlFor="news-audio-script">
                         Script du journal
@@ -929,6 +958,18 @@ export default function NewsAudioStudio({
                         />
                       </label>
                     </div>
+                    {settings.voiceId && (
+                      <NewsIdentityPanel
+                        voiceId={settings.voiceId}
+                        dateKey={dateKey}
+                        sourceScript={sourceScript}
+                        onBalance={(remaining) =>
+                          setAccount((old) =>
+                            old ? { ...old, remaining } : old,
+                          )
+                        }
+                      />
+                    )}
                     <details className={s.director}>
                       <summary className={s.directorHeading}>
                         <Clapperboard size={18} />
@@ -1009,213 +1050,34 @@ export default function NewsAudioStudio({
                         </details>
                       )}
                     </details>
-                    {quote && (
-                      <div
-                        className={s.quote}
-                        aria-label="Estimation des crédits"
-                      >
-                        <div>
-                          <span>Solde actuel</span>
-                          <strong>
-                            {quote.remaining.toLocaleString("fr-FR")}
-                          </strong>
-                        </div>
-                        <div>
-                          <span>Estimation</span>
-                          <strong>
-                            ≈ {quote.estimatedCredits.toLocaleString("fr-FR")}
-                          </strong>
-                        </div>
-                        <div>
-                          <span>Solde estimé après</span>
-                          <strong>
-                            {Math.max(
-                              0,
-                              quote.remaining - quote.estimatedCredits,
-                            ).toLocaleString("fr-FR")}
-                          </strong>
-                        </div>
-                        <p>
-                          {quote.characters.toLocaleString("fr-FR")} caractères,
-                          indications comprises.{" "}
-                          {quote.blocker ||
-                            "Le solde et le tarif seront revérifiés avant la génération."}
-                        </p>
-                      </div>
-                    )}
-                    <div className={s.generateActions}>
-                      <span>
-                        La vérification du coût ne génère aucun audio.
-                      </span>
-                      <ControlButton
-                        disabled={
-                          !!busy ||
-                          !settings.voiceId ||
-                          script.trim().length < 20
-                        }
-                        onClick={() => void estimate()}
-                      >
-                        <Coins size={15} />
-                        {busy === "quote"
-                          ? "Vérification…"
-                          : quote
-                            ? "Actualiser l’estimation"
-                            : "Vérifier le coût"}
-                      </ControlButton>
-                      {quote && (
-                        <ControlButton
-                          variant="primary"
-                          disabled={!!busy || !quote.canGenerate || !!working}
-                          onClick={() => void generate()}
-                        >
-                          {busy === "generate" ? (
-                            <LoadingIcon size={15} className="spin" />
-                          ) : (
-                            <AudioLines size={15} />
-                          )}
-                          Générer · ≈{" "}
-                          {quote.estimatedCredits.toLocaleString("fr-FR")}{" "}
-                          crédits
-                        </ControlButton>
-                      )}
-                    </div>
-                  </>
-                )
+                  </details>
+                </>
               )}
-              {working && (
-                <div className={s.progress} role="status">
-                  <LoadingIcon size={16} className="spin" />
-                  <div>
-                    <b>Le journal prend voix…</b>
-                    <span>
-                      {working.stage || "Génération en cours"}. Vous pouvez
-                      revenir : l’enregistrement est conservé.
-                    </span>
-                  </div>
+              {step === "cost" && quote && (
+                <div aria-label="Estimation des crédits" role="group">
+                  <AudioCost paid credits={quote.estimatedCredits} remaining={quote.remaining} />
+                  <p className={s.costNote}>{quote.characters.toLocaleString("fr-FR")} caractères, indications comprises. {quote.blocker || "Le solde et le tarif seront revérifiés avant l’enregistrement."}</p>
                 </div>
               )}
-              {versions.some(
-                (item) => item.status === "ready" || item.status === "failed",
-              ) && (
-                <section
-                  className={s.recordings}
-                  aria-label="Enregistrements du journal"
-                >
-                  <h3>Vos enregistrements</h3>
-                  <div
-                    className={s.versions}
-                    role="group"
-                    aria-label="Choisir un enregistrement"
-                  >
-                    {versions
-                      .filter((item) => item.status === "ready")
-                      .map((item, index) => (
-                        <ControlButton
-                          key={item.id}
-                          aria-pressed={selectedVersion?.id === item.id}
-                          onClick={() => setSelected(item.id)}
-                        >
-                          <Headphones size={13} />
-                          {item.voiceName} ·{" "}
-                          {new Date(item.createdAt).toLocaleTimeString(
-                            "fr-FR",
-                            {
-                              hour: "2-digit",
-                              minute: "2-digit",
-                            },
-                          )}
-                          <span>
-                            {item.matchesCurrentDigest === false
-                              ? "Résumé précédent"
-                              : index + 1}
-                          </span>
-                        </ControlButton>
-                      ))}
-                  </div>
-                  {selectedVersion?.status === "ready" &&
-                    selectedVersion.audio && (
-                      <div className={s.savedAudio} key={selectedVersion.id}>
-                        <div className={s.seekRow}>
-                          <input
-                            type="range"
-                            min={0}
-                            max={selectedVersion.audio.duration}
-                            step={0.1}
-                            value={Math.min(
-                              time,
-                              selectedVersion.audio.duration,
-                            )}
-                            aria-label="Position dans l’enregistrement"
-                            onChange={(event) => {
-                              const value = Number(event.target.value);
-                              if (audio.current)
-                                audio.current.currentTime = value;
-                              setTime(value);
-                            }}
-                          />
-                          <span>
-                            {Math.floor(time / 60)}:
-                            {String(Math.floor(time % 60)).padStart(2, "0")} /{" "}
-                            {Math.floor(selectedVersion.audio.duration / 60)}:
-                            {String(
-                              Math.floor(selectedVersion.audio.duration % 60),
-                            ).padStart(2, "0")}
-                          </span>
-                        </div>
-                        <p>
-                          {selectedVersion.chargedCredits !== undefined
-                            ? `${selectedVersion.chargedCredits.toLocaleString("fr-FR")} crédits facturés`
-                            : `≈ ${selectedVersion.estimatedCredits.toLocaleString("fr-FR")} crédits estimés`}
-                          {selectedVersion.balanceAfter !== undefined
-                            ? ` · ${selectedVersion.balanceAfter.toLocaleString("fr-FR")} restants après génération`
-                            : ""}
-                        </p>
-                        <details>
-                          <summary>Script de cet enregistrement</summary>
-                          {selectedVersion.audio.segments.map(
-                            (segment, index) => (
-                              <p
-                                key={index}
-                                className={
-                                  time >= segment.start && time < segment.end
-                                    ? s.activePassage
-                                    : ""
-                                }
-                              >
-                                <InteractiveText
-                                  text={segment.text}
-                                  showVocabularyLink={false}
-                                />
-                              </p>
-                            ),
-                          )}
-                        </details>
-                      </div>
-                    )}
-                  {versions
-                    .filter((item) => item.status === "failed")
-                    .slice(0, 2)
-                    .map((item) => (
-                      <p className={s.error} key={item.id} role="status">
-                        {item.error}
-                        {item.chargedCredits !== undefined
-                          ? ` · ${item.chargedCredits.toLocaleString("fr-FR")} crédits facturés`
-                          : ""}
-                        <ReportFailureButton where="News audio" error={item.error} />
-                      </p>
-                    ))}
-                </section>
-              )}
-              {error && (
-                <p role="alert" className={s.error}>
-                  {error}
-                </p>
-              )}
+              <footer className={c.foot}>
+                {step === "heard" && <ControlButton variant="primary" size="row" icon={<AddIcon size={iconSize.md} />} disabled={!!working} onClick={() => { setError(""); setPicking(true); }}>Nouvelle version</ControlButton>}
+                {step === "pick" && account?.configured && (
+                  <ControlButton variant="primary" size="row" icon={busy === "quote" ? <LoadingIcon size={iconSize.md} className="motion-turn" /> : <ContinueIcon size={iconSize.md} />} disabled={!!busy || !settings.voiceId || script.trim().length < 20} onClick={() => void estimate()}>{busy === "quote" ? "Calcul du coût…" : "Voir le coût"}</ControlButton>
+                )}
+                {step === "cost" && <ControlButton variant="primary" size="row" icon={busy === "generate" ? <LoadingIcon size={iconSize.md} className="motion-turn" /> : <AiIcon size={iconSize.md} />} disabled={!!busy || !quote?.canGenerate || !!working} onClick={() => void generate()}>Créer l’audio</ControlButton>}
+              </footer>
             </div>
           </aside>,
           panelTarget,
         )}
       {confirmDialog}
+      <AudioMaking
+        started={making}
+        work={versions.find((item) => item.id === making?.id) ?? null}
+        url={`/api/easy-news/audio?dateKey=${dateKey}`}
+        tone="var(--tint-flag-a)"
+        onClose={() => setMaking(null)}
+      />
     </>
   );
 }

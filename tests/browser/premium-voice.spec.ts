@@ -145,10 +145,9 @@ const actions = (mock: Mock) => mock.posts.map((post) => post.action);
 async function pickPremiumAndQuote(page: Page) {
   const studio = studioOf(page);
   await studio.getByRole("button", { name: "Studio audio", exact: true }).click();
-  await studio.getByRole("button", { name: "Réglages audio et voix", exact: true }).click();
-  await studio.getByRole("button", { name: /Voix premium/ }).first().click();
-  await studio.getByRole("button", { name: "Retour au studio audio", exact: true }).click();
   await studio.getByRole("button", { name: "Nouvelle version audio", exact: true }).click();
+  await studio.getByRole("radio", { name: /Voix premium/ }).click();
+  await studio.getByRole("button", { name: "Voir le coût", exact: true }).click();
   await expect(page.getByRole("region", { name: "Préparation audio" })).toContainText("≈ 4 200");
 }
 
@@ -157,10 +156,10 @@ test("the studio opens on the free voice, never on the premium one", async ({ pa
   await page.goto(url);
   const studio = studioOf(page);
   await studio.getByRole("button", { name: "Studio audio", exact: true }).click();
-  await studio.getByRole("button", { name: "Réglages audio et voix", exact: true }).click();
-  const engines = studio.getByRole("group", { name: "Moteur audio" });
-  await expect(engines.getByRole("button", { name: /Local · Naturel/ })).toHaveAttribute("aria-pressed", "true");
-  await expect(engines.getByRole("button", { name: /Voix premium/ })).toHaveAttribute("aria-pressed", "false");
+  await studio.getByRole("button", { name: "Nouvelle version audio", exact: true }).click();
+  const engines = studio.getByRole("radiogroup", { name: "Moteur audio" });
+  await expect(engines.getByRole("radio", { name: /Locale, naturelle/ })).toHaveAttribute("aria-checked", "true");
+  await expect(engines.getByRole("radio", { name: /Voix premium/ })).toHaveAttribute("aria-checked", "false");
   expect(mock.posts).toEqual([]);
 });
 
@@ -169,8 +168,8 @@ test("a premium version shows its cost in plain words and asks before anything i
   await page.goto(url);
   await pickPremiumAndQuote(page);
   const panel = page.getByRole("region", { name: "Préparation audio" });
-  await expect(panel).toContainText("Il vous restera environ 5 800 crédits.");
-  await expect(panel).toContainText("service payant");
+  await expect(panel).toContainText("Il vous en restera environ 5 800.");
+  await expect(panel).toContainText("Une dernière confirmation avant de dépenser");
   expect(await panel.innerText()).not.toMatch(SERVICE_NAMES);
 
   // Asking: nothing is sent until the check is pressed, and the cost is in the question.
@@ -198,7 +197,7 @@ test("a balance that is too small says so and asks nothing", async ({ page }) =>
   await page.goto(url);
   await pickPremiumAndQuote(page);
   const panel = page.getByRole("region", { name: "Préparation audio" });
-  await expect(panel).toContainText("Votre compte a 1 000 crédits");
+  await expect(panel).toContainText("Votre compte en a 1 000");
   await panel.getByRole("button", { name: "Générer cette version audio" }).click();
   await expect(dialog(page)).toHaveCount(0);
   await expect(panel).toContainText("Ajoutez du crédit");
@@ -228,7 +227,6 @@ for (const { payAgain, texts } of retryCases)
     await page.goto(url);
     const studio = studioOf(page);
     await studio.getByRole("button", { name: "Studio audio", exact: true }).click();
-    await studio.getByRole("button", { name: "Enregistrements conservés", exact: true }).click();
     await studio.getByRole("button", { name: /^Reprendre/ }).click();
     for (const text of texts) await expect(dialog(page)).toContainText(text);
     expect(await dialog(page).innerText()).not.toMatch(SERVICE_NAMES);
@@ -253,7 +251,6 @@ test("a free recording that stopped is retried without a question", async ({ pag
   await page.goto(url);
   const studio = studioOf(page);
   await studio.getByRole("button", { name: "Studio audio", exact: true }).click();
-  await studio.getByRole("button", { name: "Enregistrements conservés", exact: true }).click();
   await studio.getByRole("button", { name: /^Reprendre/ }).click();
   await expect.poll(() => actions(mock)).toEqual(["generate"]);
   await expect(dialog(page)).toHaveCount(0);
@@ -266,15 +263,15 @@ test("Réglages sets the voice an activity starts on, and an activity can still 
   await page.goto(url);
   const studio = studioOf(page);
   await studio.getByRole("button", { name: "Studio audio", exact: true }).click();
-  await studio.getByRole("button", { name: "Réglages audio et voix", exact: true }).click();
-  const engines = studio.getByRole("group", { name: "Moteur audio" });
-  await expect(engines.getByRole("button", { name: /Voix premium/ })).toHaveAttribute("aria-pressed", "true");
+  await studio.getByRole("button", { name: "Nouvelle version audio", exact: true }).click();
+  const engines = studio.getByRole("radiogroup", { name: "Moteur audio" });
+  await expect(engines.getByRole("radio", { name: /Voix premium/ })).toHaveAttribute("aria-checked", "true");
   // This activity's own choice wins from now on.
-  await engines.getByRole("button", { name: /Local · Naturel/ }).click();
+  await engines.getByRole("radio", { name: /Locale, naturelle/ }).click();
   await page.reload();
   await studio.getByRole("button", { name: "Studio audio", exact: true }).click();
-  await studio.getByRole("button", { name: "Réglages audio et voix", exact: true }).click();
-  await expect(engines.getByRole("button", { name: /Local · Naturel/ })).toHaveAttribute("aria-pressed", "true");
+  await studio.getByRole("button", { name: "Nouvelle version audio", exact: true }).click();
+  await expect(engines.getByRole("radio", { name: /Locale, naturelle/ })).toHaveAttribute("aria-checked", "true");
 });
 
 test("Réglages holds the credits, the default voice and how a version is prepared", async ({ page }) => {
@@ -337,12 +334,11 @@ test("shots for review", async ({ page }) => {
       mock.versions = [];
       await page.goto(url);
       await studio.getByRole("button", { name: "Studio audio", exact: true }).click();
-      await studio.getByRole("button", { name: "Réglages audio et voix", exact: true }).click();
-      await studio.getByRole("button", { name: /Voix premium/ }).first().click();
+      await studio.getByRole("button", { name: "Nouvelle version audio", exact: true }).click();
+      await studio.getByRole("radio", { name: /Voix premium/ }).click();
       await shoot("1-choice", width, theme);
       // 2. The cost, in plain words.
-      await studio.getByRole("button", { name: "Retour au studio audio", exact: true }).click();
-      await studio.getByRole("button", { name: "Nouvelle version audio", exact: true }).click();
+      await studio.getByRole("button", { name: "Voir le coût", exact: true }).click();
       await expect(page.getByRole("region", { name: "Préparation audio" })).toContainText("≈ 4 200");
       await shoot("2-cost", width, theme);
       // 3. The confirmation.
@@ -355,13 +351,11 @@ test("shots for review", async ({ page }) => {
       mock.versions = [running];
       await page.goto(url);
       await studio.getByRole("button", { name: "Studio audio", exact: true }).click();
-      await studio.getByRole("button", { name: "Enregistrements conservés", exact: true }).click();
       await expect(page.getByRole("region", { name: "Versions audio conservées" })).toContainText("dialogue 2/5");
       await shoot("4-working", width, theme);
       mock.versions = [failed];
       await page.goto(url);
       await studio.getByRole("button", { name: "Studio audio", exact: true }).click();
-      await studio.getByRole("button", { name: "Enregistrements conservés", exact: true }).click();
       await expect(studio.getByRole("button", { name: /^Reprendre/ })).toBeVisible();
       await shoot("5a-stopped", width, theme);
       await studio.getByRole("button", { name: /^Reprendre/ }).click();

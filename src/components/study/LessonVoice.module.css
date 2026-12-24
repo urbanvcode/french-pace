@@ -1,49 +1,8 @@
 /* SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0 */
-.voice {
-  display: grid;
-  gap: var(--space-2);
-}
-.note {
-  color: var(--ink-muted);
-  font-size: var(--type-sm);
-  line-height: 1.5;
-}
-.row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2);
-}
-.row:empty {
-  display: none;
-}
-.choices {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-}
-.status {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  color: var(--ink-muted);
-  font-size: var(--type-sm);
-}
-.spin {
-  animation: lesson-voice-spin var(--motion-spin) linear infinite;
-}
-.problem {
-  color: var(--ink-muted);
-  font-size: var(--type-sm);
-  line-height: 1.5;
-}
-@keyframes lesson-voice-spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .spin {
-    animation: none;
-  }
-}
+/* The audio card laid flat in the lesson, in the colour of its page. */
+.voice { --tone: var(--screen-tint); padding: var(--space-4) var(--space-5); box-shadow: var(--shadow-2); }
+.line { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-4); }
+.line > div { flex: 1 1 14rem; min-width: 0; }
+.line h2 { font-size: var(--type-2xl); }
+.line h2 + p { margin-top: 0; font-size: var(--type-base); }
+.line svg:not(button svg) { width: 4rem; height: 4rem; }

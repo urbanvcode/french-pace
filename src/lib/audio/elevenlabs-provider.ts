@@ -7,7 +7,7 @@ import {
   type ElevenLabConfig,
 } from "../audio-lab-elevenlabs";
 import { allowedElevenVoice } from "../elevenlabs-voice-policy";
-import { callEleven } from "../server/elevenlabs-errors";
+import { callEleven, ElevenAudioError } from "../server/elevenlabs-errors";
 import {
   decodeElevenAudio,
   elevenAccount,
@@ -89,7 +89,7 @@ export function elevenLabsProvider(injected?: ElevenLabsClient) {
       }
       if (voice && !allowedElevenVoice(voice))
         throw new Error(
-          "La voix Gaëlle est exclue. Choisissez une autre voix.",
+          `La voix ${voice.name} est exclue. Choisissez une autre voix.`,
         );
       if (!voice || voice.language !== "fr" || voice.gender !== speaker.gender)
         throw new Error(
@@ -142,7 +142,9 @@ export function elevenLabsProvider(injected?: ElevenLabsClient) {
         "La voix premium est réservée à la conversation ou au sujet principal d’une activité.",
       );
     const sender = await client();
-    const response = await callEleven(
+    // The service takes three at most, the last being the closest.
+    const previousRequestIds = (request.previousRequestIds ?? []).slice(-3);
+    const send = (linked: boolean) => callEleven(
       () =>
         sender.textToDialogue
           .convertWithTimestamps({
@@ -154,10 +156,19 @@ export function elevenLabsProvider(injected?: ElevenLabsClient) {
               stability: request.stability ?? PREMIUM_STABILITY.natural,
               similarity: PREMIUM_VOICE.similarity,
             },
+            ...(linked ? { previousRequestIds } : {}),
           })
           .withRawResponse(),
       request.surface ? { surface: request.surface } : {},
     );
+    const linked = previousRequestIds.length > 0;
+    const response = await send(linked).catch((error: unknown) => {
+      // The link is a bonus: "not supported by every model", and an old request may be gone. A
+      // refused request was never processed, so asking once without the link cannot charge twice.
+      if (linked && error instanceof ElevenAudioError && error.kind === "rejected")
+        return send(false);
+      throw error;
+    });
     const cost = response.rawResponse.headers.get("character-cost");
     const paid: PaidReply<Reply> = {
       reply: response.data,

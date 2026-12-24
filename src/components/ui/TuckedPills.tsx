@@ -5,12 +5,14 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useLayoutEffect, useState, useSyncExternalStore, type CSSProperties } from "react";
 import ControlButton from "@/components/ui/ControlButton";
 import ActivityPreparationProgress from "@/components/flashcards/ActivityPreparationProgress";
+import { AudioMakingProgress } from "@/components/flashcards/AudioMaking";
 import Dialog from "@/components/ui/Dialog";
 import SkillDrawing from "@/components/ui/SkillDrawing";
 import Trouble from "@/components/ui/Trouble";
 import SurfaceButton from "@/components/ui/SurfaceButton";
 import { CloseIcon, CorrectIcon, ExpandIcon, NextIcon, WarningIcon, iconSize } from "@/components/ui/icons";
 import { preparationTitles, type ActivityPreparation } from "@/lib/activity-preparation";
+import { audioRequest, audioShare, audioState, audioTitle, readAudioWork } from "@/lib/audio-work";
 import { problemOf } from "@/lib/problem";
 import type { SkillId } from "@/lib/skill-appearance";
 import { readNoneTucked, readTucked, restoreTucked, subscribeTucked, tuck, untuck, type Tucked } from "@/lib/tucked";
@@ -35,6 +37,11 @@ export default function TuckedPills() {
     let live = true;
     const ask = () => readTucked().forEach(async (one) => {
       if (!one.job || one.open || one.state !== "working") return;
+      if (audioRequest(one.job.requestId)) {
+        const audio = await readAudioWork(one.job.requestId);
+        if (live && audio && readTucked().some((item) => item.id === one.id)) tuck({ ...one, audio, share: audioShare(audio), state: audioState(audio), title: audioTitle(audio), text: undefined });
+        return;
+      }
       const reply = await fetch(`/api/scheduled-activities?progress=${encodeURIComponent(one.job.requestId)}`, { cache: "no-store" }).catch(() => null);
       const preparation = reply?.ok ? ((await reply.json()) as { preparation?: ActivityPreparation }).preparation : undefined;
       if (!live || !preparation || !readTucked().some((item) => item.id === one.id)) return;
@@ -77,7 +84,7 @@ export default function TuckedPills() {
   };
   /** Its own popup again; the one of work whose page was left opens over any page. What is ready opens itself. */
   const press = (one: Tucked) => (one.open ? one.open() : one.state === "ready" || !one.job ? visit(one) : setShown(one.id));
-  const work = list.find((one) => one.id === shown && one.job && !one.open);
+  const work = list.find((one) => one.id === shown && one.job && !one.open), sound = !!work && !!audioRequest(work.job!.requestId);
   return (
     <>
       <ul className={s.pills} style={place} aria-label="Fenêtres réduites" data-tucked-pills data-floating-piece>
@@ -110,11 +117,15 @@ export default function TuckedPills() {
           size="large"
           tone={work.tone}
           minimize={false}
-          tools={work.state === "working" && work.job!.href !== here && <ControlButton variant="icon" tooltip="Aller à l’activité" onClick={() => visit(work)}><NextIcon {...md} /></ControlButton>}
+          tools={work.state === "working" && work.job!.href !== here && <ControlButton variant="icon" tooltip={sound ? "Aller à la page" : "Aller à l’activité"} onClick={() => visit(work)}><NextIcon {...md} /></ControlButton>}
           onMinimize={() => setShown("")}
           onClose={() => setShown("")}
         >
-          {work.state === "failed" ? (
+          {sound ? (
+            <AudioMakingProgress work={work.audio ?? null} skill={work.skill} tone={work.tone} startedAt={work.startedAt ?? now}>
+              {work.state !== "working" && <ControlButton variant="primary" size="row" icon={<NextIcon {...md} />} onClick={() => visit(work)}>{work.state === "ready" ? "Passer à l’écoute" : "Voir la page"}</ControlButton>}
+            </AudioMakingProgress>
+          ) : work.state === "failed" ? (
             <Trouble message={work.preparation?.error ?? ""} during="making" where="Activities: preparation, from the row" onClose={() => visit(work)} />
           ) : (
             <ActivityPreparationProgress preparation={work.preparation ?? { stage: "queued", startedAt: work.startedAt ?? now }} skill={work.skill}>

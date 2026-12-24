@@ -62,6 +62,8 @@ export type AudioBlockRequest = {
   voices?: Record<string, string>;
   stability?: number;
   surface?: ElevenSurface;
+  /** The paid requests just before this one, in order, so a long script keeps one flow. */
+  previousRequestIds?: string[];
   /** Where an app voice keeps temporary files while it renders. */
   workingDirectory?: string;
   /**

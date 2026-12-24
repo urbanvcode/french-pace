@@ -282,17 +282,12 @@ test("new activities stay silent and persona-free until explicit audio generatio
     .getByRole("button", { name: "Studio audio", exact: true })
     .click();
   await studio
-    .getByRole("button", { name: "Réglages audio et voix", exact: true })
-    .click();
-  await studio.getByRole("button", { name: /Local · Voix décrites/ }).click();
-  await studio
-    .getByRole("button", { name: "Retour au studio audio", exact: true })
-    .click();
-  await studio
     .getByRole("button", { name: "Nouvelle version audio", exact: true })
     .click();
+  await studio.getByRole("radio", { name: /Locale, voix décrites/ }).click();
+  await studio.getByRole("button", { name: "Préparer", exact: true }).click();
   await expect(
-    studio.getByText("Préparation de la nouvelle version…", { exact: true }),
+    studio.getByText("On prépare les voix…", { exact: true }),
   ).toBeVisible();
   await studio
     .getByRole("button", { name: "Studio audio", exact: true })
@@ -301,14 +296,14 @@ test("new activities stay silent and persona-free until explicit audio generatio
     .getByRole("button", { name: "Studio audio", exact: true })
     .click();
   await expect(
-    studio.getByText("Préparation de la nouvelle version…", { exact: true }),
+    studio.getByText("On prépare les voix…", { exact: true }),
   ).toBeVisible();
   await page
     .getByRole("region", { name: "Préparation audio", exact: true })
     .screenshot({ path: info.outputPath("preparation-waiting.png") });
   releaseQuote();
   await expect(
-    studio.getByText("Sans crédit premium · 1 passage", { exact: true }),
+    studio.getByText("Rien n’est débité.", { exact: true }),
   ).toBeVisible();
   await studio
     .getByRole("button", { name: "Studio audio", exact: true })
@@ -321,7 +316,7 @@ test("new activities stay silent and persona-free until explicit audio generatio
       name: "Générer cette version audio",
       exact: true,
     }),
-  ).toContainText("Générer l’audio");
+  ).toContainText("Créer l’audio");
   expect(calls).toEqual(["quote"]);
   expect(state.requests).toHaveLength(0);
   await page
@@ -334,6 +329,11 @@ test("new activities stay silent and persona-free until explicit audio generatio
     studio.getByRole("button", { name: "Écouter le document", exact: true }),
   ).toBeEnabled();
   expect(calls).toEqual(["quote", "generate"]);
+  // The same kind of popup as an activity being made says it is there.
+  const made = page.getByRole("dialog", { name: "Votre audio est prêt", exact: true });
+  await expect(made).toBeVisible();
+  await made.getByRole("button", { name: "Passer à l’écoute", exact: true }).click();
+  await expect(made).toHaveCount(0);
   await page.reload();
   await expect(
     studio.getByRole("button", { name: "Écouter le document", exact: true }),
@@ -372,9 +372,6 @@ test("saved ElevenLabs versions switch and survive refresh without any generatio
     name: "Versions audio conservées",
   });
   await page.getByRole("button", { name: "Studio audio", exact: true }).click();
-  await page
-    .getByRole("button", { name: "Enregistrements conservés", exact: true })
-    .click();
   const buttons = page.getByRole("button", {
     name: /^Écouter l’enregistrement/,
   });
@@ -419,16 +416,12 @@ test("deleting a selected take selects a retained recording without generating s
   await page.goto(url);
   await page.getByRole("button", { name: "Studio audio", exact: true }).click();
   await page
-    .getByRole("button", { name: "Enregistrements conservés", exact: true })
-    .click();
-  await page
-    .getByRole("button", { name: "Supprimer cet enregistrement", exact: true })
+    .getByRole("button", { name: /^Supprimer : / })
     .first()
     .click();
   await expect(
     page.getByRole("button", {
-      name: "Supprimer cet enregistrement",
-      exact: true,
+      name: /^Supprimer : /,
     }),
   ).toHaveCount(1);
   await expect
@@ -503,15 +496,6 @@ test("unpaid refinements survive refresh and reopen with their saved estimate an
   await page.goto(url);
   await page.reload();
   await page.getByRole("button", { name: "Studio audio", exact: true }).click();
-  await page
-    .getByRole("button", { name: "Enregistrements conservés", exact: true })
-    .click();
-  await expect(
-    page.getByRole("region", {
-      name: "Interprétations sans audio",
-      exact: true,
-    }),
-  ).toBeVisible();
   const history = page.getByRole("region", {
     name: "Versions audio conservées",
     exact: true,
@@ -520,24 +504,22 @@ test("unpaid refinements survive refresh and reopen with their saved estimate an
   await expect(
     history.getByRole("button", { name: /^Écouter l’enregistrement/ }),
   ).toHaveCount(1);
-  await expect(
-    history
-      .getByRole("region", { name: "Interprétations sans audio", exact: true })
-      .locator("[aria-pressed]"),
-  ).toHaveCount(0);
+  const draft = history.getByRole("button", { name: /^Voir le coût : / });
+  await expect(draft).toContainText("Préparée, sans audio");
+  await expect(draft).not.toHaveAttribute("aria-pressed");
   await history.screenshot({
     path: info.outputPath("separate-audio-and-preparations.png"),
   });
   const selectedBeforeReview = await page.evaluate(() =>
     localStorage.getItem("frenchprep:audio-version:player-test"),
   );
-  await page.getByRole("button", { name: /^Examiner la préparation/ }).click();
+  await draft.click();
   const panel = page.getByRole("region", {
     name: "Préparation audio",
     exact: true,
   });
   await expect(panel.getByText("≈ 1 702", { exact: true })).toBeVisible();
-  await expect(panel).toContainText("Il vous restera environ 9 037 crédits.");
+  await expect(panel).toContainText("Il vous en restera environ 9 037.");
   await expect(
     panel.getByRole("button", {
       name: "Générer cette version audio",
@@ -591,22 +573,19 @@ test("running dialogue uses a slim waiting indicator until real blocks finish", 
   );
   await page.goto(url);
   await page.getByRole("button", { name: "Studio audio", exact: true }).click();
-  await page
-    .getByRole("button", { name: "Enregistrements conservés", exact: true })
-    .click();
   const bar = page
     .getByRole("region", { name: "Versions audio conservées", exact: true })
     .getByRole("progressbar");
   await expect(bar).toHaveCount(1);
   await expect(bar).not.toHaveAttribute("value");
   // Layout height: the panel now enters with the shared scale-and-fade, which shrinks the drawn box for a moment.
-  expect(await bar.evaluate((el) => (el as HTMLElement).offsetHeight)).toBe(3);
+  expect(await bar.evaluate((el) => (el as HTMLElement).offsetHeight)).toBe(4);
   await page
     .getByRole("region", { name: "Versions audio conservées", exact: true })
     .screenshot({ path: info.outputPath("running-dialogue.png") });
   completed = 1;
-  await expect(bar).toHaveAttribute("value", "1");
-  await expect(bar).toHaveAttribute("max", "2");
+  await expect(bar).toHaveAttribute("value", "50");
+  await expect(bar).toHaveAttribute("max", "100");
 });
 
 test("the cast stands together with stable appearances and only the active speaker talks", async ({
@@ -708,10 +687,8 @@ test("a new version waits for the voice account, so its quote is not dropped whe
   );
   await page.goto(url);
   await page.getByRole("button", { name: "Studio audio", exact: true }).click();
-  const create = page.getByRole("button", {
-    name: "Nouvelle version audio",
-    exact: true,
-  });
+  await page.getByRole("button", { name: "Nouvelle version audio", exact: true }).click();
+  const create = page.getByRole("button", { name: "Préparer", exact: true });
   // Before the account answers, the action is not available and nothing is sent.
   await expect(create).toBeDisabled();
   expect(quotes).toEqual([]);
@@ -722,7 +699,7 @@ test("a new version waits for the voice account, so its quote is not dropped whe
     name: "Préparation audio",
     exact: true,
   });
-  await expect(panel.getByText("Votre version est prête")).toBeVisible();
+  await expect(panel.getByText("Prête à créer")).toBeVisible();
   // One quote, sent after the account loaded, and it is the one that is shown.
   expect(quotes).toHaveLength(1);
 });

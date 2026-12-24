@@ -925,12 +925,9 @@ test("an existing audio interpretation reports completed blocks without starting
     page.getByRole("status").filter({ hasText: "Génération en cours…" }),
   ).toBeVisible();
   await page.getByRole("button", { name: "Studio audio", exact: true }).click();
-  await page
-    .getByRole("button", { name: "Enregistrements conservés", exact: true })
-    .click();
   await expect(
-    page.getByRole("progressbar", { name: "1 blocs audio préparés sur 3" }),
-  ).toHaveAttribute("value", "1");
+    page.getByRole("progressbar", { name: "Enregistré à 33 %" }),
+  ).toHaveAttribute("value", "33");
   expect(state.requests).toHaveLength(0);
   complete = true;
   await expect(

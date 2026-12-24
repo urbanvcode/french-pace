@@ -12,6 +12,7 @@ import {
   deleteActivityAudio,
   dialogueBlocks,
   quoteActivityAudio,
+  refineActivityAudioScenario,
   validateRefinedPerformance,
   startActivityAudio,
   listActivityAudio,
@@ -302,6 +303,45 @@ test("refined performance requires a concrete trigger from an earlier turn", () 
       validateRefinedPerformance(base, {
         cues: [{ ...cue, triggerTurn: 1 }],
       }),
+    /sans cause antérieure/,
+  );
+});
+
+test("one direction without a cause is left out instead of blocking the recording", async () => {
+  const base = activityAudioScenario(scenario);
+  const good = {
+    turn: 1,
+    triggerTurn: 0,
+    tag: "warmly",
+    before: base.turns[1].text,
+    reason: "Répond avec chaleur à la demande de la cliente.",
+  };
+  const causeless = { ...good, triggerTurn: 1, tag: "surprised" };
+  let calls = 0;
+  const refine = (...replies: unknown[]) => {
+    calls = 0;
+    return refineActivityAudioScenario(base, "openai", async () =>
+      JSON.stringify(replies[Math.min(calls++, replies.length - 1)]),
+    );
+  };
+  const tags = (result: typeof base) =>
+    result.turns.flatMap((turn) => (turn.audioCues || []).map((cue) => cue.tag));
+
+  assert.deepEqual(tags(await refine({ cues: [good, causeless] })), ["warmly"]);
+  assert.equal(calls, 2, "The AI is asked to correct itself first");
+  assert.deepEqual(
+    tags(await refine({ cues: [good, causeless] }, "illisible")),
+    ["warmly"],
+    "The first reply still serves when the second is unusable",
+  );
+  assert.deepEqual(
+    tags(await refine({ cues: [good, { ...causeless, tag: "speaking normally" }] })),
+    ["warmly", "speaking normally"],
+    "A return to the ordinary voice is kept",
+  );
+  await assert.rejects(refine({ cues: [causeless] }), /sans cause antérieure/);
+  await assert.rejects(
+    refine({ cues: [good, causeless, causeless] }),
     /sans cause antérieure/,
   );
 });

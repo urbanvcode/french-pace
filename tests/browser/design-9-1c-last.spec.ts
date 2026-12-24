@@ -106,47 +106,44 @@ test.describe("design 9.1c last screens", () => {
 
         // Menu.
         await trigger.click();
-        const menu = page.getByRole("region", { name: "Options du studio audio" });
+        const menu = page.getByRole("region", { name: "Versions audio conservées" });
         await expect(menu).toBeVisible();
         await shot(page, "audio-menu");
         await scan(page, "audio menu");
         await contrast("audio menu", menu);
 
         // Settings with the premium voice account, then a free engine.
-        await page.getByRole("button", { name: "Réglages audio et voix", exact: true }).click();
+        await page.getByRole("button", { name: "Nouvelle version audio", exact: true }).click();
         const settings = page.getByRole("region", { name: "Réglages audio et voix", exact: true });
         await expect(settings).toBeVisible();
         await shot(page, "audio-settings-premium");
         await scan(page, "audio settings premium");
-        const pressed = settings.locator('button[aria-pressed="true"]').first();
+        const pressed = settings.locator('button[aria-checked="true"]').first();
         await contrast("audio settings: selected engine", pressed);
-        await settings.getByRole("button", { name: /Local · Naturel/ }).click();
+        await settings.getByRole("radio", { name: /Locale, naturelle/ }).click();
         await shot(page, "audio-settings-local");
         await scan(page, "audio settings local");
-        await contrast("audio settings: selected local engine", settings.locator('button[aria-pressed="true"]').first());
-        await settings.getByRole("button", { name: /Voix premium/ }).click();
+        await contrast("audio settings: selected local engine", settings.locator('button[aria-checked="true"]').first());
+        await settings.getByRole("radio", { name: /Voix premium/ }).click();
 
         // Waiting, then error, then the ready quote.
         let open!: () => void;
         quoteGate = new Promise<void>((resolve) => (open = resolve));
-        await page.getByRole("button", { name: "Retour au studio audio" }).click();
-        await page.getByRole("button", { name: "Nouvelle version audio", exact: true }).click();
+        await page.getByRole("button", { name: "Voir le coût", exact: true }).click();
         const panel = page.getByRole("region", { name: "Préparation audio", exact: true });
-        await expect(panel.getByRole("status")).toBeVisible();
+        await expect(panel.getByText("On met le ton…")).toBeVisible();
         await shot(page, "audio-waiting");
         await scan(page, "audio waiting");
         open();
-        await expect(panel.getByText("Votre version est prête")).toBeVisible();
+        await expect(panel.getByText("Prête à créer")).toBeVisible();
         await shot(page, "audio-quote");
         await scan(page, "audio quote");
-        await panel.getByText("Interprétation préparée", { exact: true }).click();
-        await shot(page, "audio-quote-directions");
         await contrast("audio quote", panel);
         // Error.
         await page.getByRole("button", { name: "Retour au studio audio" }).click();
         quoteFails = true;
-        await page.getByRole("button", { name: "Nouvelle version audio", exact: true }).click();
-        await expect(panel.getByRole("alert")).toBeVisible();
+        await page.getByRole("button", { name: "Voir le coût", exact: true }).click();
+        await expect(settings.getByRole("alert")).toBeVisible();
         await shot(page, "audio-error");
         await scan(page, "audio error");
         quoteFails = false;
@@ -156,7 +153,6 @@ test.describe("design 9.1c last screens", () => {
         await page.reload();
         await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
         await page.getByRole("button", { name: "Studio audio", exact: true }).click();
-        await page.getByRole("button", { name: "Enregistrements conservés", exact: true }).click();
         const history = page.getByRole("region", { name: "Versions audio conservées", exact: true });
         await expect(history).toBeVisible();
         await shot(page, "audio-versions");

@@ -2,6 +2,22 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 2.0.15+9 — 2026-12-24
+
+In development.
+
+### Premium audio
+
+- **Fixed: « une émotion sans cause antérieure identifiable »** no longer stops a new premium version. If the voice direction still has a faulty cue after one correction, only that cue is left out. The estimate stops only when more than half of the cues are unusable.
+- **Long recordings keep one flow**: each part of a long conversation, lesson or news bulletin is now linked to the parts before it, so the tone should no longer jump between two parts. If the voice service refuses the link, the part is recorded without it, at no extra cost.
+- **Finer voice directions**: the voice direction can now describe how a line is said, such as « hesitant, choosing words carefully », where one word is not enough.
+- **The voice « Adam - warm and friendly » is gone**: it is no longer offered or picked for new recordings. Recordings already made with it still play.
+- **The audio card is redrawn**, the same in listening activities, lessons and the news: one thing at a time. Who speaks and what you hear now come first, then the voice, the cost and the sound as three stops. It takes the colour of the page it is on.
+- **All your versions are in one list**, a thin row each: listen, see the cost, go on, delete.
+- **A recording being made has its own popup**, like an activity being made: its parts, its clock, « Réduire » and a pill at the foot that follows it on any page until it is ready. In listening, speaking, lessons and the news.
+- When a preparation fails, « Réessayer la préparation » is right there, with your choice of voice kept.
+- In the news, the script, the pace, the credit limit and the Voice Director are in one fold, « Réglages du journal ».
+
 ## 2.0.15+8 — 2026-12-24
 
 In development.

@@ -222,6 +222,14 @@ The colourful set and the plain ring and bars are one setting, « Animations de 
 - Work whose page was left keeps its pill until it ends (`src/lib/tucked.ts`); a press opens its popup over the current page, and only a ready one opens the page.
 - Give a popup the `tone` of what it is about. Work under way uses `Making`; a failure uses `Trouble`, which reads the message with `problemOf` (`src/lib/problem.ts`) and always says what is safe. No red box.
 
+## Audio (24 Dec 2026)
+
+The user picked « Pas à pas » out of three samples. `components/audio/AudioCard` holds the pieces; listening, lessons and the news draw their card from them.
+
+- One thing at a time: who speaks, what is heard now and the versions kept; then three stops, the voice, the cost, the sound. No menu of menus.
+- It takes the colour of the page it is on (the user: "make sure the colours are based on the things they are under"): `--tone` is the skill, or `--screen-tint`.
+- A recording being made uses `AudioMaking`, the popup of an activity being made, with its pill (`src/lib/audio-work.ts`).
+
 ## Workshops (23 Dec 2026)
 
 `AtelierPlayer` holds the state; `WorkshopPath`, `WorkshopQuestion` and `WorkshopScreens` draw it: one tinted card, no card inside it, no title said twice. The stage and the question you are on both keep a ring, answered or not. The last step is `WritingEditor` in the workshop's colour, on a prompt of its own (`atelier-<attemptId>`) that no list of writing exercises shows.

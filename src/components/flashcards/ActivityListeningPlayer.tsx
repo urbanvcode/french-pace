@@ -834,7 +834,7 @@ export default function ActivityListeningPlayer({
                 </div>
               )}
             </Popover>
-            <ActivityAudioStudio attemptId={attemptId} exercise={exercise} onSelect={selectAudio} onChecked={markAudioChecked} />
+            <ActivityAudioStudio attemptId={attemptId} exercise={exercise} face={face} onSelect={selectAudio} onChecked={markAudioChecked} />
           </div>
         </div>
         {error && (
