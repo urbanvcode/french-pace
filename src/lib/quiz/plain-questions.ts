@@ -8,7 +8,7 @@ import { countWords } from "@/lib/reading-set/shape";
  * questions, so the level isn't the cause. Short limits with models to follow are what changed it.
  */
 export const PLAIN_QUESTIONS = `COMME AU TCF ET AU TEF : LE DOCUMENT PEUT ÊTRE DIFFICILE, LA QUESTION EST FACILE À LIRE. Le niveau demandé ne concerne que le document et ce qu’il faut y comprendre. La question et les réponses se comprennent en une seule lecture.
-- Question : 3 à 10 mots, une idée, un verbe simple : « Pourquoi Manon appelle-t-elle ? », « Que pense Gilles du marché ? », « Que va faire Karim ? ». Ou un début à finir : « Selon la gérante, la salle… ». Une question qui demande de réfléchir reste aussi courte.
+- Question : 3 à 10 mots, une idée, un verbe simple : « Pourquoi Manon appelle-t-elle ? », « Que pense Gilles du marché ? », « Que va faire Karim ? ». Ou un début à finir : « Selon la gérante, la salle… ». Courte ne veut pas dire facile : demande surtout une raison, une intention, un avis, une conséquence ou ce qu’on peut comprendre sans que ce soit dit ; un nom, une heure ou un chiffre à repérer, une fois au plus.
 - Réponses : 2 à 9 mots, une seule idée, toutes de la même forme : « Elle a trop de bagages. », « Attendre une place. ». Si l’exercice demande des phrases entières, elles restent courtes et courantes.
 - La bonne réponse dit l’idée du document comme on la dirait à un ami ; un mot du document peut y rester, jamais toute une phrase. Les mauvaises sont aussi simples : un détail vrai du document qui répond à autre chose, un détail changé, une idée plausible.`;
 
