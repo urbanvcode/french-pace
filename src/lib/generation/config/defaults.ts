@@ -124,6 +124,9 @@ export const LEGACY_TASKS = {
   // on real ateliers: at medium, « Avant lundi, elle rendra / aura rendu » passed as one answer).
   "atelier-writing": { stage: "questions", reasoning: "high" },
   "atelier-check": { stage: "review", reasoning: "high" },
+  // What people say in a listening or speaking activity, and nothing else. Blind reviews on 24 Dec 2026 put
+  // this model first in every type; at low it wrote as well as at high, for a fraction of the thinking.
+  "spoken-script": { stage: "document", reasoning: "low", model: "gpt-6.3-astra" },
   "schedule-content": { stage: "plan" },
   "writing-assistance": { stage: "enrich" },
   tutor: { stage: "enrich" },
@@ -141,6 +144,6 @@ export const LEGACY_TASKS = {
   "lesson-analysis": { stage: "analysis", reasoning: "high" },
 } as const satisfies Record<
   string,
-  { stage: GenerationStage; reasoning?: CodexReasoning }
+  { stage: GenerationStage; reasoning?: CodexReasoning; /** A Codex model of its own, whatever the general one is. */ model?: string }
 >;
 export type GenerationTask = keyof typeof LEGACY_TASKS;

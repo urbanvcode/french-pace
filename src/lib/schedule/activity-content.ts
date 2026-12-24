@@ -515,5 +515,6 @@ function transcriptEvidence(value: unknown, turns: unknown[]): unknown {
   if (!Number.isInteger(index) || typeof index !== "number" || index < 0 || index >= turns.length) throw new Error(`Indice de preuve invalide pour ${item.id || "la question"} : choisissez une réplique existante (0 à ${turns.length - 1}).`);
   const source = turns[index];
   if (!source || typeof source !== "object" || !("text" in source) || typeof source.text !== "string") return item;
-  return { ...item, evidence: source.text };
+  // A short proof said in that very turn stays short: it is what the correction lights.
+  return typeof item.evidence === "string" && item.evidence.trim() && source.text.includes(item.evidence.trim()) ? item : { ...item, evidence: source.text };
 }

@@ -37,6 +37,7 @@ import { vocabularyDraftFor } from "@/lib/schedule/vocabulary-draft";
 import { leaveAt, takeReturn } from "@/lib/quiz/correction-return";
 import { normalizeWord } from "@/lib/vocabulary";
 import ReadingSetPlayer from "./ReadingSetPlayer";
+import ScriptWriterNotice from "./ScriptWriterNotice";
 import ReadingDesk, { ReadingProof, textOfItem } from "./ReadingDesk";
 import type { ReviewItem } from "@/components/quiz-system/results";
 import { readingPassageTitle } from "@/lib/schedule/reading-passage-title";
@@ -725,6 +726,7 @@ export default function ScheduledActivities({
       style={{ "--skill": skillColorFor(a.skill) } as CSSProperties}
     >
       <ErrorMessage message={error} report="Activities: mission" />
+      {a.skill === "listening" && <ScriptWriterNotice />}
       <div className={s.activityIntro}>
         <ActivityShellHead
           activity={a}

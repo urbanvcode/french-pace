@@ -1,0 +1,43 @@
+/* SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0 */
+.notice {
+  --control-tint: var(--skill-listening);
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-4) var(--space-5);
+  color: var(--ink);
+}
+.notice > i {
+  display: grid;
+  place-items: center;
+  width: 3rem;
+  aspect-ratio: 1;
+  border-radius: var(--r-circle);
+  background: color-mix(in srgb, var(--skill-listening) 14%, var(--surface-card));
+  color: var(--skill-listening);
+}
+.notice h2 {
+  margin: 0;
+  font-size: var(--type-xl);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+.notice p {
+  margin: var(--space-1) 0 0;
+  font-size: var(--type-base);
+  line-height: 1.5;
+}
+.notice footer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+@media (max-width: 1000px) {
+  .notice {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  .notice footer {
+    grid-column: 1 / -1;
+    justify-content: flex-end;
+  }
+}

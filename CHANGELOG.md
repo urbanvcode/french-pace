@@ -2,9 +2,18 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
-## 2.0.15+9 — 2026-12-24
+## 2.0.15+10 — 2026-12-24
 
 In development.
+
+### Listening: people who talk like people
+
+- **New listening activities start from people, not from a list of facts.** They want something, tease, misunderstand and answer half the question. The day’s words only come if they fall naturally.
+- **The questions are written afterwards**, from what was really said, and one of them is about what explains the story. A weak question is replaced on its own; the dialogue is never rewritten for it.
+- A story told in order also has its moments to put back in order.
+- **Astra writes the dialogues** with a Codex connection, and nothing else: questions and checks stay with Luna. It is asked for one dialogue per activity, two at most, and 15 a week. When little of the week’s Codex allowance is left, or if Astra doesn’t answer, Luna writes instead and Réglages says why.
+- **Réglages, IA et connexions, « Écriture des dialogues »**: Astra (recommended) or Luna, with this week’s count. A short message says it once, on your first listening activity.
+- News, dictations and other AI connections keep the earlier way.
 
 ### Premium audio
 

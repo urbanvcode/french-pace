@@ -32,15 +32,15 @@ const planSchema = z.object({
 export type SetPlan = z.infer<typeof planSchema>;
 export type ReadingSet = { title: string; mission: string; texts: SetText[] };
 
-const solvedSchema = z.object({
+export const solvedSchema = z.object({
   texts: z.array(z.object({ n: z.number().int(), problem: z.string().default("") })).default([]),
   questions: z.array(z.object({ id: z.string(), valid: z.array(z.number().int()).max(4), problem: z.string().default("") })),
 });
-const blindSchema = z.object({ questions: z.array(z.object({ id: z.string(), pick: z.number().int().min(-1).max(3), clue: z.string().default("") })) });
+export const blindSchema = z.object({ questions: z.array(z.object({ id: z.string(), pick: z.number().int().min(-1).max(3), clue: z.string().default("") })) });
 
-const hash = (text: string) => [...text].reduce((sum, letter) => (sum * 31 + letter.charCodeAt(0)) >>> 0, 7);
+export const hash = (text: string) => [...text].reduce((sum, letter) => (sum * 31 + letter.charCodeAt(0)) >>> 0, 7);
 /** The model puts the right answer first too often: its place is chosen here, evenly, before anyone reads the question. */
-function seated(question: SetQuestion, target: number): SetQuestion {
+export function seated(question: SetQuestion, target: number): SetQuestion {
   const order = [0, 1, 2, 3].map((_, index) => (index - target + question.correct + 8) % 4);
   const move = <T,>(items: T[]) => order.map((from) => items[from]);
   return { ...question, options: move(question.options), why: move(question.why), ...(question.optionsEnglish ? { optionsEnglish: move(question.optionsEnglish) } : {}), correct: target };
@@ -79,7 +79,7 @@ export function textFaults(text: SetText, n: number, level: string, words: strin
 
 const loose = (reply: string) => parseClosedJson(reply) as { texts?: unknown; questions?: unknown } | null;
 /** The questions that read, out of a reply where one may be broken. */
-const readable = (value: unknown) => (Array.isArray(value) ? value : []).flatMap((item) => { const read = questionSchema.safeParse(item); return read.success ? [read.data] : []; });
+export const readable = (value: unknown) => (Array.isArray(value) ? value : []).flatMap((item) => { const read = questionSchema.safeParse(item); return read.success ? [read.data] : []; });
 function readText(value: unknown): SetText | null {
   if (!value || typeof value !== "object") return null;
   const read = textSchema.safeParse({ ...value, questions: readable((value as { questions?: unknown }).questions) });

@@ -97,6 +97,8 @@ import { correctReadingText, finishReadingSet, generateReadingSet, readingSetCal
 import { DONE_KEY, doneTexts, isSet, questionsOf, setFeedback } from "@/lib/reading-set/progress";
 import { isReadingSet } from "@/lib/reading-set/shape";
 import type { SetCall } from "@/lib/reading-set/write";
+import type { ScriptCall } from "@/lib/spoken-script/write";
+import { generateSpokenListening, listeningScriptCall, writesSpokenScript } from "./listening-scripts";
 import { atelierCall, atelierOn, finishAtelier, generateAtelier, missedIn } from "./ateliers";
 import { recordMistakes } from "./mistakes";
 import { recordWeakPoints } from "./weak-points";
@@ -817,6 +819,8 @@ export async function generateActivityAttempt(
     atelier?: import("@/lib/atelier/write").AtelierCall;
   /** Test seam: the writer of a long reading. */
   readingSet?: SetCall;
+  /** Tests write a spoken listening with it. */
+  spokenScript?: ScriptCall;
   },
   generator?: Generator,
   prepareAudio?: (
@@ -899,6 +903,28 @@ export async function generateActivityAttempt(
         call:
           input.readingSet ||
           readingSetCall(input.provider, (phase) => reportPreparation(input.requestId, { stage: phase === "writing" ? "content" : phase === "solving" ? "checking" : "repairing" })),
+      });
+      updateActivityPreparation(input.requestId, { stage: "ready" });
+      return { attempt: await activityAttemptView(attempt.id) };
+    } catch (error) {
+      updateActivityPreparation(input.requestId, { stage: "failed", error: error instanceof Error ? error.message : "Échec de la préparation" });
+      await attemptFailure(attempt.id, token, error, "failed");
+      throw error;
+    }
+  }
+  if (((writesSpokenScript(planned, input.provider) && !input.response && !generator && !activityEngineOn(planned, input.provider, input.response, generator)) || input.spokenScript) && planned.skill === "listening") {
+    updateActivityPreparation(input.requestId, { stage: "content", attemptId: attempt.id });
+    const token = await claimAttempt(attempt.id, "generating");
+    try {
+      await generateSpokenListening({
+        attempt,
+        activity: planned,
+        token,
+        cast: await castPromptFor(attempt.id, input.activityId, recent),
+        scenes: Object.keys(await availableListeningAmbience()),
+        call:
+          input.spokenScript ||
+          listeningScriptCall(input.provider, (phase) => reportPreparation(input.requestId, { stage: phase === "script" || phase === "questions" ? "content" : "checking" })),
       });
       updateActivityPreparation(input.requestId, { stage: "ready" });
       return { attempt: await activityAttemptView(attempt.id) };

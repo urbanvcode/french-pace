@@ -32,6 +32,7 @@ const ALLOWED_AREAS = [
  * Each one still has leaks today; they are fixed when the screen is rebuilt, and the reason is the contract.
  */
 export const SKIPPED: Record<string, string> = {
+  "src/components/flashcards/ScriptWriterNotice.tsx": "asked for by the user, 24 Dec 2026: said once, who writes the dialogues and what it uses",
   "src/app/api/speaking/conversation/route.ts": "5.6 bug 3",
   "src/app/listening/page.tsx": "wording: listening landing rebuilt in 12.2; shows the raw source code (e.g. RFI) as a label",
   "src/app/reading/page.tsx": "wording: reading landing rebuilt in 12.2; shows the raw source code in upper case",

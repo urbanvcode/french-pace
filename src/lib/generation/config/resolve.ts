@@ -142,7 +142,7 @@ export function resolveGenerationConfig({
   settings?: GenerationSettings;
   env?: Env;
 }): StageConfig {
-  const legacy: { stage: GenerationStage; reasoning?: CodexReasoning } | undefined =
+  const legacy: { stage: GenerationStage; reasoning?: CodexReasoning; model?: string } | undefined =
     LEGACY_TASKS[task ?? "general"];
   const resolvedStage = stage ?? legacy?.stage ?? LEGACY_TASKS.general.stage;
   const defaults = PROVIDER_DEFAULTS[provider];
@@ -157,5 +157,8 @@ export function resolveGenerationConfig({
     ...clean(saved?.stages?.[resolvedStage]),
     ...fromEnv(defaults.envPrefix, env),
   };
+  // A task with a model of its own keeps it, with its level: the general setting is for everything else.
+  if (provider === "codex-cli" && legacy?.model)
+    return { ...resolved, model: env.FRENCHPREP_CODEX_SCRIPT_MODEL?.trim() || legacy.model, reasoning: reasoning ?? legacy.reasoning ?? resolved.reasoning };
   return reasoning && resolved.reasoning ? { ...resolved, reasoning } : resolved;
 }
