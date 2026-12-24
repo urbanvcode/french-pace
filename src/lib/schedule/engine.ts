@@ -13,8 +13,10 @@ import {
   plannerWritingTask,
   grammarLaunchLink,
 } from "./lesson-draft";
-import { examTaskFor, missionFor, type Mission } from "./missions";
-import { contractViolations, formatContractFor, missionForPrompt } from "./format-contract";
+import { examTaskFor, missionFromBank, purposeFor, type Mission, type MissionPurpose } from "./missions";
+import { storyMission, wordKey, type DayStory } from "./day-story";
+import { GRAMMAR_PATH, stepsOf } from "./grammar-path";
+import { contractViolations, enforceContract, formatContractFor, missionForPrompt } from "./format-contract";
 
 export const competencies = [
   "listening",
@@ -90,6 +92,14 @@ export type EngineConfig = {
   priorityFocus?: string;
   thematicFocus?: string[];
   idPrefix?: string;
+  /** Days already written, by date. The others get a situation of the bank until their turn comes. */
+  stories?: Record<string, DayStory>;
+  /** Study days done in earlier programmes: the themes go on from there. */
+  earlierSessions?: number;
+  /** A full mock exam in place of a day's work. Off: the learner wants activities, and exams only suggested. */
+  simulations?: boolean;
+  /** Hears what each day is before it is planned. */
+  onFrame?: (frame: DayFrame, state: EngineState) => void;
 };
 
 export type EngineState = {
@@ -108,8 +118,26 @@ export type EngineState = {
   reviews: { concept: string; due: string; interval: number }[];
   slot: number;
   lastSessions: Record<string, number>;
-  /** Current grammar topic and how many of its ladder steps are done. */
-  ladder?: { topicId: string; step: number };
+  /** How many steps of each grammar topic are done, latest topic last. */
+  ladders: Map<string, number>;
+  /** Every word taught as new so far, whatever the programme. */
+  words: Set<string>;
+  /** How often each day's subject came. */
+  missions: Map<string, number>;
+};
+/** What the engine has decided about a day, for whoever writes it. */
+export type DayFrame = {
+  date: string;
+  theme: string;
+  purpose: MissionPurpose;
+  inputSkill: "reading" | "listening";
+  outputSkill: "writing" | "speaking";
+  level: string;
+  exam?: "tcf" | "tef";
+  task?: string;
+  minutes: number;
+  /** The points this day may work on, those begun first, and how many days each still needs. */
+  grammar: { id: string; title: string; left: number; begun: boolean }[];
 };
 
 export type DayRole =
@@ -152,7 +180,17 @@ export function engineState(): EngineState {
     reviews: [],
     slot: 0,
     lastSessions: {},
+    ladders: new Map(),
+    words: new Set(),
+    missions: new Map(),
   };
+}
+
+/** One more step on a grammar topic, which becomes the latest. */
+function climb(state: EngineState, topicId: string) {
+  const step = (state.ladders.get(topicId) ?? 0) + 1;
+  state.ladders.delete(topicId);
+  state.ladders.set(topicId, step);
 }
 
 export function seedHistory(
@@ -161,6 +199,8 @@ export function seedHistory(
   activities: Activity[],
   session = 0,
 ) {
+  const topic = activities.find((a) => a.brief?.mission)?.brief?.mission?.topic;
+  if (topic) state.missions.set(topic, (state.missions.get(topic) ?? 0) + 1);
   for (const a of activities) {
     const skill = a.skill === "immersion" ? "listening" : a.skill;
 
@@ -192,11 +232,8 @@ export function seedHistory(
         state.reviews.push({ concept, due: addDays(date, interval), interval });
     }
 
-    if (a.brief?.dayRole === "grammar" && a.grammarTopicId)
-      state.ladder =
-        state.ladder?.topicId === a.grammarTopicId
-          ? { topicId: a.grammarTopicId, step: state.ladder.step + 1 }
-          : { topicId: a.grammarTopicId, step: 1 };
+    if (a.brief?.dayRole === "grammar" && a.grammarTopicId) climb(state, a.grammarTopicId);
+    if (skill === "vocabulary" && a.learningStage !== "recall") for (const word of a.focusItems || []) state.words.add(wordKey(word));
 
     // A consolidated review covers every due interval of each concept it lists.
     for (const item of a.brief?.reviewOf || [])
@@ -269,11 +306,11 @@ export function levelAt(config: EngineConfig, progress: number) {
 type ThreadRole = Exclude<DayRole, "review" | "simulation" | "simulation-feedback">;
 
 const roleWeights: Record<ThreadRole, number> = {
-  input: 24,
-  vocabulary: 16,
-  grammar: 20,
-  output: 28,
-  exit: 12,
+  input: 26,
+  vocabulary: 14,
+  grammar: 17,
+  output: 33,
+  exit: 10,
 };
 
 /** Alternate two options; a preferred option takes two of every three turns. */
@@ -341,8 +378,9 @@ function splitExact(total: number, weights: number[], min = 1) {
 function listeningPlan(mission: Mission, session: number) {
   const listeningDay = Math.floor(session / 2);
   // Personal requests and stories stay conversations.
-  const listeningPresentation =
-    mission.purpose === "argue"
+  const listeningPresentation = mission.document
+    ? mission.document.kind === "avis à une voix" ? ("argument" as const) : ("dialogue" as const)
+    : mission.purpose === "argue"
       ? ("argument" as const)
       : mission.purpose === "inform" && listeningDay % 2
           ? ("explainer" as const)
@@ -360,6 +398,7 @@ function listeningPlan(mission: Mission, session: number) {
 
 /** The same mission document, described for the skill that receives it. */
 function inputDocument(mission: Mission, skill: "reading" | "listening") {
+  if (mission.document) return mission.input.replace(/\.$/u, "");
   if (skill === "listening")
     return mission.input
       .replace(/^deux courts textes, l’un pour et l’autre contre/u, "une discussion où une personne est pour et l’autre contre")
@@ -374,7 +413,7 @@ function daysBetween(from: string, to: string) {
 
 function themeIndexFor(config: EngineConfig, session: number) {
   const list = config.thematicFocus?.length ? config.thematicFocus : themes;
-  const block = Math.floor(session / 5);
+  const block = Math.floor((session + (config.earlierSessions ?? 0)) / 5);
   return { theme: list[block % list.length], cycle: Math.floor(block / list.length), list };
 }
 
@@ -393,8 +432,10 @@ function vocabularyFor(
   const bank = banks[Math.min(cycle, banks.length - 1)];
   for (let k = 0; k < 4; k++) {
     const conceptId = `lexicon-${theme}-${bank.prefix}${k}`;
-    if (!state.introductions.has(conceptId))
-      return { conceptId, words: bank.sets.slice(k * 3, k * 3 + 3), fresh: true };
+    const words = bank.sets.slice(k * 3, k * 3 + 3);
+    // Three words nobody has taught yet, in this programme or an earlier one.
+    if (!state.introductions.has(conceptId) && !words.some((word) => state.words.has(wordKey(word))))
+      return { conceptId, words, fresh: true };
   }
   // All sets met: consolidate six words, rotating through every word of the
   // theme so later passes revisit different words instead of the same six.
@@ -404,22 +445,35 @@ function vocabularyFor(
   return { conceptId: `lexicon-${theme}-${bank.prefix}3`, words, fresh: false };
 }
 
-function grammarFor(state: EngineState, config: EngineConfig, level: string) {
-  const eligible = GRAMMAR_TOPICS.filter(
-    (t) =>
-      levels.indexOf(t.level) >= levels.indexOf(config.currentLevel) &&
-      levels.indexOf(t.level) <= levels.indexOf(level),
-  );
-  const current =
-    state.ladder && state.ladder.step < 3
-      ? GRAMMAR_TOPICS.find((t) => t.id === state.ladder!.topicId)
-      : undefined;
-  if (current) return { topic: current, step: state.ladder!.step };
-  const next =
-    eligible.find((t) => !state.introductions.has(t.id)) ||
-    eligible[(state.counts.grammar || 0) % Math.max(1, eligible.length)] ||
-    GRAMMAR_TOPICS[0];
-  return { topic: next, step: 0 };
+/** Steps done on a topic. One met before steps were counted is known: it only comes back in reviews. */
+export const grammarSteps = (state: EngineState, topicId: string) => state.ladders.get(topicId) ?? (state.introductions.has(topicId) ? stepsOf(topicId) : 0);
+
+/** The topics a day may work on: those begun first, then the next ones of the path. */
+export function grammarChoices(state: EngineState, config: EngineConfig, level: string, fresh = 4) {
+  const within = GRAMMAR_PATH.filter((t) => levels.indexOf(t.level) >= levels.indexOf(config.currentLevel) && levels.indexOf(t.level) <= levels.indexOf(level));
+  const begun = [...state.ladders].filter(([id, step]) => step < stepsOf(id)).flatMap(([id]) => GRAMMAR_PATH.find((t) => t.id === id) ?? []);
+  return [...begun, ...within.filter((t) => !grammarSteps(state, t.id)).slice(0, fresh)];
+}
+
+function grammarFor(state: EngineState, config: EngineConfig, level: string, wanted?: string) {
+  const chosen = wanted ? GRAMMAR_PATH.find((t) => t.id === wanted) : undefined;
+  if (chosen && grammarSteps(state, chosen.id) < stepsOf(chosen.id)) return { topic: chosen, step: grammarSteps(state, chosen.id) };
+  const next = grammarChoices(state, config, level)[0];
+  if (next) return { topic: next, step: grammarSteps(state, next.id) };
+  // Everything has been met: the topics take turns, in practice only.
+  const within = GRAMMAR_PATH.filter((t) => levels.indexOf(t.level) >= levels.indexOf(config.currentLevel) && levels.indexOf(t.level) <= levels.indexOf(level) && stepsOf(t.id) > 1);
+  return { topic: within[(state.counts.grammar || 0) % Math.max(1, within.length)] || GRAMMAR_TOPICS[0], step: 1 + ((state.counts.grammar || 0) % 2) };
+}
+
+/** What the engine decides about a day before anyone writes it. */
+export function dayShape(config: EngineConfig, session: number, progress: number, budget: number) {
+  const priority = config.priorityFocus === "oral" ? "speaking" : config.priorityFocus;
+  const turn = budget < 45 ? Math.floor(session / 2) : session;
+  const inputSkill = alternate(turn, "reading" as const, "listening" as const, priority === "listening" || priority === "speaking" ? "listening" : undefined);
+  const outputSkill = alternate(turn, "writing" as const, "speaking" as const, priority === "speaking" ? "speaking" : priority === "writing" ? "writing" : undefined);
+  const { theme, cycle } = themeIndexFor(config, session), purpose = purposeFor(outputSkill, Math.floor((session + (config.earlierSessions ?? 0)) / 2));
+  const exam = config.track === "exam" && ["tcf", "tef"].includes(config.examType || "") ? (config.examType as "tcf" | "tef") : undefined;
+  return { theme, cycle, purpose, inputSkill, outputSkill, level: levelAt(config, progress), exam, task: examTaskFor(exam || "general", outputSkill, purpose) };
 }
 
 export function planSession(
@@ -431,13 +485,12 @@ export function planSession(
   session: number,
   idOffset = 0,
 ): Activity[] {
-  const level = levelAt(config, progress);
-  const { theme, cycle } = themeIndexFor(config, session);
-  const mission = missionFor(theme, (session % 5) + cycle);
-  const exam =
-    config.track === "exam" && ["tcf", "tef"].includes(config.examType || "")
-      ? (config.examType as "tcf" | "tef")
-      : undefined;
+  const shape = dayShape(config, session, progress, budget);
+  const { theme, cycle, purpose, inputSkill, outputSkill, level, exam } = shape;
+  config.onFrame?.({ ...shape, date, minutes: budget, grammar: grammarChoices(state, config, level, 6).map(({ id, title }) => ({ id, title, left: stepsOf(id) - grammarSteps(state, id), begun: grammarSteps(state, id) > 0 })) }, state);
+  const story = config.stories?.[date];
+  const mission = story ? storyMission(story, purpose) : missionFromBank(theme, purpose, session + cycle, state.missions);
+  state.missions.set(mission.topic, (state.missions.get(mission.topic) ?? 0) + 1);
   const examLabel = exam || "general";
   const priority =
     config.priorityFocus === "oral" ? "speaking" : config.priorityFocus;
@@ -531,10 +584,10 @@ export function planSession(
       ? publicExam("", { exam, scope: "full", focus: "everyday", level: level as "B1", theme: "", instructions: "" }, []).durationSeconds / 60
       : examDuration({ exam, skill: simulationSkill, scope: "full", level: level as "B1", theme: "", instructions: "" }) / 60
     : 0;
-  const simulate = !!exam && progress >= 0.65 && session % 5 === 4 && remaining >= simulationMinutes + 30;
+  const simulate = !!config.simulations && !!exam && progress >= 0.65 && session % 5 === 4 && remaining >= simulationMinutes + 30;
 
-  const vocab = vocabularyFor(state, theme, cycle, session);
-  const grammar = grammarFor(state, config, level);
+  const vocab = story ? { conceptId: `lexicon-day-${date}`, words: story.words, fresh: true } : vocabularyFor(state, theme, cycle, session);
+  const grammar = grammarFor(state, config, level, story?.grammarTopicId);
   const words = vocab.words;
   const topic = grammar.topic;
   const grammarStage = (["discovery", "application", "correction"] as const)[grammar.step];
@@ -554,19 +607,6 @@ export function planSession(
             ? ["vocabulary", "output"]
             : ["output"];
   }
-  const inputSkill = alternate(
-    remaining < 45 ? Math.floor(session / 2) : session,
-    "reading" as const,
-    "listening" as const,
-    priority === "listening" || priority === "speaking" ? "listening" : undefined,
-  );
-  const outputSkill = alternate(
-    remaining < 45 ? Math.floor(session / 2) : session,
-    "writing" as const,
-    "speaking" as const,
-    priority === "speaking" ? "speaking" : priority === "writing" ? "writing" : undefined,
-  );
-
   const weights = roles.map((r) =>
     r === priority || (r === "output" && priority === outputSkill) || (r === "input" && priority === inputSkill)
       ? roleWeights[r] * 1.4
@@ -613,14 +653,16 @@ export function planSession(
       const reading = inputSkill === "reading";
       const listening = reading ? null : listeningPlan(mission, session);
       const document =
-        listening && listening.listeningPresentation !== "dialogue"
+        !mission.document && listening && listening.listeningPresentation !== "dialogue"
           ? `${{ news: "un court bulletin d’information à une voix", explainer: "une explication à une voix", argument: "une prise de position à une voix" }[listening.listeningPresentation]} sur le thème « ${mission.topic} »`
           : inputDocument(mission, inputSkill);
-      const guidance = `Document : ${document}. ${reading ? "Lisez" : "Écoutez"} pour comprendre la situation, repérez les mots du jour (${words.join(", ")}) et, s’il y en a, un exemple de la structure du jour (${topic.title}). Ce document prépare la tâche de fin de journée ; il ne la réalise pas à votre place.`;
+      const guidance = story
+        ? `${reading ? "À lire" : "À écouter"} : ${story.document.who.replace(/[.\s]+$/u, "")}. Comprenez ce qui se passe, repérez le détail qui change tout et les mots du jour (${words.join(", ")}). Vous en aurez besoin en fin de journée.`
+        : `Document : ${document}. ${reading ? "Lisez" : "Écoutez"} pour comprendre la situation, repérez les mots du jour (${words.join(", ")}) et, s’il y en a, un exemple de la structure du jour (${topic.title}). Ce document prépare la tâche de fin de journée ; il ne la réalise pas à votre place.`;
       activities.push({
         ...base,
         skill: inputSkill,
-        title: `${reading ? "Lecture" : "Écoute"} · ${mission.topic}`,
+        title: story?.titles?.input || `${reading ? "Lecture" : "Écoute"} · ${mission.topic}`,
         guidance,
         objective: reading ? "Comprendre et repérer dans un texte" : "Comprendre et repérer à l’oral",
         learningStage: "recognition",
@@ -636,7 +678,7 @@ export function planSession(
         appLink: `/${inputSkill}`,
         appLinkLabel: "Préparer cette activité",
         // Two documents only when the mission compares positions; otherwise one genre-true text.
-        ...(reading ? { readingPassageCount: /^deux courts textes/u.test(mission.input) ? (2 as const) : (1 as const) } : {}),
+        ...(reading ? { readingPassageCount: mission.document?.kind === "deux avis" || /^deux courts textes/u.test(mission.input) ? (2 as const) : (1 as const) } : {}),
         ...(listening || {}),
         lessonDraft: {
           skill: inputSkill,
@@ -661,7 +703,7 @@ export function planSession(
       const a: Activity = {
         ...base,
         skill: "vocabulary",
-        title: `Vocabulaire · ${words.join(", ")}`,
+        title: story?.titles?.vocabulary || `Vocabulaire · ${words.join(", ")}`,
         guidance,
         objective: vocab.fresh ? "Comprendre puis retrouver les mots du jour" : "Consolider les mots de la semaine",
         conceptId: vocab.conceptId,
@@ -678,6 +720,7 @@ export function planSession(
       a.vocabularyDraft = vocabularyDraftFor({ ...a, vocabularyDraft: { theme, focus: "balanced", count: words.length } });
       a.appLink = vocabularyLaunchLink(a);
       activities.push(a);
+      for (const word of words) state.words.add(wordKey(word));
       if (vocab.fresh) {
         state.introductions.set(vocab.conceptId, { id, date, level, skill: "vocabulary", title: `${theme} : ${words.join(", ")}`, focusItems: words });
         for (const interval of [2, 7, 21]) state.reviews.push({ concept: vocab.conceptId, due: addDays(date, interval), interval });
@@ -692,7 +735,7 @@ export function planSession(
       const a: Activity = {
         ...base,
         skill: "grammar",
-        title: `Grammaire · ${topic.title} — ${label}`,
+        title: story?.titles?.grammar || `Grammaire · ${topic.title} — ${label}`,
         guidance,
         objective: grammarStage === "discovery" ? "Découvrir la règle" : grammarStage === "application" ? "Appliquer sans modèle" : "Corriger et expliquer",
         conceptId: topic.id,
@@ -713,7 +756,7 @@ export function planSession(
         state.introductions.set(topic.id, { id, date, level, skill: "grammar", title: topic.title, focusItems: [topic.concept] });
         for (const interval of [7, 21]) state.reviews.push({ concept: topic.id, due: addDays(date, interval), interval });
       }
-      state.ladder = { topicId: topic.id, step: grammar.step + 1 };
+      climb(state, topic.id);
     } else if (role === "output") {
       const writing = outputSkill === "writing";
       const task = examTaskFor(examLabel, outputSkill, mission.purpose);
@@ -721,7 +764,7 @@ export function planSession(
       activities.push({
         ...base,
         skill: outputSkill,
-        title: `${writing ? "Écriture" : "Oral"} · ${mission.topic}`,
+        title: story?.titles?.output || `${writing ? "Écriture" : "Oral"} · ${mission.topic}`,
         guidance,
         objective: writing ? "Écrire un message adapté" : "S’exprimer à l’oral",
         learningStage: "application",
@@ -761,7 +804,7 @@ export function planSession(
       const a: Activity = {
         ...base,
         skill: "vocabulary",
-        title: `Bilan du jour · ${words.join(", ")}${older.length ? ` + rappel (${olderLabel})` : ""}`,
+        title: story ? `Bilan du jour · ${story.topic}` : `Bilan du jour · ${words.join(", ")}${older.length ? ` + rappel (${olderLabel})` : ""}`,
         guidance,
         objective: "Vérifier ce qui est acquis aujourd’hui",
         conceptId: vocab.conceptId,
@@ -787,7 +830,7 @@ export function planSession(
   });
   // Chunk 5.8: fix each activity's format contract now, so the day's mission
   // can never ask a click-only activity for something it cannot accept.
-  return activities.map((a) => ({ ...missionForPrompt(a), formatContract: formatContractFor(a) }));
+  return activities.map((a) => ({ ...missionForPrompt(a), formatContract: formatContractFor(a), ...(story ? fitted(a) : {}) }));
 }
 
 function simulationActivity(
@@ -851,6 +894,12 @@ export function assignmentKey(a: Pick<Activity, "skill" | "guidance">) {
     .trim()}`;
 }
 
+/** The texts of a written day, without anything a click-only activity can't accept. */
+function fitted({ skill, title, guidance = "", steps = [], deliverable = "", brief }: Activity) {
+  const { item } = enforceContract({ skill, title, guidance, steps, deliverable }, { brief });
+  return { title: item.title, guidance: item.guidance, steps: item.steps, deliverable: item.deliverable };
+}
+
 export function auditProgramme(
   days: {
     dateKey: string;
@@ -859,10 +908,12 @@ export function auditProgramme(
     activitiesJson: string;
   }[],
   allowLegacyHistory = false,
+  /** What earlier programmes did, by activity and by concept: a review may go back to them, nothing is introduced again. */
+  earlier: { ids: Map<string, string>; concepts: Set<string> } = { ids: new Map(), concepts: new Set() },
 ) {
   const assignments = new Set<string>(),
-    introductions = new Set<string>(),
-    ids = new Map<string, string>();
+    introductions = new Set<string>(earlier.concepts),
+    ids = new Map<string, string>(earlier.ids);
 
   for (const d of days) {
     const activities: Activity[] = JSON.parse(d.activitiesJson);

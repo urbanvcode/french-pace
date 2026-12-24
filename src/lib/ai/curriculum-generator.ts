@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { engineState, planSession, seedHistory } from "../schedule/engine";
+import { wordKey } from "../schedule/day-story";
 
 import { addDays, activitiesFor, localDate } from "../schedule/planner";
 
@@ -90,12 +91,21 @@ export type CurriculumConfig = import("../schedule/engine").EngineConfig & {
 
   lockedDates?: string[];
   preservedDays?: import("../schedule/planner").PlannerDay[];
+  /** What was finished in earlier programmes, oldest first: learning goes on from there. */
+  earlier?: { dateKey: string; activities: import("../schedule/planner").Activity[] }[];
+  /** Words the learner has saved: never taught as new. */
+  knownWords?: string[];
+  /** Minutes validated before this programme, so its level doesn't start again at the bottom. */
+  creditedMinutes?: number;
 };
 
 export function generateFullCurriculum(
   params: CurriculumConfig,
 ): GeneratedScheduleDay[] {
   const state = engineState();
+  for (const day of params.earlier ?? []) seedHistory(state, day.dateKey, day.activities);
+  for (const word of params.knownWords ?? []) state.words.add(wordKey(word));
+  const credited = params.creditedMinutes ?? 0, config = { earlierSessions: params.earlier?.length ?? 0, ...params };
 
   const sessions = Array.from({ length: params.totalDays }, (_, i) =>
     addDays(params.startDate, i),
@@ -151,11 +161,11 @@ export function generateFullCurriculum(
 
     const fresh = remaining
       ? planSession(
-          params,
+          config,
           state,
           dateKey,
           remaining,
-          used / Math.max(1, total),
+          (credited + used) / Math.max(1, credited + total),
           session,
           kept.length,
         )

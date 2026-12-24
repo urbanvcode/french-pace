@@ -48,6 +48,7 @@ test("95-day regression: distinct assignments, one introduction, a few connected
     totalDays: fixture.totalDays,
     selectedWeekdays: fixture.selectedWeekdays,
     sessionMinutes: fixture.sessionMinutes,
+    simulations: true,
   });
   auditProgramme(days);
   assert.equal(days.length, 95);
@@ -540,7 +541,7 @@ test("short exam simulations leave no language block over an hour", () => {
   let simulations = 0;
   for (const totalDays of [60, 75, 95, 120, 150])
     for (const selectedWeekdays of [[1, 2, 3, 4, 5], [1, 2, 3, 4, 5, 6, 7], [2, 4, 6]]) {
-      const days = generateFullCurriculum({ ...base, totalDays, selectedWeekdays });
+      const days = generateFullCurriculum({ ...base, totalDays, selectedWeekdays, simulations: true });
       const simulationDays = days.filter((d) =>
         (JSON.parse(d.activitiesJson) as Activity[]).some((a) => a.brief?.dayRole === "simulation"),
       );

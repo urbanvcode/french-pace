@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
+import type { DayDocument } from "./day-story";
+
 /**
  * One study day = one mission: a single communicative situation. The day's
  * input document prepares it, focused practice takes its words and structure
@@ -18,6 +20,12 @@ export type Mission = {
   purpose: MissionPurpose;
   /** Where it happens (from MISSION_SETTINGS), once the plan wrote the day's own mission. */
   setting?: string;
+  /** The document as it was planned: who speaks or writes, and what it holds. */
+  document?: DayDocument;
+  /** What the other person will say and the learner doesn’t know: never shown before the activity. */
+  twist?: string;
+  /** What the day takes from others, or prepares. */
+  link?: string;
 };
 
 const m = (
@@ -102,6 +110,16 @@ export function genericMissions(theme: string): Mission[] {
 export function missionFor(theme: string, index: number): Mission {
   const list = missionsByTheme[theme] || genericMissions(theme);
   return list[index % list.length];
+}
+
+/** What the learner does that day, so every exam task comes back: writing 1, 2, 3 and 1; speaking 2, 3 and 1. */
+const PURPOSES: Record<"writing" | "speaking", MissionPurpose[]> = { writing: ["request", "recount", "argue", "inform"], speaking: ["request", "argue", "recount"] };
+export const purposeFor = (skill: "writing" | "speaking", turn: number) => PURPOSES[skill][turn % PURPOSES[skill].length];
+/** A situation of the bank when no day was written: the one met least, for this purpose first. */
+export function missionFromBank(theme: string, purpose: MissionPurpose, turn: number, met: Map<string, number>): Mission {
+  const list = missionsByTheme[theme] || genericMissions(theme), start = turn % list.length;
+  const order = [...list.slice(start), ...list.slice(0, start)], times = ({ topic }: Mission) => met.get(topic) ?? 0;
+  return order.sort((a, b) => times(a) - times(b) || Number(b.purpose === purpose) - Number(a.purpose === purpose))[0];
 }
 
 /** Exam task that actually matches the mission's communicative act. */
