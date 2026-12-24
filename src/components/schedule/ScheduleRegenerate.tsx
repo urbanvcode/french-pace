@@ -124,8 +124,9 @@ export default function ScheduleRegenerate({
             les activités terminées et vos notes restent enregistrées.
           </p>
           <p>
-            Préparez les nouvelles activités, vérifiez l’aperçu, puis appliquez
-            les changements.
+            Vos deux prochaines semaines sont écrites maintenant ; la suite
+            s’écrira toute seule, quelques jours avant. Un jour déjà commencé ne
+            change pas. Vous verrez l’aperçu avant d’appliquer.
           </p>
           {(busy || preview) && (
             <GenerationProgress

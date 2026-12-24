@@ -12,6 +12,9 @@ import type {
   GeneratedScheduleDay,
 } from "../ai/curriculum-generator";
 import { vocabularyDraftFor, vocabularyLaunchLink } from "./vocabulary-draft";
+import { planWrittenDays } from "./plan-days";
+import type { DaysCall } from "./write-days";
+import { daysCall, learningBefore, wishesOf } from "../server/plan-days";
 import { enforceContract, formatContractFor, missionForPrompt } from "./format-contract";
 
 export type GenerationMeta = {
@@ -25,6 +28,8 @@ export type GenerationMeta = {
   cursor: number;
   today: string;
   preservedDates: string[];
+  /** Only weeks added after the last day: they are written later, when their turn comes. */
+  extension?: boolean;
 };
 const assignment = z.object({
   id: z.string(),
@@ -555,6 +560,8 @@ export async function advanceGeneration(
   draftId: string,
   provider: Provider,
   response?: string,
+  /** Tests write the days with it. */
+  call?: DaysCall,
 ) {
   const draft = await db.practiceSession.findUnique({ where: { id: draftId } });
   if (!draft || draft.kind !== "schedule_plan_draft")
@@ -571,7 +578,23 @@ export async function advanceGeneration(
     )
   )
     meta.cursor = batchEnd(days, meta.cursor, meta.preservedDates);
-  if (meta.cursor < totalDays) {
+  if (meta.extension) meta.cursor = totalDays;
+  else if (meta.cursor < totalDays && provider !== "manual" && !response) {
+    // The next two weeks are told as stories; the days after keep a situation of the bank until their turn comes.
+    const open = days.filter((d) => !d.isRestDay && !meta.preservedDates.includes(d.dateKey));
+    const before = await learningBefore(meta.scheduleId);
+    const told = await planWrittenDays({
+      config: { ...meta.config, creditedMinutes: Number(meta.profile.creditedMinutes) || 0, ...before },
+      from: open[0].dateKey,
+      learner: wishesOf(JSON.stringify(meta.profile)),
+      call: call ?? daysCall(provider),
+    });
+    if (!told.written.length) throw new Error(`Vos journées n’ont pas pu être écrites. Rien n’a changé dans votre programme : réessayez dans un moment. ${told.faults[0] ?? ""}`.trim());
+    const kept = new Map(days.filter((d) => meta.preservedDates.includes(d.dateKey)).map((d) => [d.dateKey, d]));
+    days = told.days.map((d) => kept.get(d.dateKey) ?? d);
+    meta.cursor = totalDays;
+    auditProgramme(days, true, { ids: new Map((before.earlier ?? []).flatMap(({ dateKey, activities }) => activities.map((a) => [a.id, dateKey] as const))), concepts: new Set() });
+  } else if (meta.cursor < totalDays) {
     const prompt = batchPrompt(meta, days);
     if (provider === "manual" && !response)
       return {
@@ -609,7 +632,7 @@ export async function advanceGeneration(
     );
   }
   const ready = meta.cursor >= totalDays;
-  if (ready) auditProgramme(days, !!meta.scheduleId);
+  if (ready && provider === "manual") auditProgramme(days, !!meta.scheduleId);
   if (
     JSON.stringify(meta) !== draft.metaJson ||
     JSON.stringify(days) !== draft.questionsJson

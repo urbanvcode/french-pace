@@ -22,6 +22,7 @@ import {
   scheduleSnapshot,
   type GenerationMeta,
 } from "@/lib/schedule/generation";
+import { begunDates, learningBefore } from "@/lib/server/plan-days";
 export const maxDuration = 300;
 async function queuedPOST(
   req: Request,
@@ -122,10 +123,12 @@ async function queuedPOST(
     if (!draftId) {
       const profile = readJson<Record<string, any>>(schedule.profileJson, {});
       // An extension keeps every existing day and plans only the new weeks.
+      const begun = await begunDates(schedule);
       const preservedDates = schedule.days
         .filter(
           (d) =>
             !!b.extendWeeks ||
+            (b.provider !== "manual" && begun.has(d.dateKey)) ||
             d.dateKey < today ||
             d.completed ||
             d.weekNumber < b.fromWeek ||
@@ -183,7 +186,7 @@ async function queuedPOST(
           ...extension,
         ]),
       };
-      const days = generateFullCurriculum(config).map((d) =>
+      const days = generateFullCurriculum({ ...config, creditedMinutes: Number(profile.creditedMinutes) || 0, ...(b.extendWeeks ? await learningBefore(id) : {}) }).map((d) =>
         preservedDates.includes(d.dateKey)
           ? {
               ...d,
@@ -226,6 +229,7 @@ async function queuedPOST(
         cursor: 0,
         today,
         preservedDates,
+        ...(b.extendWeeks ? { extension: true } : {}),
       };
       draftId = (await createGeneration(meta, days)).id;
     }

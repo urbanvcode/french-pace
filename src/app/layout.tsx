@@ -6,6 +6,7 @@ import Brand from "@/components/ui/Brand";
 import { BRAND_REVEAL_SCRIPT } from "@/components/ui/brand-session";
 import { STORAGE_FALLBACK_SCRIPT } from "@/lib/storage-fallback";
 import { THEME_BOOT_SCRIPT } from "@/lib/theme-boot";
+import DaysKeeper from "@/components/schedule/DaysKeeper";
 import Navbar from "@/components/Navbar";
 import WordCardOverlay from "@/components/vocabulary/WordCardOverlay";
 import Row from "@/components/shelf/Row";
@@ -91,6 +92,7 @@ export default function RootLayout({
         <AppPreferences />
         <DevIndicatorToggle />
         <Navbar />
+        <DaysKeeper />
         <Row />
         <WordCardOverlay />
         <TutorDock />

@@ -2,6 +2,7 @@
 import { withAIQueue } from "@/lib/ai/request-queue";
 import { db } from "@/lib/db";
 import { failure, jsonBody } from "@/lib/http";
+import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { providers } from "@/lib/ai/client";
 import {
@@ -96,6 +97,7 @@ async function queuedPOST(req: Request) {
         b.planMode === "goal" ? timeline.endDate : timeline.actualEndDate!;
       const config = {
         ...b,
+        idPrefix: `v5-${randomUUID()}`,
         hoursPerDay: timeline.requiredHoursPerDay,
         totalDays: timeline.calendarDays,
         selectedWeekdays: timeline.selectedWeekdays,
