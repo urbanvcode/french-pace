@@ -2,6 +2,16 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 2.0.16+2 — 2026-12-25
+
+In development.
+
+### Your programme writes its next days by itself
+
+- **The next two weeks are written about four days before you need them**, while the app is open. A day you have begun, or whose activities are already made, never changes.
+- **« Régénérer », recalculating and new programmes** write days the same way: the next two weeks now, the rest later. If nothing could be written, your programme stays as it was.
+- **« Prolonger »** adds its weeks in a few seconds: their days are written when their turn comes.
+
 ## 2.0.16+1 — 2026-12-25
 
 In development.
