@@ -5,6 +5,8 @@ import { test, expect, type Page } from "./fixtures";
 async function answers(page: Page) {
   const state = { settings: { listening: "astra", speaking: "astra", writing: "luna", cap: 15, keep: 20 }, told: false, used: 3, last: null as null | { reason: string; at: string } };
   await page.addInitScript(() => localStorage.setItem("frenchprep:ai-provider", "codex-cli"));
+  // Another test may have saved another connection on this server.
+  await page.route("**/api/settings/ai-provider", (route) => route.fulfill({ json: { provider: "codex-cli" } }));
   await page.route("**/api/script-writer", (route) => {
     if (route.request().method() === "PATCH") { Object.assign(state.settings, route.request().postDataJSON()); state.told = true; }
     return route.fulfill({ json: state });

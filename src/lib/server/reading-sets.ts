@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { generate, turnDeadline, type Provider } from "@/lib/ai/client";
 import { db } from "@/lib/db";
-import { DONE_KEY, checkSet, doneTexts, isSet, questionsOf, setExercise, setFeedback } from "@/lib/reading-set/progress";
+import { DONE_KEY, checkSet, doneTexts, isSet, piecesIn, questionsOf, setExercise, setFeedback } from "@/lib/reading-set/progress";
 
 import { writeReadingSet, type SetCall } from "@/lib/reading-set/write";
 import { validateActivityExercise } from "@/lib/schedule/activity-content";
@@ -56,7 +56,7 @@ export async function generateReadingSet(input: {
 
 const openSet = async (id: string) => {
   const row = await db.scheduledActivityAttempt.findUniqueOrThrow({ where: { id } }), exercise = requireExercise(row);
-  if (!isSet(exercise)) throw new Error("Cette lecture se corrige en une fois.");
+  if (!isSet(exercise)) throw new Error("Cette activité se corrige en une fois.");
   return { row, exercise, responses: JSON.parse(row.responseJson) as Record<string, string> };
 };
 
@@ -67,11 +67,11 @@ const openSet = async (id: string) => {
 export async function correctReadingText(id: string, passage: number, given: Record<string, string>, revision: number) {
   const { row, exercise, responses } = await openSet(id);
   if (row.status !== "in_progress") throw new Error("Cette pratique ne peut plus être modifiée.");
-  const questions = questionsOf(exercise.questions, passage), done = doneTexts(responses);
-  if (!questions.length) throw new Error("Texte inconnu.");
+  const heard = exercise.format === "listening", questions = questionsOf(exercise.questions as { id: string; passage: number; options: string[] }[], passage), done = doneTexts(responses);
+  if (!questions.length) throw new Error(heard ? "Audio inconnu." : "Texte inconnu.");
   if (done.includes(passage)) return;
   const answers = Object.fromEntries(questions.map((question) => [question.id, given[question.id]]));
-  if (questions.some((question) => !question.options.includes(answers[question.id]))) throw new Error("Répondez à toutes les questions de ce texte avant la correction.");
+  if (questions.some((question) => !question.options.includes(answers[question.id]))) throw new Error(`Répondez à toutes les questions de ce${heard ? "t audio" : " texte"} avant la correction.`);
   const next = { ...responses, ...answers, [DONE_KEY]: [...done, passage].join(",") };
   const own = new Set(questions.map((question) => question.id));
   const feedback = setFeedback(exercise, next);
@@ -80,14 +80,14 @@ export async function correctReadingText(id: string, passage: number, given: Rec
     if (!saved.count) throw new Error("Vos réponses ont changé dans un autre onglet. Rechargez cette pratique.");
     await recordMistakes(tx, { ...row, responseJson: JSON.stringify(next), feedbackJson: JSON.stringify({ ...feedback, answers: feedback.answers.filter(({ questionId }) => own.has(questionId)) }) });
   });
-  if (done.length + 1 === exercise.passages.length) await finishReadingSet(id);
+  if (done.length + 1 === piecesIn(exercise)) await finishReadingSet(id);
 }
 
 /** Ends a long reading, whole or not: only the texts that were read count. */
 export async function finishReadingSet(id: string) {
   const { row, exercise, responses } = await openSet(id);
   if (row.feedbackJson) return;
-  if (!doneTexts(responses).length) throw new Error("Corrigez au moins un texte avant de terminer.");
+  if (!doneTexts(responses).length) throw new Error(`Corrigez au moins un ${exercise.format === "listening" ? "audio" : "texte"} avant de terminer.`);
   const feedback = setFeedback(exercise, responses);
   await db.$transaction(async (tx) => {
     const claimed = await tx.scheduledActivityAttempt.updateMany({ where: { id, feedbackJson: "", status: "in_progress" }, data: { status: "completed", feedbackJson: JSON.stringify(feedback), completedAt: new Date() } });

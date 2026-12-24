@@ -64,6 +64,51 @@ export const listeningObjectiveMismatch: Partial<
   comparison: "Un bulletin rapporte un fait daté plutôt que deux options à comparer.",
   announcement: "Les annonces et consignes se travaillent dans une conversation.",
 };
+/** What one recording holds, and what a long listening made of several holds altogether. */
+const MOST = { speakers: { one: 4, set: 24 }, turns: { one: 40, set: 160 }, questions: { one: 8, set: 30 } } as const;
+const dialoguePlanSchema = z
+  .object({
+    communicationMode: z.enum(communicationModes).optional(),
+    listeningPerspective: z.string().trim().min(5).max(300).optional(),
+    situation: z.string().min(10).max(600),
+    speakerGoals: z
+      .array(
+        z.object({
+          speakerId: z.string(),
+          personality: z.string().min(5).max(250),
+          baselineEmotion: z
+            .enum(
+              Object.keys(emotionLabels) as [
+                keyof typeof emotionLabels,
+                ...(keyof typeof emotionLabels)[],
+              ],
+            )
+            .optional(),
+          intention: z.string().min(5).max(250),
+        }),
+      )
+      .min(1)
+      .max(4),
+    beats: z
+      .array(
+        z.object({
+          purpose: z.string().min(5).max(250),
+          turnIndexes: z.array(z.number().int().min(0)).min(1).max(40),
+        }),
+      )
+      .min(1)
+      .max(10),
+  });
+const sceneSchema = z
+  .object({
+    setting: z.enum(
+      Object.keys(sceneLabels) as [
+        keyof typeof sceneLabels,
+        ...(keyof typeof sceneLabels)[],
+      ],
+    ),
+    description: z.string().trim().min(3).max(180),
+  });
 export const listeningExerciseSchema = z.object({
   format: z.literal("listening"),
   listeningType: z.enum(listeningTypes),
@@ -83,51 +128,8 @@ export const listeningExerciseSchema = z.object({
   title: z.string().trim().min(3).max(180),
   activityMission: z.string().trim().min(20).max(400).optional(),
   instructions: z.string().trim().min(10).max(5000),
-  dialoguePlan: z
-    .object({
-      communicationMode: z.enum(communicationModes).optional(),
-      listeningPerspective: z.string().trim().min(5).max(300).optional(),
-      situation: z.string().min(10).max(600),
-      speakerGoals: z
-        .array(
-          z.object({
-            speakerId: z.string(),
-            personality: z.string().min(5).max(250),
-            baselineEmotion: z
-              .enum(
-                Object.keys(emotionLabels) as [
-                  keyof typeof emotionLabels,
-                  ...(keyof typeof emotionLabels)[],
-                ],
-              )
-              .optional(),
-            intention: z.string().min(5).max(250),
-          }),
-        )
-        .min(1)
-        .max(4),
-      beats: z
-        .array(
-          z.object({
-            purpose: z.string().min(5).max(250),
-            turnIndexes: z.array(z.number().int().min(0)).min(1).max(40),
-          }),
-        )
-        .min(1)
-        .max(10),
-    })
-    .optional(),
-  scene: z
-    .object({
-      setting: z.enum(
-        Object.keys(sceneLabels) as [
-          keyof typeof sceneLabels,
-          ...(keyof typeof sceneLabels)[],
-        ],
-      ),
-      description: z.string().trim().min(3).max(180),
-    })
-    .optional(),
+  dialoguePlan: dialoguePlanSchema.optional(),
+  scene: sceneSchema.optional(),
   speakers: z
     .array(
       z.object({
@@ -141,7 +143,7 @@ export const listeningExerciseSchema = z.object({
       }),
     )
     .min(1)
-    .max(4),
+    .max(MOST.speakers.set),
   turns: z
     .array(
       z.object({
@@ -186,19 +188,36 @@ export const listeningExerciseSchema = z.object({
       }),
     )
     .min(1)
-    .max(40),
+    .max(MOST.turns.set),
+  /** A long listening: its recordings, in order, each with its share of the lines above. */
+  audios: z
+    .array(
+      z.object({
+        genre: z.string().trim().min(2).max(40),
+        size: z.enum(["short", "medium", "long"]),
+        title: z.string().trim().min(3).max(180),
+        turns: z.number().int().min(1).max(MOST.turns.one),
+        dialoguePlan: dialoguePlanSchema.optional(),
+        scene: sceneSchema.optional(),
+      }),
+    )
+    .min(3)
+    .max(8)
+    .optional(),
   questions: z
     .array(
       grammarQuestionSchema.safeExtend({
         evidence: z.string().trim().min(1).max(2000),
-        evidenceTurnIndex: z.number().int().min(0).max(39).optional(),
+        evidenceTurnIndex: z.number().int().min(0).max(MOST.turns.set - 1).optional(),
+        /** The recording it is about, in a long listening. */
+        passage: z.number().int().min(0).max(8).optional(),
         purpose: z.enum(["comprehension", "summary"]).optional(),
         listeningObjective: z.enum(listeningTypes).optional(),
         task: listeningTaskSchema.optional(),
       }),
     )
     .min(4)
-    .max(8),
+    .max(MOST.questions.set),
   positionsBalanced: z.boolean().optional(),
   hints: z.array(z.string().max(1000)).max(5).default([]),
 });
@@ -249,6 +268,12 @@ export function validateListeningExercise(
   exercise: ListeningExercise,
   activity?: Activity,
 ) {
+  const { audios } = exercise;
+  if (!audios) {
+    for (const [part, limit] of [["speakers", MOST.speakers.one], ["turns", MOST.turns.one], ["questions", MOST.questions.one]] as const)
+      if (exercise[part].length > limit) throw new Error(`Le document sonore dépasse la limite : ${limit} ${part} au plus.`);
+  } else if (audios.reduce((sum, { turns }) => sum + turns, 0) !== exercise.turns.length || audios.some((_, index) => !exercise.questions.some(({ passage }) => passage === index)))
+    throw new Error("Chaque audio doit avoir ses répliques et ses questions.");
   if (
     activity?.listeningQuestionMode === "mcq" &&
     exercise.questions.some(

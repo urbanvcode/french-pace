@@ -14,7 +14,7 @@ import { earPrompt, questionsPrompt, scriptAgainPrompt, scriptPrompt, type Scrip
 export type ScriptCall = (prompt: string, phase: "script" | "ear" | "questions" | "solving") => Promise<string>;
 
 const line = (max: number) => z.string().trim().min(1).max(max);
-const scriptSchema = z.object({
+export const scriptSchema = z.object({
   title: line(180).pipe(z.string().min(3)),
   situation: line(600).pipe(z.string().min(10)),
   place: line(40).catch("studio"),
@@ -27,7 +27,7 @@ const scriptSchema = z.object({
 export type SpokenScript = z.infer<typeof scriptSchema>;
 const intents = ["question", "reassure", "propose", "disagree", "decide", "reflect", "acknowledge", "narrate"] as const;
 const emotions = Object.keys(emotionLabels) as [keyof typeof emotionLabels, ...(keyof typeof emotionLabels)[]];
-const earSchema = z.object({
+export const earSchema = z.object({
   lines: z.array(z.object({ n: z.number().int(), emotion: z.enum(emotions).catch("neutral"), intent: z.enum(intents).catch("narrate") })).max(80).catch([]),
   fixes: z.array(z.object({ n: z.number().int(), why: z.string().max(400).catch(""), better: line(2000) })).max(8).catch([]),
 });
@@ -66,6 +66,12 @@ export function applyFixes(script: SpokenScript, fixes: { n: number; better: str
     if (after <= before + 14 && after >= before * 0.5 && !/[;]|\bcependant\b|\btoutefois\b|\bafin de\b/iu.test(better)) turns[n] = { ...old, text: better };
   }
   return { ...script, turns };
+}
+
+/** How each line is said; one that was left out is read plainly. */
+export function playedLines(script: SpokenScript, ear: z.infer<typeof earSchema>["lines"]): Played[] {
+  const lines = new Map(ear.map((item) => [item.n, item]));
+  return script.turns.map(({ text }, n) => ({ emotion: lines.get(n)?.emotion ?? "neutral", intent: lines.get(n)?.intent ?? (/\?\s*$/u.test(text) ? "question" : "narrate") }));
 }
 
 export const transcriptOf = (script: SpokenScript) => script.turns.map(({ who, text }) => `${script.speakers.find(({ id }) => id === who)?.name ?? who} : ${text}`).join("\n");
@@ -126,8 +132,7 @@ export async function writeListening(request: ScriptRequest & { questions: numbe
   // Without this reading the audio still plays: its lines are then read plainly.
   const ear = await generateValidatedJson(earPrompt(script, request.level), (text) => call(text, "ear"), (value) => earSchema.parse(value), undefined, { maxAttempts: 2, closeMissing: true }).catch(() => ({ lines: [], fixes: [] }) as z.infer<typeof earSchema>);
   script = applyFixes(script, ear.fixes);
-  const lines = new Map(ear.lines.map((item) => [item.n, item]));
-  const played = script.turns.map(({ text }, n): Played => ({ emotion: lines.get(n)?.emotion ?? "neutral", intent: lines.get(n)?.intent ?? (/\?\s*$/u.test(text) ? "question" : "narrate") }));
+  const played = playedLines(script, ear.lines);
 
   const final = script, transcript = transcriptOf(final), wantsOrder = request.kind === "story";
   let mission = "", order: WrittenListening["order"] = [];

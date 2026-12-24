@@ -2,6 +2,19 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 2.0.15+13 — 2026-12-24
+
+In development.
+
+### Listening: seven recordings instead of one
+
+- **A long listening now has seven recordings**, as in the TCF and the TEF: four short ones (an announcement, a voice message, a street interview, a counter), two medium ones and a long one, with about 22 questions. You hear and correct them one at a time, in any order, and may stop after any of them.
+- **« Entraînement » or « Comme à l’examen »**: replay and read along, or hear each recording once, from start to end, with no text.
+- **« Préparer les 7 audios »** records them all in one go with a free voice. A premium voice is chosen recording by recording, so you only pay for those you want.
+- Planned listenings of 28 minutes or more get one, and your own conversations of 40 minutes or more. News, dictations and other AI connections keep a single recording.
+- **Questions are worded plainly**: short, everyday French in the question and the answers. The level stays in what you have to understand.
+- Fixed: a free recording with two men could fail, because one voice no longer gives any sound. Another one takes its place, and three people of the same gender now each have their own voice.
+
 ## 2.0.15+12 — 2026-12-24
 
 In development.

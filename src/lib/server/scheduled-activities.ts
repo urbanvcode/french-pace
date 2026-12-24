@@ -99,6 +99,7 @@ import { isReadingSet } from "@/lib/reading-set/shape";
 import type { SetCall } from "@/lib/reading-set/write";
 import type { ScriptCall } from "@/lib/spoken-script/write";
 import { generateWrittenTask } from "./written-tasks";
+import { isListeningSet } from "@/lib/listening-set/shape";
 import { generateSpokenListening, listeningScriptCall, writesSpokenScript } from "./listening-scripts";
 import { atelierCall, atelierOn, finishAtelier, generateAtelier, missedIn } from "./ateliers";
 import { recordMistakes } from "./mistakes";
@@ -610,8 +611,8 @@ export async function speakingModelLines(id: string) {
 
 /** The corrections of a long reading's texts already read, numbered inside each text. */
 function setResults(attempt: { id: string; activityJson: string; feedbackJson: string }, exercise: Parameters<typeof setFeedback>[0], responses: Record<string, string>, done: number[]) {
-  const questions = exercise.questions.filter(({ passage }) => done.includes(passage));
-  const analysed = analyseActivityQuestions({ ...exercise, questions }, responses, setFeedback(exercise, responses).answers, attempt.activityJson);
+  const questions = (exercise.questions as { id: string; passage: number }[]).filter(({ passage }) => done.includes(passage));
+  const analysed = analyseActivityQuestions({ ...exercise, questions } as Parameters<typeof analyseActivityQuestions>[0], responses, setFeedback(exercise, responses).answers, attempt.activityJson);
   const results = activityResultsFrom(questions as ActivityQuestion[], analysed);
   const number = new Map(done.flatMap((passage) => questionsOf(questions, passage).map((question, index) => [question.id, index + 1] as const)));
   return { ...results, review: results.review.map((item) => ({ ...item, number: number.get(item.id) ?? item.number })) };
@@ -923,7 +924,8 @@ export async function generateActivityAttempt(
         attempt,
         activity: planned,
         token,
-        cast: await castPromptFor(attempt.id, input.activityId, recent),
+        // Seven recordings have a dozen people, none of them in two.
+        cast: await castPromptFor(attempt.id, input.activityId, recent, isListeningSet(planned) ? 14 : undefined),
         scenes: Object.keys(await availableListeningAmbience()),
         call:
           input.spokenScript ||
@@ -1809,7 +1811,7 @@ export async function evaluateActivityAttempt(
 }
 
 /** Fresh names for one activity: none that appeared in another activity in the last 14 days. */
-async function castPromptFor(attemptId: string, activityId: string, ownVersions: { generatedJson: string }[]) {
+async function castPromptFor(attemptId: string, activityId: string, ownVersions: { generatedJson: string }[], people?: number) {
   const since = new Date(Date.now() - 14 * 24 * 60 * 60 * 1000);
   const others = await db.scheduledActivityAttempt.findMany({
     where: { createdAt: { gte: since }, generatedJson: { not: "" }, activityId: { not: activityId } },
@@ -1820,7 +1822,7 @@ async function castPromptFor(attemptId: string, activityId: string, ownVersions:
   const avoid = new Set(others.flatMap((row) => [...castNamesIn(row.generatedJson)]));
   // A new version of this same activity may keep its own people.
   for (const own of ownVersions) for (const name of castNamesIn(own.generatedJson)) avoid.delete(name);
-  return castPrompt(castFor(attemptId, avoid), avoid);
+  return castPrompt(castFor(attemptId, avoid, people), avoid);
 }
 
 /** The part layouts of other grammar activities made in the last seven days, most recent first. */

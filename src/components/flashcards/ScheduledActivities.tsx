@@ -36,7 +36,7 @@ import { ActivitySeriesMaker } from "@/components/vocabulary/words/SeriesMaker";
 import { vocabularyDraftFor } from "@/lib/schedule/vocabulary-draft";
 import { leaveAt, takeReturn } from "@/lib/quiz/correction-return";
 import { normalizeWord } from "@/lib/vocabulary";
-import ReadingSetPlayer from "./ReadingSetPlayer";
+import ActivitySetPlayer from "./ActivitySetPlayer";
 import ScriptWriterNotice from "./ScriptWriterNotice";
 import ReadingDesk, { ReadingProof, textOfItem } from "./ReadingDesk";
 import type { ReviewItem } from "@/components/quiz-system/results";
@@ -927,7 +927,7 @@ export default function ScheduledActivities({
         />
       )}
       {exercise?.format === "speaking" && attempt && <SpeakingActivityPlayer key={attempt.id} attempt={attempt} exercise={exercise} onUpdate={install} />}
-      {exercise?.format === "listening" && attempt && (
+      {exercise?.format === "listening" && attempt && !attempt.doneTexts && (
         <ListeningDesk results={showQuizResults} questions={quizNode} player={
         <ActivityListeningPlayer key={attempt.id} storyKey={`${attempt.scheduleId}:${attempt.activityId}`} objectives={a.listeningObjectives} presentation={a.listeningPresentation} attemptId={attempt.id} exercise={exercise} level={a.cefrLevel} completed={!!feedback} onReveal={async () => {
           await post(endpoint, { action: "help", attemptId: attempt.id });
@@ -950,8 +950,8 @@ export default function ScheduledActivities({
           }}>Passer les questions à rédiger en QCM</ControlButton>
         </div>
       )}
-      {exercise?.format === "reading" && attempt?.doneTexts && (
-        <ReadingSetPlayer
+      {(exercise?.format === "reading" || exercise?.format === "listening") && attempt?.doneTexts && (
+        <ActivitySetPlayer
           key={attempt.id}
           back={back}
           attempt={attempt}

@@ -1,0 +1,578 @@
+[
+ {
+  "id": "announcement",
+  "title": "Le départ de seize heures",
+  "place": "Gare d’autobus de Val-des-Ormes, lundi après-midi",
+  "speakers": [
+   {
+    "id": "a",
+    "name": "Diane",
+    "gender": "female"
+   }
+  ],
+  "turns": [
+   {
+    "who": "a",
+    "text": "Votre attention, s’il vous plaît. Les voyageurs qui attendent le seize heures pour Québec, on vous demande de passer par la porte à côté du café. Votre autobus est stationné derrière la gare. Les camions qui livrent les petites maisons en bois du premier marché d’hiver occupent toute la cour principale. Merci."
+   }
+  ],
+  "questions": [
+   {
+    "question": "Que doivent faire les voyageurs à destination de Québec ?",
+    "options": [
+     "Attendre le prochain départ dans la gare.",
+     "Emprunter une autre sortie pour embarquer.",
+     "Faire vérifier leur billet au café.",
+     "Se rendre à une autre gare."
+    ],
+    "answer": 1,
+    "proof": "on vous demande de passer par la porte à côté du café. Votre autobus est stationné derrière la gare.",
+    "why": "Le véhicule se trouve dans une partie inhabituelle de la gare."
+   },
+   {
+    "question": "Pourquoi a-t-on changé le lieu de départ ?",
+    "options": [
+     "On répare une partie du bâtiment.",
+     "On accueille davantage de voyageurs.",
+     "On prépare un événement en ville.",
+     "On dégage la neige devant la gare."
+    ],
+    "answer": 2,
+    "proof": "Les camions qui livrent les petites maisons en bois du premier marché d’hiver occupent toute la cour principale.",
+    "why": "La livraison des installations du marché empêche les autobus de prendre leur place habituelle."
+   }
+  ],
+  "kind": "Annonce",
+  "size": "short"
+ },
+ {
+  "id": "voicemail",
+  "title": "Les pots de confiture",
+  "place": "Cuisine de Manon, à Val-des-Ormes, mardi matin",
+  "speakers": [
+   {
+    "id": "a",
+    "name": "Manon",
+    "gender": "female"
+   }
+  ],
+  "turns": [
+   {
+    "who": "a",
+    "text": "Salut Éric, c’est Manon. Dis, pour le premier marché d’hiver de samedi, tu pourrais me garder une place dans ta voiture ? J’avais prévu de prendre l’autobus avec mes confitures, mais là, j’ai rempli quatre grosses boîtes. Même en faisant deux voyages, je vois pas comment je vais faire. Je peux être chez toi dès sept heures. Rappelle-moi avant midi, si possible."
+   }
+  ],
+  "questions": [
+   {
+    "question": "Qu’est-ce que Manon attend d’Éric ?",
+    "options": [
+     "Qu’il l’aide à terminer sa production.",
+     "Qu’il lui prête quelques contenants.",
+     "Qu’il vende ses produits avec elle.",
+     "Qu’il l’emmène avec sa marchandise."
+    ],
+    "answer": 3,
+    "proof": "tu pourrais me garder une place dans ta voiture ?",
+    "why": "Manon cherche un moyen de se rendre au marché avec ses produits."
+   },
+   {
+    "question": "Pourquoi Manon a-t-elle changé de projet ?",
+    "options": [
+     "Elle a trop de choses à transporter.",
+     "Elle doit arriver plus tôt que prévu.",
+     "Elle a découvert un changement d’horaire.",
+     "Elle habite trop loin de l’arrêt."
+    ],
+    "answer": 0,
+    "proof": "j’ai rempli quatre grosses boîtes. Même en faisant deux voyages, je vois pas comment je vais faire.",
+    "why": "La quantité de produits rend son premier choix de transport peu pratique."
+   }
+  ],
+  "kind": "Message vocal",
+  "size": "short"
+ },
+ {
+  "id": "street",
+  "title": "Une bonne chose pour le quartier ?",
+  "place": "Rue Principale, à Val-des-Ormes, mercredi midi",
+  "speakers": [
+   {
+    "id": "a",
+    "name": "Sophie",
+    "gender": "female"
+   },
+   {
+    "id": "b",
+    "name": "Gilles",
+    "gender": "male"
+   }
+  ],
+  "turns": [
+   {
+    "who": "a",
+    "text": "Ce premier marché d’hiver, ça vous plaît ?"
+   },
+   {
+    "who": "b",
+    "text": "Ah, moi, je suis bien content qu’on fasse enfin quelque chose au centre-ville. Seulement, ce matin, j’ai voulu passer à la pharmacie pour ma mère. Avec toutes les places de stationnement qu’on a enlevées, j’ai fini par rentrer chez moi. Demain, je vais y aller à pied, quitte à partir un peu plus tôt."
+   }
+  ],
+  "questions": [
+   {
+    "question": "Quel est le sentiment de Gilles à propos du marché ?",
+    "options": [
+     "Il trouve que la ville a choisi le mauvais quartier.",
+     "Il doute que l’événement attire assez de visiteurs.",
+     "Il apprécie l’initiative malgré un inconvénient personnel.",
+     "Il préfère attendre l’ouverture avant de donner son avis."
+    ],
+    "answer": 2,
+    "proof": "je suis bien content qu’on fasse enfin quelque chose au centre-ville. Seulement, ce matin, j’ai voulu passer à la pharmacie pour ma mère.",
+    "why": "Gilles accueille favorablement le projet, même si les préparatifs lui compliquent la vie."
+   },
+   {
+    "question": "Comment Gilles compte-t-il régler son problème ?",
+    "options": [
+     "Il demandera à un proche de faire la course.",
+     "Il laissera sa voiture à la maison.",
+     "Il choisira un commerce dans un autre quartier.",
+     "Il attendra la fin des activités en ville."
+    ],
+    "answer": 1,
+    "proof": "Demain, je vais y aller à pied, quitte à partir un peu plus tôt.",
+    "why": "Gilles a décidé de marcher pour éviter de devoir se garer."
+   }
+  ],
+  "kind": "Dans la rue",
+  "size": "short"
+ },
+ {
+  "id": "counter",
+  "title": "Deux places pour l’atelier",
+  "place": "Comptoir de la bibliothèque de Val-des-Ormes, jeudi après-midi",
+  "speakers": [
+   {
+    "id": "a",
+    "name": "Karim",
+    "gender": "male"
+   },
+   {
+    "id": "b",
+    "name": "Louise",
+    "gender": "female"
+   }
+  ],
+  "turns": [
+   {
+    "who": "a",
+    "text": "Bonjour, je voudrais inscrire mes deux filles à l’atelier de décoration de biscuits, samedi, au premier marché d’hiver."
+   },
+   {
+    "who": "b",
+    "text": "À dix heures, il me reste une place. Sinon, à deux heures, j’ai encore de la place pour les deux."
+   },
+   {
+    "who": "a",
+    "text": "Ah, à deux heures, la petite a son cours de danse… Vous avez une liste d’attente pour le matin ?"
+   },
+   {
+    "who": "b",
+    "text": "Oui. Je prends votre numéro ?"
+   },
+   {
+    "who": "a",
+    "text": "Oui, merci. Elles tiennent à le faire ensemble."
+   }
+  ],
+  "questions": [
+   {
+    "question": "Pourquoi Karim hésite-t-il à accepter la deuxième proposition ?",
+    "options": [
+     "Une de ses filles a déjà une activité prévue.",
+     "Ses filles préfèrent une autre activité du marché.",
+     "Il doit accompagner ses filles à un rendez-vous.",
+     "Il ignore combien de temps durera l’activité."
+    ],
+    "answer": 0,
+    "proof": "Ah, à deux heures, la petite a son cours de danse…",
+    "why": "L’horaire proposé ne convient pas à la plus jeune."
+   },
+   {
+    "question": "Que choisit finalement Karim ?",
+    "options": [
+     "Réserver immédiatement pour une seule enfant.",
+     "Revenir avec ses filles le lendemain.",
+     "Accepter la séance de l’après-midi.",
+     "Attendre qu’une inscription soit annulée."
+    ],
+    "answer": 3,
+    "proof": "Vous avez une liste d’attente pour le matin ?",
+    "why": "Karim espère qu’une autre place se libérera pour que ses filles participent ensemble."
+   }
+  ],
+  "kind": "Au comptoir",
+  "size": "short"
+ },
+ {
+  "id": "phone",
+  "title": "Les affiches de la boutique",
+  "place": "Appel entre deux employés d’une boutique de Val-des-Ormes, vendredi matin",
+  "speakers": [
+   {
+    "id": "a",
+    "name": "Nadia",
+    "gender": "female"
+   },
+   {
+    "id": "b",
+    "name": "Benoît",
+    "gender": "male"
+   }
+  ],
+  "turns": [
+   {
+    "who": "a",
+    "text": "Benoît, tu es encore chez l’imprimeur ?"
+   },
+   {
+    "who": "b",
+    "text": "Oui, je viens de payer. Pourquoi ?"
+   },
+   {
+    "who": "a",
+    "text": "Je viens de voir notre annonce pour le premier marché d’hiver sur le site de la ville. On promet dix pour cent de réduction sur tout ce qu’on vend samedi."
+   },
+   {
+    "who": "b",
+    "text": "Ben oui, c’est ce que j’ai fait mettre sur les affiches."
+   },
+   {
+    "who": "a",
+    "text": "Ah… Moi, j’avais compris que ça concernait seulement les articles qu’on apporte au marché. Sur les manteaux qui restent en boutique, à ce prix-là, on perd de l’argent."
+   },
+   {
+    "who": "b",
+    "text": "Tu veux que je fasse refaire les affiches ?"
+   },
+   {
+    "who": "a",
+    "text": "Attends, ça coûterait combien ?"
+   },
+   {
+    "who": "b",
+    "text": "Une centaine de dollars. Et il pourrait pas nous les sortir avant lundi."
+   },
+   {
+    "who": "a",
+    "text": "Bon, laisse tomber. J’ai des bandes de papier blanc au bureau. On va ajouter une ligne en bas de chaque affiche."
+   },
+   {
+    "who": "b",
+    "text": "D’accord. Et pour le site ?"
+   },
+   {
+    "who": "a",
+    "text": "Je m’en occupe. Toi, passe directement à la boutique, on en a pour un bon moment."
+   }
+  ],
+  "questions": [
+   {
+    "question": "Qu’est-ce que Nadia vient de découvrir ?",
+    "options": [
+     "La ville a oublié de publier leur offre.",
+     "La promotion annoncée est plus large qu’elle ne pensait.",
+     "La boutique a commandé trop de matériel publicitaire.",
+     "La réduction proposée est inférieure à celle prévue."
+    ],
+    "answer": 1,
+    "proof": "Moi, j’avais compris que ça concernait seulement les articles qu’on apporte au marché.",
+    "why": "Nadia pensait que la promotion se limitait à une partie des produits."
+   },
+   {
+    "question": "Qu’est-ce qui préoccupe surtout Nadia ?",
+    "options": [
+     "Certains clients risquent de manquer de choix.",
+     "Les employés auront du mal à calculer les prix.",
+     "Certaines ventes risquent de coûter à la boutique.",
+     "Les concurrents proposent des offres plus intéressantes."
+    ],
+    "answer": 2,
+    "proof": "Sur les manteaux qui restent en boutique, à ce prix-là, on perd de l’argent.",
+    "why": "La réduction rendrait la vente de certains vêtements peu avantageuse pour le commerce."
+   },
+   {
+    "question": "Pourquoi une nouvelle commande chez l’imprimeur serait-elle inutile pour le marché ?",
+    "options": [
+     "Elle serait prête après l’événement.",
+     "Elle dépasserait le budget de la ville.",
+     "Elle reprendrait le même texte publicitaire.",
+     "Elle nécessiterait l’accord du propriétaire."
+    ],
+    "answer": 0,
+    "proof": "Et il pourrait pas nous les sortir avant lundi.",
+    "why": "Le marché a lieu samedi et les nouvelles affiches arriveraient trop tard."
+   },
+   {
+    "question": "Que va faire Benoît après cet appel ?",
+    "options": [
+     "Demander une correction sur la page de la ville.",
+     "Retourner au bureau chercher des fournitures.",
+     "Distribuer les documents dans les commerces voisins.",
+     "Rejoindre Nadia pour modifier les documents imprimés."
+    ],
+    "answer": 3,
+    "proof": "Toi, passe directement à la boutique, on en a pour un bon moment.",
+    "why": "Nadia attend Benoît pour l’aider à corriger les affiches à la main."
+   }
+  ],
+  "kind": "Appel",
+  "size": "medium"
+ },
+ {
+  "id": "friends",
+  "title": "On mange où, samedi ?",
+  "place": "Café de la rue Principale, à Val-des-Ormes, vendredi soir",
+  "speakers": [
+   {
+    "id": "a",
+    "name": "Clara",
+    "gender": "female"
+   },
+   {
+    "id": "b",
+    "name": "Mathieu",
+    "gender": "male"
+   }
+  ],
+  "turns": [
+   {
+    "who": "a",
+    "text": "Mathieu, je vais réserver une table pour demain midi chez Lucie. On sera six, c’est ça ?"
+   },
+   {
+    "who": "b",
+    "text": "Attends, on avait dit qu’on mangerait au marché d’hiver. C’est la première fois qu’ils organisent ça ici !"
+   },
+   {
+    "who": "a",
+    "text": "Oui, mais tu as vu la météo ? Moins quinze. Moi, manger une soupe avec des mitaines, ça me tente pas tellement."
+   },
+   {
+    "who": "b",
+    "text": "Il va y avoir une grande tente chauffée derrière l’église."
+   },
+   {
+    "who": "a",
+    "text": "Avec trente chaises pour combien de personnes ? Et puis mon père vient avec nous. Depuis son opération, il peut pas rester debout très longtemps."
+   },
+   {
+    "who": "b",
+    "text": "Ah, je savais pas qu’il venait. C’est juste que ma sœur vend ses tourtières demain. Elle en a préparé soixante et elle connaît presque personne ici."
+   },
+   {
+    "who": "a",
+    "text": "Écoute, on pourrait lui en acheter pour le souper. On passe la voir avant d’aller chez Lucie ?"
+   },
+   {
+    "who": "b",
+    "text": "Oui, ça me va. Je vais lui écrire pour qu’elle nous en mette deux de côté."
+   }
+  ],
+  "questions": [
+   {
+    "question": "Pourquoi Clara doute-t-elle que la solution de Mathieu convienne au groupe ?",
+    "options": [
+     "L’endroit risque d’être difficile à trouver.",
+     "Le repas risque de dépasser leur budget.",
+     "Il risque de manquer de sièges disponibles.",
+     "Le service risque de commencer trop tard."
+    ],
+    "answer": 2,
+    "proof": "Avec trente chaises pour combien de personnes ?",
+    "why": "Clara craint que le groupe ne puisse pas s’installer pour manger."
+   },
+   {
+    "question": "Quelle information change la façon dont Mathieu voit la situation ?",
+    "options": [
+     "Un des participants a des difficultés physiques.",
+     "Un des participants doit repartir rapidement.",
+     "Le groupe sera plus nombreux que prévu.",
+     "Le restaurant est tout près du marché."
+    ],
+    "answer": 0,
+    "proof": "Depuis son opération, il peut pas rester debout très longtemps.",
+    "why": "Mathieu comprend qu’une longue attente serait difficile pour le père de Clara."
+   },
+   {
+    "question": "Pourquoi Mathieu souhaite-t-il particulièrement manger au marché ?",
+    "options": [
+     "Il veut faire découvrir une spécialité à ses amis.",
+     "Il souhaite encourager une proche qui se lance.",
+     "Il trouve important de respecter le programme prévu.",
+     "Il préfère dépenser son argent chez plusieurs vendeurs."
+    ],
+    "answer": 1,
+    "proof": "C’est juste que ma sœur vend ses tourtières demain. Elle en a préparé soixante et elle connaît presque personne ici.",
+    "why": "Mathieu aimerait aider sa sœur à trouver des clients."
+   },
+   {
+    "question": "Quel compromis les deux amis acceptent-ils ?",
+    "options": [
+     "Déjeuner sous la tente avant de visiter les stands.",
+     "Inviter la famille au restaurant en fin de journée.",
+     "Partager le groupe entre deux endroits pour le repas.",
+     "Acheter le repas du soir au marché et déjeuner au restaurant."
+    ],
+    "answer": 3,
+    "proof": "Écoute, on pourrait lui en acheter pour le souper. On passe la voir avant d’aller chez Lucie ?",
+    "why": "Les amis pourront soutenir la sœur de Mathieu tout en mangeant confortablement le midi."
+   }
+  ],
+  "kind": "Entre amis",
+  "size": "medium"
+ },
+ {
+  "id": "radio",
+  "title": "Le lendemain du premier marché",
+  "place": "Radio locale de Val-des-Ormes, dimanche matin",
+  "speakers": [
+   {
+    "id": "a",
+    "name": "Julien",
+    "gender": "male"
+   },
+   {
+    "id": "b",
+    "name": "Hélène",
+    "gender": "female"
+   },
+   {
+    "id": "c",
+    "name": "François",
+    "gender": "male"
+   }
+  ],
+  "turns": [
+   {
+    "who": "a",
+    "text": "Hier, à Val-des-Ormes, il fallait parfois attendre vingt minutes pour acheter un chocolat chaud. Notre premier marché d’hiver a attiré près de deux mille personnes au centre-ville. Ce matin, avec moi en studio, Hélène Roy, qui a organisé la journée, et François Pelletier, propriétaire de la librairie de la rue Principale. Hélène, vous avez réussi à dormir un peu ?"
+   },
+   {
+    "who": "b",
+    "text": "Un peu, oui ! Ce qui m’a surprise, c’est l’heure à laquelle les gens sont arrivés. On ouvrait à dix heures. À neuf heures et quart, il y avait déjà des familles devant les kiosques. Moi, à cette heure-là, je cherchais encore quelqu’un pour aller chercher les clés des toilettes publiques."
+   },
+   {
+    "who": "a",
+    "text": "Vous aviez pourtant une bonne équipe de bénévoles ?"
+   },
+   {
+    "who": "b",
+    "text": "Oui, mais je leur avais demandé de venir surtout après le dîner. D’habitude, ici, le samedi matin, les rues sont plutôt tranquilles."
+   },
+   {
+    "who": "a",
+    "text": "François, vous aviez commandé des livres supplémentaires pour l’occasion. Vous avez bien fait ?"
+   },
+   {
+    "who": "c",
+    "text": "Disons que j’ai encore de quoi remplir ma vitrine pour Noël. Il y a eu du monde, ça oui. Les gens entraient, enlevaient leurs gants, regardaient deux ou trois livres. Et dès qu’ils avaient un peu moins froid, ils repartaient."
+   },
+   {
+    "who": "a",
+    "text": "Alors, si la ville recommence l’année prochaine, vous allez participer ?"
+   },
+   {
+    "who": "c",
+    "text": "Oui, mais autrement. Hier, vers quatre heures, une cliente m’a demandé de lire une histoire à son petit garçon pendant qu’elle choisissait un cadeau. Quand j’ai levé les yeux, j’avais huit enfants autour de moi. Là, je me suis dit qu’on pourrait prévoir ça à des heures fixes."
+   },
+   {
+    "who": "b",
+    "text": "Ah, François, ça, j’aimerais qu’on en parle ensemble. On a eu plusieurs parents qui cherchaient une activité à faire à l’intérieur avec les petits."
+   },
+   {
+    "who": "a",
+    "text": "On peut donc déjà annoncer une deuxième édition ?"
+   },
+   {
+    "who": "b",
+    "text": "J’aimerais bien vous dire oui. Mais mardi, je rencontre les gens de la ville avec toutes les factures. Après ça, on verra ce qu’ils sont prêts à payer."
+   }
+  ],
+  "questions": [
+   {
+    "question": "Quelle difficulté Hélène a-t-elle rencontrée au début de la journée ?",
+    "options": [
+     "Des vendeurs ont installé leur matériel au mauvais endroit.",
+     "Des visiteurs se sont présentés avant la fin des préparatifs.",
+     "Des familles ont eu du mal à trouver les kiosques.",
+     "Des employés municipaux ont retardé l’ouverture du marché."
+    ],
+    "answer": 1,
+    "proof": "À neuf heures et quart, il y avait déjà des familles devant les kiosques. Moi, à cette heure-là, je cherchais encore quelqu’un pour aller chercher les clés des toilettes publiques.",
+    "why": "Le public était déjà sur place alors que certains services restaient à préparer."
+   },
+   {
+    "question": "Pourquoi Hélène avait-elle prévu davantage d’aide en deuxième partie de journée ?",
+    "options": [
+     "Elle comptait sur les commerçants pour assurer le début.",
+     "Elle devait respecter les disponibilités de son équipe.",
+     "Elle avait prévu plus de spectacles en après-midi.",
+     "Elle s’était basée sur les habitudes de la population."
+    ],
+    "answer": 3,
+    "proof": "D’habitude, ici, le samedi matin, les rues sont plutôt tranquilles.",
+    "why": "Hélène pensait que les visiteurs viendraient plus tard, comme les autres samedis."
+   },
+   {
+    "question": "Que laisse entendre François à propos de ses résultats ?",
+    "options": [
+     "Il a vendu moins de livres qu’il l’espérait.",
+     "Il a dû commander de nouveaux livres pour Noël.",
+     "Il a surtout vendu les livres présentés en vitrine.",
+     "Il a réalisé ses meilleures ventes de la saison."
+    ],
+    "answer": 0,
+    "proof": "Disons que j’ai encore de quoi remplir ma vitrine pour Noël.",
+    "why": "François laisse comprendre qu’une grande partie de sa commande lui reste sur les bras."
+   },
+   {
+    "question": "D’après François, pourquoi beaucoup de visiteurs entraient-ils dans son commerce ?",
+    "options": [
+     "Pour demander des renseignements sur les animations.",
+     "Pour comparer les cadeaux proposés dans le quartier.",
+     "Pour profiter quelques minutes d’un endroit chaud.",
+     "Pour patienter pendant les achats de leurs proches."
+    ],
+    "answer": 2,
+    "proof": "Et dès qu’ils avaient un peu moins froid, ils repartaient.",
+    "why": "Les visiteurs semblaient surtout chercher un abri contre le froid."
+   },
+   {
+    "question": "Qu’est-ce qui donne à François une idée pour l’année prochaine ?",
+    "options": [
+     "Une suggestion faite par les responsables de la ville.",
+     "Le succès inattendu d’un moment de lecture improvisé.",
+     "Une demande de plusieurs clients pour des livres jeunesse.",
+     "Le manque de cadeaux adaptés aux jeunes enfants."
+    ],
+    "answer": 1,
+    "proof": "Quand j’ai levé les yeux, j’avais huit enfants autour de moi. Là, je me suis dit qu’on pourrait prévoir ça à des heures fixes.",
+    "why": "Une activité commencée avec un seul enfant en a attiré plusieurs autres."
+   },
+   {
+    "question": "Que faut-il encore savoir avant de confirmer le retour du marché ?",
+    "options": [
+     "Si les commerçants souhaitent renouveler leur participation.",
+     "Si les habitants préfèrent une autre date en décembre.",
+     "Si suffisamment de personnes accepteront de donner leur temps.",
+     "Si la municipalité accordera les moyens financiers nécessaires."
+    ],
+    "answer": 3,
+    "proof": "Mais mardi, je rencontre les gens de la ville avec toutes les factures. Après ça, on verra ce qu’ils sont prêts à payer.",
+    "why": "La prochaine édition dépend encore du soutien financier de la ville."
+   }
+  ],
+  "kind": "Reportage",
+  "size": "long"
+ }
+]
