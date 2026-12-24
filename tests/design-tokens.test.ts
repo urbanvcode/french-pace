@@ -304,6 +304,9 @@ test("soft green means a right answer, so only right-answer styles may read it",
     "src/components/flashcards/ListeningScene.module.css",
     // The words of a reading that prove a right answer (23 Dec 2026).
     "src/components/flashcards/ReadingDesk.module.css",
+    // Speaking: the way that is well said and the expression found again (24 Dec 2026).
+    "src/components/flashcards/speaking/Prompter.module.css",
+    "src/components/flashcards/speaking/Speaking.module.css",
     // The Défi's right pairs and sentence (8 Dec 2026).
     "src/components/game/serie/DefiGame.module.css",
     // The Aide scenes show a right answer being found (16 Dec 2026).
@@ -322,8 +325,8 @@ test("soft green means a right answer, so only right-answer styles may read it",
     "src/components/tutor/parts/parts.module.css",
     "src/components/ui/AnswerRow.module.css",
     "src/components/ui/Badge.module.css",
-    // The large word card's correction: the right form, inserted.
-    "src/components/vocabulary/WordCardNext.module.css",
+    // The word card: a sentence mended in place, the right answer of its question.
+    "src/components/vocabulary/words/FichePages.module.css",
     // An example copied without a mistake (21 Dec 2026).
     "src/styles/tokens.css",
   ]);

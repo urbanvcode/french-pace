@@ -1,0 +1,92 @@
+/* SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0 */
+.plan {
+  display: grid;
+  gap: var(--space-4);
+}
+.plan > header {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-3);
+}
+.plan > header b {
+  color: var(--title);
+  font-size: var(--type-lg);
+  font-weight: 700;
+}
+.plan small {
+  color: var(--ink-muted);
+  font-size: var(--type-base);
+  font-weight: 450;
+  letter-spacing: 0;
+}
+.plan ol {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.plan li {
+  position: relative;
+}
+/* One line runs through the speech, filled as far as you are. */
+.plan li:not(:last-child)::before {
+  position: absolute;
+  top: 50%;
+  left: calc(0.8rem - 1px);
+  width: 2px;
+  height: 100%;
+  background: color-mix(in srgb, var(--screen-tint) 20%, var(--surface-card));
+  content: "";
+}
+.plan li[data-done]:not(:last-child)::before {
+  background: color-mix(in srgb, var(--screen-tint) 60%, var(--surface-card));
+}
+.plan li > * {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1.6rem minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-4);
+  width: 100%;
+  padding-block: 9px;
+  color: var(--ink-muted);
+  font-size: var(--type-lg);
+  font-weight: 600;
+  line-height: 1.3;
+  text-align: left;
+}
+.plan li > button:hover {
+  color: var(--title);
+}
+.plan li i {
+  display: grid;
+  place-items: center;
+  justify-self: center;
+  width: 0.9rem;
+  aspect-ratio: 1;
+  border: 2px solid color-mix(in srgb, var(--screen-tint) 34%, var(--surface-card));
+  border-radius: var(--r-circle);
+  background: var(--surface-card);
+  color: var(--screen-tint);
+}
+.plan li[data-done] i {
+  width: 1.6rem;
+  border-color: transparent;
+  background: color-mix(in srgb, var(--screen-tint) 18%, var(--surface-card));
+}
+.plan li[data-here] > * {
+  color: var(--title);
+  font-size: var(--type-xl);
+  font-weight: 750;
+  letter-spacing: -0.015em;
+}
+.plan li[data-here] i {
+  width: 1.3rem;
+  border-width: 5px;
+  border-color: var(--screen-tint);
+  background: var(--surface-card);
+}
+.plan li small {
+  display: block;
+  margin-top: 2px;
+}

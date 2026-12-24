@@ -1,6 +1,8 @@
 /* SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0 */
 /* Suggestions while you write: the pale end of the word on the text, and a small card under it. */
 .popup[popover] {
+  /* The colour of the activity it is used in; the icon and the name say what kind it is. */
+  --tone: var(--screen-tint);
   position: fixed;
   inset: auto;
   margin: 0;
@@ -47,30 +49,28 @@
 }
 .text {
   flex: 1;
-  font-weight: 650;
+  font-weight: 560;
 }
 .text i {
   color: var(--ink-muted);
   font-style: normal;
   font-weight: 450;
 }
-/* A word of yours: the bookmark on its line, in words on the chosen one. */
+/* What it is: a grey picture, coloured only on the chosen line. A word of yours keeps its bookmark at the end. */
+.kind,
 .saved {
-  color: var(--tint-flag-a);
+  display: grid;
+  flex: none;
+  color: var(--ink-faint);
 }
-.mine {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  color: var(--tint-flag-a);
-  font-size: var(--type-sm);
-  font-weight: 650;
+.option[data-on] :is(.kind, .saved) {
+  color: color-mix(in srgb, var(--tone) 70%, var(--ink-muted));
 }
 .card kbd {
-  padding: 1px var(--space-2);
+  padding: 0 6px;
   border-radius: var(--r-xs);
-  background: color-mix(in srgb, var(--tone) 24%, var(--surface-card));
-  color: color-mix(in srgb, var(--tone) 80%, var(--ink));
+  background: none;
+  color: color-mix(in srgb, var(--tone) 55%, var(--ink-muted));
   font: inherit;
   font-size: var(--type-sm);
   font-weight: 650;

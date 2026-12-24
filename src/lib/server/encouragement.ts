@@ -14,6 +14,7 @@ export type WelcomePayload = {
   previousDays: number;
   week: ReturnType<typeof computeStreak>["week"];
   weekMinutes?: number[];
+  weekWords?: number;
   daysAway?: number;
   today: { minutes: number; theme: string };
   yesterday?: { minutes: number; words: number } | null;
@@ -74,10 +75,11 @@ export async function welcomeFor(today = localDate()): Promise<WelcomePayload> {
     previousDays: kind === "running" || kind === "milestone" ? Math.max(0, days - 1) : days,
     week: streak.week,
     weekMinutes: kind === "sunday" ? Array.from({ length: 7 }, (_, i) => byDate.get(addDays(monday, i))?.minutes || 0) : undefined,
+    weekWords: kind === "sunday" ? await db.reviewLog.count({ where: { createdAt: { gte: new Date(`${monday}T00:00:00`), lt: new Date(`${addDays(today, 1)}T00:00:00`) } } }) : undefined,
     daysAway: streak.daysAway,
     today: { minutes: schedule?.days[0] && !schedule.days[0].isRestDay ? schedule.days[0].totalMinutes : 0, theme: context.theme },
     yesterday: yesterdayMinutes || reviewed ? { minutes: yesterdayMinutes, words: reviewed } : null,
-    free: freeMinutes ? { label: "libre hier", minutes: freeMinutes } : null,
+    free: freeMinutes ? { label: "de Français libre hier", minutes: freeMinutes } : null,
     expression: expressionOf(today, schedule ? `${schedule.currentLevel} ${schedule.targetLevel}` : "B1"),
     scheduleId: schedule?.id || null,
   };

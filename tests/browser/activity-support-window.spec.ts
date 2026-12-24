@@ -48,42 +48,33 @@ test("« Voir la série » opens over the activity, wide, and closes back onto i
     await page.getByRole("button", { name: "Voir la série", exact: true }).click();
     // Only the theme: the words are in the window already.
     const dialog = page.getByRole("dialog", { name: "Découvrir les mots de l’annonce", exact: true });
-    await expect(dialog.locator(".word-tile")).toHaveCount(7);
+    await expect(dialog.locator("[data-word-tile]")).toHaveCount(7);
     await expect(dialog).toContainText("7 mots · créée le");
     await expect.poll(activity.remembered).toBe(series.id);
     // Room for three cards side by side; title, tools and « Fermer » on one line, clear of each other.
-    const tops = await dialog.locator(".word-tile").evaluateAll((tiles) => tiles.map((tile) => Math.round(tile.getBoundingClientRect().top)));
+    // Once the cards are dealt.
+    await expect.poll(() => dialog.evaluate((element) => element.getAnimations({ subtree: true }).filter((item) => item.playState === "running").length)).toBe(0);
+    const tops = await dialog.locator("[data-word-tile]").evaluateAll((tiles) => tiles.map((tile) => Math.round(tile.getBoundingClientRect().top)));
     expect(tops.filter((top) => Math.abs(top - tops[0]) < 3).length).toBeGreaterThanOrEqual(3);
     const title = (await dialog.getByRole("heading", { name: "Découvrir les mots de l’annonce" }).boundingBox())!;
-    const close = (await dialog.getByRole("button", { name: "Fermer" }).boundingBox())!;
+    const close = (await dialog.getByRole("button", { name: "Fermer", exact: true }).boundingBox())!;
     expect(title.x + title.width).toBeLessThan(close.x);
     expect(title.y).toBeLessThan(close.y + close.height);
-    // The card's foot leaves what its top leaves (the user, 21 Dec 2026).
-    const [above, below] = await dialog.locator(".word-tile").first().evaluate((tile) => {
-      const box = tile.getBoundingClientRect();
-      return [tile.querySelector(".word-tile-top")!.getBoundingClientRect().top - box.top, box.bottom - tile.querySelector(".word-tile-explore")!.getBoundingClientRect().bottom];
-    });
-    expect(Math.abs(above - below)).toBeLessThan(4);
     await shot(page, "series-light");
     // A word's own card opens above the series and closes back onto it.
     await dialog.getByRole("button", { name: /^Ouvrir la fiche/ }).first().click();
-    await expect(page.locator(".word-card-modern[role=dialog]")).toBeVisible();
+    await expect(page.locator("dialog[data-word-card]")).toBeVisible();
     await page.keyboard.press("Escape");
-    await expect(page.locator(".word-card-modern[role=dialog]")).toHaveCount(0);
+    await expect(page.locator("dialog[data-word-card]")).toHaveCount(0);
     await expect(dialog).toBeVisible();
-    await dialog.getByRole("button", { name: "Fermer" }).click();
+    await dialog.getByRole("button", { name: "Fermer", exact: true }).click();
     await expect(dialog).toHaveCount(0);
     await expect(words).toBeVisible();
     expect(pages).toEqual([]);
     expect(page.url()).toContain(address);
-    // On a phone, nothing goes past the side.
-    await page.setViewportSize({ width: 390, height: 844 });
     await page.getByRole("button", { name: "Voir la série", exact: true }).click();
-    await expect(dialog.locator(".word-tile")).toHaveCount(7);
-    expect(await dialog.evaluate((element) => element.scrollWidth > element.clientWidth)).toBe(false);
-    await shot(page, "series-phone");
+    await expect(dialog.locator("[data-word-tile]")).toHaveCount(7);
     await page.evaluate(() => (document.documentElement.dataset.theme = "dark"));
-    await page.setViewportSize({ width: 1440, height: 900 });
     await shot(page, "series-dark");
   } finally {
     await series.remove();

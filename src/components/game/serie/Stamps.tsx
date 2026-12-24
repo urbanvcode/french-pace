@@ -16,15 +16,29 @@ type Shown = StampDef & { date: string | null; hidden: boolean };
 const Face = ({ stamp, size }: { stamp: Shown; size: string }) =>
   stamp.date ? <Drawing src={stampPicture(stamp.id)} size={size} /> : <Back size={size} of="stamp" />;
 
-/** « Les petites victoires »: small things, each won once, each a stamp. The others are face down; a secret one keeps its name too. */
-export default function Stamps({ stamps }: { stamps: GameOverview["stamps"] }) {
-  const [open, setOpen] = useState<number | null>(null);
+export const stampsOf = (stamps: GameOverview["stamps"]) => {
   const dates = new Map(stamps.map((stamp) => [stamp.id, stamp.date]));
-  const shown = ALL_STAMPS.map((stamp): Shown => {
+  return ALL_STAMPS.map((stamp): Shown => {
     const date = dates.get(stamp.id) ?? null;
     const hidden = !!stamp.secret && !date;
     return { ...stamp, date, hidden, name: hidden ? "Surprise" : stamp.name };
   });
+};
+/** A stamp in full, among the others. */
+export function StampView({ shown, at, onPick, onClose }: { shown: Shown[]; at: number; onPick: (at: number) => void; onClose: () => void }) {
+  return (
+    <Viewer items={shown.map((stamp) => ({ key: stamp.id, family: "stamp", name: stamp.name, face: <Face stamp={stamp} size="100%" /> }))} at={at} kind="timbre" onPick={onPick} onClose={onClose}>
+      <Told kicker={shown[at].date ? "Une petite victoire" : "À gagner"} name={shown[at].name}>
+        {shown[at].hidden ? "Un timbre à découvrir en étudiant." : `${shown[at].about}.`} {shown[at].date && <b>Gagné le {say(shown[at].date, { day: "numeric", month: "long", year: "numeric" })}.</b>}
+      </Told>
+    </Viewer>
+  );
+}
+
+/** « Les petites victoires »: small things, each won once, each a stamp. The others are face down; a secret one keeps its name too. */
+export default function Stamps({ stamps }: { stamps: GameOverview["stamps"] }) {
+  const [open, setOpen] = useState<number | null>(null);
+  const shown = stampsOf(stamps);
   return (
     <section className={`${s.card} ${s.stamps} motion-enter`} aria-label="Les petites victoires" style={{ "--motion-order": 4 } as CSSProperties}>
       <h2>
@@ -40,13 +54,7 @@ export default function Stamps({ stamps }: { stamps: GameOverview["stamps"] }) {
           </li>
         ))}
       </ul>
-      {open !== null && (
-        <Viewer items={shown.map((stamp) => ({ key: stamp.id, family: "stamp", name: stamp.name, face: <Face stamp={stamp} size="100%" /> }))} at={open} kind="timbre" onPick={setOpen} onClose={() => setOpen(null)}>
-          <Told kicker={shown[open].date ? "Une petite victoire" : "À gagner"} name={shown[open].name}>
-            {shown[open].hidden ? "Un timbre à découvrir en étudiant." : `${shown[open].about}.`} {shown[open].date && <b>Gagné le {say(shown[open].date, { day: "numeric", month: "long", year: "numeric" })}.</b>}
-          </Told>
-        </Viewer>
-      )}
+      {open !== null && <StampView shown={shown} at={open} onPick={setOpen} onClose={() => setOpen(null)} />}
     </section>
   );
 }

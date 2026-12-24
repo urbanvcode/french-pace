@@ -1,0 +1,101 @@
+/* SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0 */
+.panel {
+  --title: color-mix(in srgb, var(--skill-vocabulary) 82%, var(--ink));
+  --strong: color-mix(in srgb, var(--skill-vocabulary) 52%, var(--surface-card));
+  --tint: color-mix(in srgb, var(--skill-vocabulary) 20%, var(--surface-card));
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-2);
+}
+.row {
+  display: grid;
+  gap: var(--space-2);
+}
+.row h3 {
+  margin: 0;
+  font-size: var(--type-md);
+  font-weight: 700;
+}
+.row > div {
+  display: flex;
+  gap: var(--space-1);
+}
+.row button {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-2);
+  padding: 6px 6px var(--space-2);
+  border: 0;
+  border-radius: var(--r-lg);
+  background: none;
+  font-size: var(--type-md);
+  font-weight: 600;
+}
+.row button:hover {
+  background: color-mix(in srgb, var(--skill-vocabulary) 8%, var(--surface-card));
+}
+.row button[aria-checked="true"] {
+  background: color-mix(in srgb, var(--skill-vocabulary) 16%, var(--surface-card));
+  color: var(--title);
+}
+.sketch {
+  display: grid;
+  gap: 3px;
+  width: 4.4rem;
+  height: 3rem;
+  padding: 6px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--surface-card);
+}
+.sketch i {
+  border-radius: 2px;
+  background: var(--tint);
+}
+.sketch[data-kind="cards"] {
+  grid-template-columns: 1fr 1fr;
+}
+.sketch[data-kind="book"] {
+  grid-template-columns: 1fr 1.7fr;
+  grid-template-rows: repeat(3, 1fr);
+}
+.sketch[data-kind="book"] i:last-child {
+  grid-area: 1 / 2 / 4;
+  background: var(--strong);
+}
+.sketch[data-kind="table"] i:first-child {
+  background: var(--strong);
+}
+.sketch[data-kind="list"] {
+  gap: 4px;
+}
+.sketch[data-kind="plain"] {
+  align-content: center;
+}
+.sketch[data-kind="plain"] i {
+  height: 3px;
+}
+.sketch[data-kind="plain"] i:first-child {
+  width: 55%;
+  height: 7px;
+  background: var(--strong);
+}
+.sketch[data-kind="plain"] i:last-child {
+  height: 9px;
+}
+.sketch[data-kind="tinted"] {
+  overflow: hidden;
+  align-content: start;
+  justify-items: center;
+  padding: 0 0 6px;
+}
+.sketch[data-kind="tinted"] i {
+  width: 80%;
+  height: 3px;
+}
+.sketch[data-kind="tinted"] i:first-child {
+  width: 100%;
+  height: 1.6rem;
+  border-radius: 0;
+  background: linear-gradient(var(--strong), var(--strong)) center / 45% 6px no-repeat var(--tint);
+}

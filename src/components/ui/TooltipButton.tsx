@@ -1,8 +1,12 @@
 // SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 "use client";
 
-import { forwardRef, type ButtonHTMLAttributes } from "react";
+import { Children, forwardRef, isValidElement, type ButtonHTMLAttributes, type ReactNode } from "react";
+import SoundBars from "./SoundBars";
 import { useTooltip } from "./Tooltip";
+
+/** Only icons inside: nothing a screen reader could say, so the tooltip is the button's name. */
+const onlyIcons = (children: ReactNode) => Children.toArray(children).every((child) => isValidElement<{ size?: number }>(child) && (child.type === SoundBars || typeof child.props.size === "number"));
 
 /** A button with the shared tooltip. Its look and timing live in Tooltip.tsx. */
 const TooltipButton = forwardRef<
@@ -25,7 +29,9 @@ const TooltipButton = forwardRef<
   return (
     <>
       <button
+        data-tip=""
         {...props}
+        aria-label={props["aria-label"] ?? (onlyIcons(children) ? tooltip : undefined)}
         type={props.type || "button"}
         ref={(element) => {
           trigger.current = element;

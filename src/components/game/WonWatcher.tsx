@@ -33,7 +33,8 @@ const WORKING = [
 /** In the middle of something: a window open, a quiz, a workshop or an exam not finished, words being typed. */
 function busy() {
   if (document.visibilityState !== "visible") return true;
-  if (document.querySelector(WORKING)) return true;
+  // An activity the learner has validated is over for them, even with a step left in it. A window over it still counts.
+  if ([...document.querySelectorAll(WORKING)].some((part) => !part.closest("[data-validated]") || part.matches('dialog, [role="dialog"]'))) return true;
   const field = document.activeElement;
   if (field instanceof HTMLTextAreaElement || field instanceof HTMLInputElement) return !!field.value && !/^(checkbox|radio|range|button)$/.test(field.type);
   return field instanceof HTMLElement && field.isContentEditable;

@@ -102,7 +102,7 @@ test("a session with everything answered opens on its last question; a revealed 
 });
 
 test("the old quiz and review screens, and their styles, are gone", () => {
-  const hub = fs.readFileSync("src/components/vocabulary/EssentialsHub.tsx", "utf8");
+  const hub = fs.readFileSync("src/components/vocabulary/words/EssentialsScreen.tsx", "utf8");
   const css = fs.readFileSync("src/app/globals.css", "utf8");
   for (const old of ["essentials-quiz-", "essentials-quiz panel", "essentials-review", "essentials-option", "essentials-question", "essentials-dialog", "submitAnswer", "editingAnswer"])
     assert.ok(!hub.includes(old), `${old} left in the hub`);

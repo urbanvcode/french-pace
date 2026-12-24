@@ -224,24 +224,20 @@ test("a conversation's replies are read in range, counted as natural, and review
   assert.equal(openingTurn(turnContent, -2), 0);
 });
 
-test("the three screens mount the shell, and their old question cards and results are gone", () => {
+test("the news and conversation screens mount the shell, and their old question cards and results are gone", () => {
   const news = readFileSync("src/components/easy-news/EasyNewsStudy.tsx", "utf8");
   assert.match(news, /<NewsQuiz/);
   assert.doesNotMatch(news, /easy-news-question|easy-news-answer-feedback|saveAnswers/);
-  const card = readFileSync("src/components/vocabulary/WordCard.tsx", "utf8");
-  assert.match(card, /<WordQuiz/);
-  assert.doesNotMatch(card, /modal-quiz-opt|modal-quiz-explanation|handleSelectQuizOption|selectedOption/);
   const daily = readFileSync("src/components/daily-french/DailyFrenchConversation.tsx", "utf8");
   assert.match(daily, /<ConversationQuiz/);
   assert.doesNotMatch(daily, /chooseOption|moveTo|saveProgress|className=\{c\.suggestion\}|c\.replyArea|c\.turnNav|c\.completion/);
   // The shell mounts keep their own grading habit: a click marks at once, with no « Vérifier ».
-  for (const file of ["easy-news/NewsQuiz.tsx", "vocabulary/WordQuiz.tsx", "daily-french/ConversationQuiz.tsx"])
+  for (const file of ["easy-news/NewsQuiz.tsx", "daily-french/ConversationQuiz.tsx"])
     assert.match(readFileSync(`src/components/${file}`, "utf8"), /checkOnAnswer=\{\(\) => true\}/, file);
   // And none of the new files draws a raw control or a colour of its own.
   for (const file of [
     "easy-news/NewsQuiz.tsx",
     "easy-news/news-quiz.ts",
-    "vocabulary/WordQuiz.tsx",
     "vocabulary/word-quiz.ts",
     "daily-french/ConversationQuiz.tsx",
     "daily-french/ConversationThread.tsx",

@@ -62,6 +62,13 @@ The home, « Mes progrès » and « Mes erreurs » set the style the other tabs 
 
 Competences: listening blue, speaking purple, reading teal, writing orange, grammar violet, vocabulary rose. All six pass contrast in light and dark.
 
+### Speaking activities and English (24 Dec 2026)
+
+- **English never looks like French.** An English line has `lang="en"`: a small « EN » mark, italics, softer ink, and space around it. Use it wherever both languages are on one screen.
+- **The prompter** (`flashcards/speaking/`): one wide white stage to read, help marks on its left (`Shell`, `Help`), and one coloured foot for every action (`Player`): settings on the left, play in the middle, what comes next on the right. Its line of stops is the scene itself.
+- **Listen and translate are part of the line** (`Marks`): plain marks in its colour, no circle until pointed at.
+- **Two looks for one step** (`Looks`): small drawings to choose from, remembered for every activity, and the same choice in Réglages.
+
 ## Elements to use
 
 | Need | Use | Where |

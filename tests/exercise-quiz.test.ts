@@ -227,7 +227,7 @@ test("the line above the screen counts as before", () => {
 });
 
 test("the old question, answer and result screens of the studio are gone, with their styles", () => {
-  const studio = fs.readFileSync("src/components/vocabulary/ExerciseStudio.tsx", "utf8");
+  const studio = fs.readFileSync("src/components/vocabulary/words/ExercisePanel.tsx", "utf8");
   const css = fs.readFileSync("src/app/globals.css", "utf8");
   for (const old of ["InteractivePracticeAnswer", "exercise-card", "exercise-feedback", "exercise-option", "textarea", "highlightedAnswer", "ManualExchange", "Corriger avec l'IA"])
     assert.ok(!studio.includes(old), `${old} left in the studio`);

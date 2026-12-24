@@ -1,1595 +1,1541 @@
 /* SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0 */
-.oral {
-  --oral-accent: var(--skill-speaking);
-  --oral-soft: color-mix(in srgb, var(--oral-accent) var(--tint-share), var(--paper));
-  --oral-line: color-mix(in srgb, var(--oral-accent) 24%, var(--line));
-  --oral-trap: var(--state-incorrect);
-  --grammar-mark: var(--skill-grammar);
-  --word-mark: var(--skill-vocabulary);
-  /* No charcoal in the activity (12.6, as 12.15's creator): ControlButton paints its primary
-   * actions from these, so « Continuer », « Jouer la scène » and play are soft fills of purple. */
-  --action: color-mix(in srgb, var(--skill-speaking) 16%, var(--surface-card));
-  --action-hover: color-mix(in srgb, var(--skill-speaking) 24%, var(--surface-card));
-  --on-action: var(--ink);
+.page {
+  --screen-tint: var(--skill-speaking);
+  --control-tint: var(--skill-speaking);
+  --title: color-mix(in srgb, var(--screen-tint) 82%, var(--ink));
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 22px;
-  min-width: 0;
+  gap: var(--space-5);
   color: var(--ink);
 }
-
-/* Scene header */
-.top {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 24px;
-  flex-wrap: wrap;
+.page :where(h1, h2, p, ul, ol, dl, dd) {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.page :where(i) {
+  font-style: normal;
+}
+.marks {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+}
+/* A quiet mark: no circle of its own until it is pointed at or on. */
+.quiet {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: var(--r-circle);
+  color: color-mix(in srgb, var(--tone, var(--skill-speaking)) 75%, var(--ink));
+  transition: background var(--motion-slow);
+}
+.quiet:hover {
+  background: color-mix(in srgb, var(--tone, var(--skill-speaking)) 12%, transparent);
+}
+.quiet[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--tone, var(--skill-speaking)) 18%, transparent);
+}
+.desk {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+/* One card: the path along its top, what you read on the left, what you do on the right. */
+.shop {
+  --tone: var(--skill-speaking);
+  overflow: hidden;
+  border-radius: var(--r-xl);
+  background: var(--surface-card);
+  box-shadow: var(--shadow-2);
+}
+/* English never looks like French: its own mark, in italics, apart from what is around it. */
+.shop.shop [lang="en"] {
+  color: color-mix(in srgb, var(--ink) 74%, var(--surface-card));
+  font-style: italic;
+  font-weight: 450;
+}
+.shop.shop :is(small, span, p)[lang="en"]:not(.meaning) {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: baseline;
+  gap: var(--space-2);
+  margin-block: var(--space-2);
+}
+.shop.shop [lang="en"]::before {
+  padding: 1px 6px;
+  border-radius: var(--r-xs);
+  background: color-mix(in srgb, var(--ink) 9%, transparent);
+  color: color-mix(in srgb, var(--ink) 74%, var(--surface-card));
+  font-size: var(--type-xs);
+  font-style: normal;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  content: "EN";
+}
+.path {
+  padding: var(--space-4) var(--space-6);
+  background: color-mix(in srgb, var(--screen-tint) 20%, var(--surface-card));
 }
 
-/* Stepper */
+.path.path ol > li:last-child {
+  flex: none;
+}
+.path.path ol > li:not(:last-child, [data-done])::after {
+  background: color-mix(in srgb, var(--surface-card) 75%, transparent);
+}
+
+/* ---- the conversation: white, to read ---- */
+.talk {
+  --tone: var(--skill-speaking);
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  height: 0;
+  min-height: 100%;
+  overflow: hidden;
+  background: var(--surface-card);
+}
+.thread {
+  display: grid;
+  align-content: start;
+  gap: var(--space-5);
+  height: 100%;
+  padding: var(--space-5) var(--space-6) var(--space-6);
+  overflow-y: auto;
+  mask-image: linear-gradient(to bottom, transparent, currentColor var(--space-6));
+}
+.talk li {
+  display: grid;
+  gap: var(--space-4);
+}
+.talk:has(> .asked) {
+  grid-template-rows: auto auto minmax(0, 1fr);
+}
+.said {
+  display: flex;
+  gap: var(--space-3);
+  max-width: 92%;
+}
+.said[data-side="me"],
+.wait {
+  justify-self: end;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--r-lg) var(--r-lg) var(--r-xs);
+  background: color-mix(in srgb, var(--screen-tint) 10%, var(--surface-card));
+}
+.said > div {
+  min-width: 0;
+}
+.said header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 1.75rem;
+}
+.said header b,
+.wait b {
+  color: var(--title);
+  font-size: var(--type-base);
+  font-weight: 700;
+}
+.said p {
+  font-size: var(--type-lg);
+  line-height: 1.5;
+}
+.said strong {
+  color: var(--title);
+  font-weight: 700;
+}
+.said small {
+  display: block;
+  margin-top: var(--space-1);
+  color: var(--ink-muted);
+  font-size: var(--type-base);
+  line-height: 1.45;
+}
+.face {
+  flex: none;
+  align-self: start;
+  width: 2.75rem;
+}
+.face svg {
+  width: 100%;
+  height: auto;
+}
+.talk li[data-now] [data-side="them"] .face {
+  width: 5rem;
+}
+.talk li[data-now] [data-side="them"] p {
+  font-size: var(--type-2xl);
+  font-weight: 600;
+  line-height: 1.35;
+  letter-spacing: -0.02em;
+}
+.talk li[data-now] [data-side="them"] {
+  max-width: none;
+}
+.wait {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+.wait span {
+  display: flex;
+  gap: 5px;
+}
+.wait i {
+  width: 7px;
+  height: 7px;
+  border-radius: var(--r-circle);
+  background: color-mix(in srgb, var(--screen-tint) 55%, var(--surface-card));
+}
+.resume {
+  justify-self: end;
+  color: var(--title);
+  font-weight: 650;
+}
+.talk li[data-later] {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  color: var(--ink-muted);
+  font-size: var(--type-base);
+}
+.talk li[data-later] + li[data-later] {
+  margin-top: calc(-1 * var(--space-3));
+}
+.talk li[data-later] i {
+  flex: none;
+  box-sizing: border-box;
+  width: 12px;
+  height: 12px;
+  margin-inline: 1rem;
+  border: 2px solid color-mix(in srgb, var(--screen-tint) 35%, var(--surface-card));
+  border-radius: var(--r-circle);
+}
+
+/* ---- your turn: colour, to press ---- */
+.turn {
+  display: flex;
+  flex-direction: column;
+  min-height: 38rem;
+  background: color-mix(in srgb, var(--screen-tint) 11%, var(--surface-card));
+}
+.turn > :is(.work, .voices, .over) {
+  flex: 1;
+}
+.turn > :is(h2, .work, .voices) {
+  margin-inline: var(--space-6);
+}
+.turn > h2 {
+  margin-block: var(--space-5);
+}
+.turn h2 {
+  color: var(--title);
+  font-size: var(--type-4xl);
+  font-weight: 750;
+  line-height: 1.12;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+}
+.turn h2 small {
+  display: block;
+  margin-top: var(--space-2);
+  color: var(--ink-muted);
+  font-size: var(--type-lg);
+  font-weight: 450;
+  line-height: 1.45;
+  letter-spacing: 0;
+}
+.work {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  margin-bottom: var(--space-5);
+}
+/* Three steps, one line that fills. */
 .steps {
   display: grid;
-  justify-items: end;
-  gap: 8px;
-  max-width: 100%;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-2);
+  padding: var(--space-5) var(--space-6) 0;
 }
-.stepsHint {
-  max-width: 520px;
-  color: var(--muted);
-  font-size: var(--type-xxs);
-  line-height: 1.5;
-  text-align: right;
-}
-/* A glass capsule (Surface material="panel"); the current step is marked in the competence's
- * colour, never charcoal, and a finished one keeps its filled tick (12.6). */
-.stepper.stepper {
-  display: flex;
-  gap: 4px;
-  margin: 0;
-  padding: 5px;
-  list-style: none;
-  border-radius: var(--r-pill);
-  max-width: 100%;
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-.stepper button {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 38px;
-  padding: 6px 14px 6px 7px;
-  border: 0;
-  border-radius: var(--r-pill);
-  background: transparent;
-  color: var(--muted);
-  font: inherit;
-  font-size: var(--type-xxs);
-  font-weight: 500;
-  white-space: nowrap;
-  cursor: pointer;
-  transition: background var(--motion-base), color var(--motion-base);
-}
-.stepper button:hover:not(:disabled) {
-  background: var(--soft);
-  color: var(--ink);
-}
-.stepper button:focus-visible {
-  outline: 2px solid var(--muted);
-  outline-offset: -3px;
-}
-.stepper button:disabled {
-  opacity: 0.62;
-  cursor: not-allowed;
-}
-.stepper button[aria-current="step"] {
-  background: var(--soft);
-  color: var(--ink);
-}
-.stepNumber {
+.steps button {
   display: grid;
-  place-items: center;
-  width: 24px;
-  height: 24px;
-  border-radius: var(--r-circle);
-  border: 1px solid var(--line);
-  font-size: var(--type-xxs);
-  font-variant-numeric: tabular-nums;
-  background: var(--paper);
-}
-[aria-current="step"] > .stepNumber {
-  background: color-mix(in srgb, var(--oral-accent) 16%, var(--surface-card));
-  border-color: color-mix(in srgb, var(--oral-accent) 40%, transparent);
-  color: var(--ink);
+  gap: var(--space-2);
+  color: var(--ink-muted);
+  font-size: var(--type-base);
   font-weight: 600;
+  text-align: left;
 }
-.stepDone {
-  border-color: transparent;
-  background: var(--oral-accent);
-  color: var(--on-skill);
+.steps button::after {
+  height: 4px;
+  border-radius: var(--r-pill);
+  background: color-mix(in srgb, var(--screen-tint) 18%, var(--surface-card));
+  transition: background var(--motion-slow);
+  content: "";
+}
+.steps button[data-done]::after {
+  background: color-mix(in srgb, var(--screen-tint) 62%, var(--surface-card));
+}
+.steps button[aria-current] {
+  color: var(--title);
+  font-weight: 750;
+}
+.steps button[aria-current]:not([data-done])::after {
+  background: linear-gradient(to right, color-mix(in srgb, var(--screen-tint) 62%, var(--surface-card)) 50%, color-mix(in srgb, var(--screen-tint) 18%, var(--surface-card)) 50%);
 }
 
-/* Workspace */
-.workspace {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 300px;
-  gap: 22px;
-  align-items: start;
-}
-/* The stage's panel: Surface material="panel" paints it (12.6). */
-.card.card {
-  min-width: 0;
-  border-radius: var(--r-xl);
-  /* Clip, not hidden: hidden would make the card a scroll box and stop Répéter's bar from sticking. */
-  overflow: clip;
-}
-.cardHead {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 14px;
-  padding: 18px 24px;
-  border-bottom: 1px solid var(--line);
-  font-size: var(--type-xs);
-  font-weight: 550;
-}
-.cardHead > span {
-  display: inline-flex;
-  align-items: center;
-  gap: 9px;
-}
-.cardHead small {
-  color: var(--muted);
-  font-size: var(--type-xxs);
-  font-weight: 400;
-}
-.progress {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  padding: 16px 24px 4px;
-  color: var(--muted);
-  font-size: var(--type-xxs);
-  font-variant-numeric: tabular-nums;
-}
-.progressTrack {
-  flex: 1;
-  height: 3px;
-  border-radius: var(--r-sm);
-  background: var(--soft);
-  overflow: hidden;
-}
-.progressTrack > span {
-  display: block;
-  height: 100%;
-  border-radius: inherit;
-  background: var(--oral-accent);
-  transition: width var(--motion-slow) var(--motion-ease);
-}
-.body {
-  padding: 20px 24px 22px;
-  display: grid;
-  gap: 18px;
-}
+/* The card's own foot: where you are, and what comes next. */
 .foot {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 16px 24px;
-  border-top: 1px solid var(--line);
+  gap: var(--space-3);
+  min-height: 5rem;
+  padding: var(--space-3) var(--space-5) var(--space-3) var(--space-6);
+  background: color-mix(in srgb, var(--screen-tint) 20%, var(--surface-card));
 }
-.foot > span {
-  margin-right: auto;
-  color: var(--muted);
-  font-size: var(--type-xxs);
-  font-variant-numeric: tabular-nums;
+.foot > b {
+  color: var(--title);
+  font-size: var(--type-lg);
+  font-weight: 700;
 }
-.headTools {
+.foot > div {
   display: flex;
   align-items: center;
-  gap: 12px;
-}
-.headTools [role="group"] {
-  padding: 3px 5px;
-  box-shadow: none;
-}
-/* Voice choice: a highlight slides between app voice and ElevenLabs, and
- * the studio button slides open beside them instead of pushing them. */
-.voiceGroup {
-  position: relative;
-  isolation: isolate;
-}
-.voiceThumb {
-  position: absolute;
-  z-index: -1;
-  top: 50%;
-  left: 5px;
-  width: 34px;
-  height: 34px;
-  border-radius: var(--r-circle);
-  background: var(--soft);
-  transform: translate(0, -50%);
-  transition: transform var(--motion-slow) var(--motion-ease-out);
-}
-.voiceGroup[data-voice="eleven"] .voiceThumb {
-  transform: translate(37px, -50%);
-  background: color-mix(in srgb, var(--oral-accent) 16%, var(--paper));
-}
-.oral.oral .voiceGroup > .voiceOption.voiceOption,
-.oral.oral .voiceGroup > .voiceOption.voiceOption:hover {
-  background: transparent !important;
-  transition: color var(--motion-base) ease, transform var(--motion-fast) ease;
-}
-.oral.oral .voiceGroup > .voiceOption.voiceOption[aria-pressed="true"] {
-  color: var(--ink) !important;
-}
-.oral.oral .voiceGroup[data-voice="eleven"] > .voiceOption.voiceOption[aria-pressed="true"] {
-  color: var(--oral-accent) !important;
-}
-.headTools button:active:not(:disabled) {
-  transform: scale(0.92);
-}
-.studioSlot {
-  display: grid;
-  grid-template-columns: 0fr;
-  margin-left: -3px;
-  opacity: 0;
-  visibility: hidden;
-  transition:
-    grid-template-columns var(--motion-slow) var(--motion-ease-out),
-    opacity var(--motion-base) ease,
-    margin var(--motion-slow) var(--motion-ease),
-    visibility 0s linear var(--motion-slow);
-}
-.studioSlot > span {
-  min-width: 0;
-  overflow: hidden;
-  display: flex;
-  align-items: center;
-}
-.studioSlot[data-open="true"] {
-  grid-template-columns: 1fr;
-  margin-left: 0;
-  opacity: 1;
-  visibility: visible;
-  transition-delay: 0s;
-}
-.voiceGap {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  padding: 10px 24px;
-  border-bottom: 1px solid var(--line);
-  background: color-mix(in srgb, var(--oral-accent) 6%, var(--paper));
-  color: var(--muted);
-  font-size: var(--type-xs);
-  line-height: 1.5;
-}
-.inlinePhrases {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
-  gap: 4px 12px;
-  max-height: 280px;
-  overflow-y: auto;
-  padding: 12px 18px;
-  border-bottom: 1px solid var(--line);
-  background: color-mix(in srgb, var(--soft) 22%, var(--paper));
-  animation: rise var(--motion-enter) var(--motion-ease-out) both;
-}
-.status {
-  color: var(--muted);
-  font-size: var(--type-xxs);
-}
-.error {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin: 0;
-  padding: 12px 16px;
-  border: 1px solid var(--line);
-  border-radius: var(--r-md);
-  font-size: var(--type-xs);
-}
-
-/* Conversation */
-.thread {
-  display: grid;
-  gap: 16px;
-}
-.partnerRow {
-  display: flex;
-  align-items: flex-end;
-  gap: 10px;
-  animation: rise var(--motion-emphasis) var(--motion-ease-out) both;
-}
-.portrait {
-  width: 40px;
-  height: 46px;
-  flex-shrink: 0;
-  overflow: hidden;
-  border-radius: var(--r-md);
-  background: var(--oral-soft);
-}
-.portrait > svg {
-  width: 100%;
-  height: 100%;
-}
-.bubble {
-  min-width: 0;
-  max-width: 88%;
-  padding: 13px 16px 12px;
-  border: 1px solid var(--line);
-  font-size: var(--type-base);
-  line-height: 1.85;
-}
-.partnerBubble {
-  background: color-mix(in srgb, var(--soft) 55%, var(--paper));
-  border-radius: var(--r-lg) var(--r-lg) var(--r-lg) var(--r-xs);
-}
-.youRow {
-  display: flex;
   justify-content: flex-end;
-  padding-left: 50px;
-  animation: rise var(--motion-enter) var(--motion-ease-out) both;
+  gap: var(--space-4);
+  margin-left: auto;
 }
-.youBubble {
-  background: var(--oral-soft);
-  border-color: var(--oral-line);
-  border-radius: var(--r-lg) var(--r-lg) var(--r-xs) var(--r-lg);
+.foot small {
+  padding-right: var(--space-2);
+  color: color-mix(in srgb, var(--screen-tint) 40%, var(--ink));
+  font-size: var(--type-lg);
 }
-.sender {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin-bottom: 4px;
-  color: var(--muted);
-  font-size: var(--type-xxs);
-  font-weight: 500;
-  line-height: 1.5;
-}
-.youBubble .sender {
-  justify-content: flex-end;
-}
-.earlier {
-  display: grid;
-  gap: 12px;
-  padding-bottom: 16px;
-  border-bottom: 1px dashed var(--line);
-}
-.earlier .bubble {
-  font-size: var(--type-sm);
-  line-height: 1.7;
-}
-.earlierToggle {
-  justify-self: center;
-}
-
-/* A moment to learn */
-/* One moment of the scene: a section of the stage's panel, not a card inside it (12.6). */
-.moment {
-  display: grid;
-  gap: 16px;
-  animation: rise var(--motion-enter) var(--motion-ease-out) both;
-}
-/* A short name above a part of a stage, in the label role (12.6: no uppercase eyebrows). */
-.eyebrow {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  color: var(--ink-muted);
-  font-size: var(--type-sm);
-  font-weight: 600;
-  line-height: 1.4;
-}
-.intent {
-  display: grid;
-  gap: 4px;
-}
-.intent h3 {
-  margin: 0;
-  font-size: var(--type-xl);
-  font-weight: 600;
-  letter-spacing: -0.025em;
-}
-.intent p {
-  margin: 0;
-  color: var(--muted);
-  font-size: var(--type-xs);
-  line-height: 1.6;
-}
-.ways {
-  display: grid;
-  gap: 9px;
-}
-.way {
-  display: grid;
-  grid-template-columns: 28px minmax(0, 1fr);
-  gap: 4px 12px;
-  align-items: start;
-  padding: 13px 15px;
-  border: 1px solid var(--line);
-  border-radius: var(--r-lg);
-  background: var(--paper);
-  font-size: var(--type-md);
-  line-height: 1.75;
-  cursor: pointer;
-  transition: border-color var(--motion-base), box-shadow var(--motion-base), transform var(--motion-base);
-}
-.way:hover:not(.wayLocked),
-.way:focus-within:not(.wayLocked) {
-  border-color: var(--oral-line);
-  box-shadow: var(--shadow-1);
-  transform: translateY(-1px);
-}
-.wayLocked {
-  cursor: default;
-}
-.waysHidden {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin: 0;
-  padding: 12px 15px;
-  border: 1px dashed color-mix(in srgb, var(--ink) 16%, var(--line));
-  border-radius: var(--r-md);
-  color: var(--muted);
-  font-size: var(--type-xs);
-  line-height: 1.5;
-  animation: rise var(--motion-enter) var(--motion-ease-out) both;
-}
-.way > .wayMark {
+.foot > button:not(.main),
+.main i {
   display: grid;
   place-items: center;
-  width: 28px !important;
-  height: 28px !important;
-  min-height: 28px !important;
-  padding: 0 !important;
-  opacity: 1 !important;
-  margin-top: 3px;
-  border: 1px solid var(--line);
+  width: 2.7rem;
+  aspect-ratio: 1;
   border-radius: var(--r-circle);
-  color: var(--muted);
-  font-size: var(--type-xxs);
-  font-variant-numeric: tabular-nums;
-  background: var(--paper);
+  background: var(--surface-card);
+  color: var(--screen-tint);
 }
-.way:focus-visible {
-  outline: 2px solid var(--muted);
-  outline-offset: -3px;
-}
-.wayFits {
-  border-color: var(--oral-line);
-  background: var(--oral-soft);
-}
-.wayFits > .wayMark {
-  border-color: transparent;
-  background: var(--oral-accent);
-  color: var(--paper);
-}
-.wayTrap {
-  opacity: 0.92;
-}
-.wayTrap > .wayMark {
-  color: var(--oral-trap);
-  border-color: color-mix(in srgb, var(--oral-trap) 40%, var(--line));
-}
-.wayNote {
-  grid-column: 2;
+.main {
   display: flex;
-  gap: 7px;
-  align-items: baseline;
-  margin: 0;
-  color: var(--muted);
-  font-size: var(--type-xs);
-  line-height: 1.6;
+  align-items: center;
+  gap: var(--space-4);
+  padding: 6px 6px 6px var(--space-5);
+  border-radius: var(--r-pill);
+  color: var(--title);
+  font-size: var(--type-xl);
+  font-weight: 750;
+  letter-spacing: -0.015em;
+  transition: background var(--motion-slow);
 }
-.wayNote strong {
-  color: var(--ink);
+.main:hover {
+  background: color-mix(in srgb, var(--surface-card) 45%, transparent);
+}
+.main i {
+  width: 3.4rem;
+  box-shadow: var(--shadow-1);
+  transition: transform var(--motion-slow) var(--motion-ease-out);
+}
+.main:hover i {
+  transform: scale(1.06);
+}
+.skip {
+  color: color-mix(in srgb, var(--screen-tint) 55%, var(--ink));
+  font-size: var(--type-lg);
   font-weight: 600;
-  white-space: nowrap;
-}
-.wayTrap .wayNote strong {
-  color: var(--oral-trap);
 }
 
-.section {
+/* ---- the ways to say it ---- */
+.ways {
   display: grid;
-  gap: 12px;
-  padding-top: 16px;
-  border-top: 1px solid var(--line);
-  animation: rise var(--motion-enter) var(--motion-ease-out) both;
+  align-content: start;
+  gap: var(--space-2);
 }
-.sectionHead {
-  display: flex;
+/* Before the first try, the three share the room evenly. */
+.ways[data-open] {
+  grid-auto-rows: minmax(0, 1fr);
+  align-content: stretch;
+}
+.ways li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-}
-.sectionHead p {
-  margin: 4px 0 0;
-  color: var(--muted);
-  font-size: var(--type-xs);
-  line-height: 1.6;
-}
-.answerSlot {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  min-height: 56px;
-  padding: 9px;
-  border: 1px dashed color-mix(in srgb, var(--ink) 18%, var(--line));
+  gap: var(--space-2) var(--space-4);
   border-radius: var(--r-lg);
-  align-items: center;
 }
-.answerSlot:empty::before {
-  content: attr(data-empty);
-  padding-left: 8px;
-  color: var(--muted);
-  font-size: var(--type-xs);
+/* The tile is one piece: its answer, then its sound and its English, inside the same white. */
+.ways [data-look="tile"] {
+  gap: 0;
+  padding-right: var(--space-3);
+  background: var(--surface-card);
+  transition: background var(--motion-slow);
 }
-.answerSlot[data-state="right"] {
-  border-style: solid;
-  border-color: var(--oral-line);
-  background: var(--oral-soft);
+.ways [data-look="tile"]:hover {
+  background: color-mix(in srgb, var(--surface-card) 78%, var(--screen-tint) 6%);
 }
-.answerSlot[data-state="wrong"] {
-  border-style: solid;
-  border-color: color-mix(in srgb, var(--oral-trap) 45%, var(--line));
+.ways.ways [data-look="tile"] > button {
+  height: 100%;
+  background: none;
 }
-.bank {
+.ways small {
+  display: block;
+  color: var(--ink-muted);
+  font-size: var(--type-base);
+  font-weight: 450;
+  line-height: 1.45;
+}
+.ways li:not([data-look="tile"]) {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  padding: var(--space-3) var(--space-4);
+}
+.ways li > div > b {
+  color: var(--state-correct-ink);
+  font-size: var(--type-base);
+  font-weight: 700;
+}
+.ways li > div > p {
+  font-size: var(--type-lg);
+  line-height: 1.45;
+}
+.ways [data-look="own"] {
+  padding: var(--space-5) var(--space-4);
+  border-radius: var(--r-xl);
+  background: var(--surface-card);
+  box-shadow: var(--shadow-2);
+}
+.ways [data-look="own"] > div > p {
+  margin-block: 2px var(--space-2);
+  color: color-mix(in srgb, var(--screen-tint) 66%, var(--ink));
+  font-size: var(--type-2xl);
+  font-weight: 750;
+  line-height: 1.28;
+  letter-spacing: -0.025em;
+}
+.ways [data-look="also"] {
+  background: color-mix(in srgb, var(--surface-card) 55%, transparent);
+}
+.ways [data-look="trap"] > div > b {
+  color: var(--state-incorrect-ink);
+}
+.ways del {
+  color: var(--ink-muted);
+  text-decoration: line-through 2px var(--state-incorrect);
+}
+.part {
+  display: block;
+}
+.part + .part {
+  margin-top: var(--space-2);
+}
+.part em {
+  display: block;
+  color: var(--ink-muted);
+  font-size: var(--type-sm);
+  font-style: normal;
+  font-weight: 700;
+  letter-spacing: 0;
+}
+.more {
+  display: inline;
+  margin-left: var(--space-2);
+  color: color-mix(in srgb, var(--screen-tint) 75%, var(--ink));
+  font-size: var(--type-base);
+  font-weight: 650;
+}
+.letter {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2.4rem;
+  aspect-ratio: 1;
+  border-radius: var(--r-circle);
+  background: color-mix(in srgb, var(--screen-tint) 14%, var(--surface-card));
+  color: color-mix(in srgb, var(--screen-tint) 60%, var(--ink-muted));
+  font-size: var(--type-lg);
+  font-weight: 750;
+}
+.letter em {
+  position: absolute;
+  right: -0.45rem;
+  bottom: -0.3rem;
+  display: grid;
+  place-items: center;
+  width: 1.35rem;
+  aspect-ratio: 1;
+  border-radius: var(--r-circle);
+  background: color-mix(in srgb, var(--state-incorrect) 26%, var(--surface-card));
+  color: var(--state-incorrect-ink);
+}
+.letter[data-good] em {
+  background: color-mix(in srgb, var(--state-correct) 34%, var(--surface-card));
+  color: var(--state-correct-ink);
+}
+.ways [data-look="own"] .letter {
+  width: 3.8rem;
+  background: color-mix(in srgb, var(--screen-tint) 20%, var(--surface-card));
+  color: color-mix(in srgb, var(--screen-tint) 76%, var(--ink));
+  font-size: var(--type-4xl);
+}
+.ways [data-look="own"] .letter em {
+  width: 1.75rem;
+}
+
+/* ---- the sheet: one line to read, and what you do with it, in one piece ---- */
+.sheet {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  overflow: hidden;
+  border-radius: var(--r-xl);
+  background: var(--surface-card);
+  box-shadow: var(--shadow-1);
+}
+.sheet > header {
   display: flex;
-  flex-wrap: wrap;
-  gap: 7px;
-}
-.tile {
-  font-size: var(--type-sm) !important;
-  min-height: 36px !important;
-}
-.tileUsed {
-  visibility: hidden;
-}
-.keyPhrase {
-  display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 12px 15px;
-  border-radius: var(--r-md);
-  background: var(--oral-soft);
-  border: 1px solid var(--oral-line);
+  gap: var(--space-3);
+  min-height: 3.4rem;
+  padding: var(--space-4) var(--space-5) 0;
+}
+.sheet > header b {
+  color: var(--title);
+  font-size: var(--type-lg);
+  font-weight: 700;
+}
+.sheet > header small {
+  margin-left: auto;
+  color: var(--ink-muted);
   font-size: var(--type-base);
 }
-.keyPhrase > :first-child {
+.sheet > header em {
+  display: grid;
+  place-items: center;
+  width: 1.75rem;
+  aspect-ratio: 1;
+  border-radius: var(--r-circle);
+  background: color-mix(in srgb, var(--state-correct) 34%, var(--surface-card));
+  color: var(--state-correct-ink);
+}
+.sheet[data-good] > header b {
+  color: var(--state-correct-ink);
+}
+.read {
+  display: grid;
+  align-content: center;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-5) var(--space-5);
+}
+.line {
+  font-size: var(--type-3xl);
+  font-weight: 600;
+  line-height: 1.5;
+  letter-spacing: -0.02em;
+}
+.line strong {
+  color: var(--title);
+  font-weight: 750;
+}
+.line > small {
+  display: block;
+  color: var(--title);
+  font-size: var(--type-base);
+  font-weight: 700;
+  letter-spacing: 0;
+}
+.meaning {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  color: var(--ink-muted);
+  font-size: var(--type-lg);
+}
+.gap {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  vertical-align: middle;
+}
+.gap u {
+  width: 4.2rem;
+  height: 2.4rem;
+  border-radius: var(--r-md);
+  background: color-mix(in srgb, var(--screen-tint) 14%, var(--surface-card));
+}
+.gap button,
+.tray [role="group"] button {
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--r-md);
+  background: color-mix(in srgb, var(--screen-tint) 22%, var(--surface-card));
+  color: color-mix(in srgb, var(--screen-tint) 70%, var(--ink));
+  font-weight: 700;
+}
+.gap button {
+  font-size: var(--type-2xl);
+}
+/* The word that is not in its place, among those that are. */
+.gap button[data-off] {
+  background: color-mix(in srgb, var(--state-incorrect) 14%, var(--surface-card));
+  color: var(--state-incorrect-ink);
+}
+.tray {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-5);
+  border-top: 1px solid color-mix(in srgb, var(--screen-tint) 14%, transparent);
+}
+.tray [role="group"] {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.tray [role="group"] button {
+  padding: var(--space-2) var(--space-4);
+  font-size: var(--type-xl);
+  transition: background var(--motion-slow);
+}
+.tray [role="group"] button:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--screen-tint) 34%, var(--surface-card));
+}
+.tray [role="group"] button:disabled {
+  opacity: 0.3;
+}
+.tray footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-5);
+}
+.tray footer small {
   flex: 1;
-  min-width: 0;
+  color: var(--state-incorrect-ink);
+  font-size: var(--type-base);
+}
+.tray footer button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: color-mix(in srgb, var(--screen-tint) 70%, var(--ink));
+  font-size: var(--type-base);
+  font-weight: 650;
+}
+
+/* ---- say it, three times, with less and less ---- */
+.rounds {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.rounds button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: 3.6rem;
+  background: color-mix(in srgb, var(--screen-tint) 7%, var(--surface-card));
+  color: var(--ink-muted);
+  font-size: var(--type-base);
+  font-weight: 600;
+  transition: background var(--motion-slow);
+}
+.rounds button:hover {
+  background: color-mix(in srgb, var(--screen-tint) 12%, var(--surface-card));
+}
+.rounds button[aria-current] {
+  background: none;
+  color: var(--title);
+  font-weight: 750;
+}
+.rounds i {
+  display: grid;
+  place-items: center;
+  width: 1.6rem;
+  aspect-ratio: 1;
+  border-radius: var(--r-circle);
+  background: color-mix(in srgb, var(--screen-tint) 16%, var(--surface-card));
+  color: var(--title);
+  font-size: var(--type-sm);
+  font-weight: 700;
+}
+.rounds [data-done] i {
+  background: color-mix(in srgb, var(--state-correct) 34%, var(--surface-card));
+  color: var(--state-correct-ink);
+}
+.veil {
+  border-bottom: 2px solid color-mix(in srgb, var(--screen-tint) 40%, var(--surface-card));
+  color: transparent;
+  user-select: none;
 }
 .tip {
   display: flex;
-  gap: 12px;
-  align-items: flex-start;
-  margin: 0;
-  color: var(--ink);
-  font-size: var(--type-sm);
-  line-height: 1.7;
-}
-.tip > svg {
-  flex-shrink: 0;
-  margin-top: 4px;
-  color: var(--oral-accent);
-}
-.row {
-  display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-5);
+  border-top: 1px solid color-mix(in srgb, var(--screen-tint) 14%, transparent);
+  font-size: var(--type-lg);
 }
-
-/* Selected pills stay charcoal in both themes, over legacy pressed rules. */
-.oral button[aria-pressed="true"]:not([aria-label]):not(.check):not(.swapRole),
-.oral button[aria-pressed="true"]:not([aria-label]):not(.check):not(.swapRole):hover {
-  background: var(--ink) !important;
-  border-color: transparent !important;
-  color: var(--paper) !important;
+.tip small {
+  margin-left: auto;
+  color: var(--ink-muted);
+  font-size: var(--type-base);
+  white-space: nowrap;
 }
-/* « Changer de rôle » on: still a white pill, with an edge and icon in the speaking colour (no charcoal). */
-.oral.oral .swapRole[aria-pressed="true"] {
-  border-color: color-mix(in srgb, var(--skill-speaking) 45%, var(--line));
-  box-shadow: var(--shadow-control);
+.tip svg {
+  flex: none;
+  color: var(--screen-tint);
 }
-.oral.oral .swapRole svg {
-  color: var(--skill-speaking);
-}
-
-/* Repeat: one bar of icon controls; only play is dark. */
-.repeatBar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 10px;
-  /* The playback capsules stay at hand while the script scrolls under them. */
-  position: sticky;
-  top: var(--space-3);
-  z-index: 2;
-}
-/* The play button keeps the capsule's icon size, so the bar's capsules share one height (12.6). */
-.oral.oral .repeatBar .playButton.playButton {
-  border-color: color-mix(in srgb, var(--skill-speaking) 30%, transparent) !important;
-  background: var(--action) !important;
-  color: var(--skill-speaking) !important;
-}
-.oral.oral .toggles button[aria-pressed="true"],
-.oral.oral .toggles button[aria-pressed="true"]:hover {
-  background: color-mix(in srgb, var(--oral-accent) 16%, transparent) !important;
-  color: var(--oral-accent) !important;
-}
-
-/* Repeat */
-.fade {
-  justify-self: start;
-  max-width: 100%;
-  overflow-x: auto;
-}
-.toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 10px;
-}
-.toolbar > :first-child {
-  margin-right: auto;
-}
-.groupLabel {
-  padding: 0 6px 0 8px;
-  color: var(--muted);
-  font-size: var(--type-xxs);
-}
-.script {
+.over {
   display: grid;
-  gap: 12px;
-}
-.line {
-  position: relative;
-  transition: opacity var(--motion-base);
-}
-.line {
-  cursor: pointer;
-}
-.line:hover .bubble {
-  border-color: color-mix(in srgb, var(--oral-accent) 30%, var(--line));
-}
-.lineActive .bubble {
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--oral-accent) 55%, transparent);
-}
-.lineMeta {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin-top: 6px;
-}
-.wait {
-  display: grid;
-  gap: 6px;
-  margin-top: 8px;
-  color: var(--ink);
-  font-size: var(--type-xxs);
-  font-weight: 550;
-}
-.waitTrack {
-  height: 3px;
-  border-radius: var(--r-sm);
-  background: color-mix(in srgb, var(--oral-accent) 18%, transparent);
-  overflow: hidden;
-}
-.waitTrack > span {
-  display: block;
-  height: 100%;
-  width: 100%;
-  background: var(--oral-accent);
-  transform-origin: left;
-  animation: drain var(--wait, 2s) linear both;
-}
-.hidden {
-  filter: blur(5px);
-  user-select: none;
-}
-.cueOnly {
-  display: grid;
-  gap: 2px;
-}
-.cueOnly strong {
-  font-size: var(--type-sm);
-  font-weight: 600;
-}
-.cueOnly span {
-  color: var(--muted);
-  font-size: var(--type-xs);
-}
-
-/* Scene play */
-.stage {
-  display: grid;
-  gap: 18px;
-}
-.yourTurn {
-  display: grid;
+  align-content: center;
   justify-items: center;
-  gap: 14px;
-  padding: 26px 22px;
+  gap: var(--space-3);
   text-align: center;
-  /* A soft field of the competence's colour, not a bordered card inside the panel (12.6). */
-  border-radius: var(--r-lg);
-  background: color-mix(in srgb, var(--oral-accent) 6%, transparent);
-  animation: rise var(--motion-enter) var(--motion-ease-out) both;
 }
-.yourTurn h3 {
-  margin: 0;
-  font-size: var(--type-xl);
-  letter-spacing: -0.025em;
-}
-.yourTurn p {
-  margin: 0;
-  max-width: 460px;
-  color: var(--muted);
-  font-size: var(--type-xs);
-  line-height: 1.6;
-}
-.ring {
-  position: relative;
-  width: 92px;
-  height: 92px;
+.over i {
   display: grid;
   place-items: center;
-  color: var(--oral-accent);
+  width: 4.5rem;
+  height: 4.5rem;
+  border-radius: var(--r-circle);
+  background: var(--surface-card);
+  color: var(--screen-tint);
 }
-.ring svg {
-  position: absolute;
-  inset: 0;
-  transform: rotate(-90deg);
-}
-.ring circle {
-  fill: none;
-  stroke-width: 3;
-}
-.ringTrack {
-  stroke: var(--soft);
-}
-.ringValue {
-  stroke: var(--oral-accent);
-  stroke-linecap: round;
-  transition: stroke-dashoffset var(--motion-slow) linear;
-}
-.ring > span {
-  position: relative;
-  color: var(--ink);
-  font-size: var(--type-2xl);
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-}
-.pulse {
-  animation: pulse var(--motion-loop) ease-in-out infinite;
+.over p {
+  color: var(--ink-muted);
+  font-size: var(--type-lg);
 }
 
-/* Exam */
-.examGrid {
-  display: grid;
-  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
-  gap: 18px;
-  align-items: start;
+/* ---- the same turn, made inside the scene: no card, only its lines ---- */
+.place > div {
+  width: 100%;
 }
-.clock {
-  display: grid;
-  justify-items: center;
-  gap: 12px;
-  padding: 24px 20px;
-  /* The timer leads the simulation: a soft field of the competence's colour, not a card (12.6). */
-  border-radius: var(--r-lg);
-  background: color-mix(in srgb, var(--oral-accent) 6%, transparent);
-  text-align: center;
-}
-/* Beside the clock, the partner's prompts need no dividing line above them. */
-.examGrid > .panel {
-  padding-top: 0;
-  border-top: 0;
-}
-.clock .ring {
-  width: 150px;
-  height: 150px;
-}
-.clock .ring > span {
+.place h2 {
+  margin-bottom: var(--space-3);
+  color: var(--title);
   font-size: var(--type-4xl);
-  letter-spacing: -0.03em;
+  font-weight: 750;
+  line-height: 1.15;
+  letter-spacing: -0.035em;
 }
-.phase {
-  color: var(--muted);
-  font-size: var(--type-xxs);
+.place h2 small {
+  margin-top: 4px;
 }
-/* A part of the simulation: a section divided by a line, not a card inside the panel (12.6). */
-.panel {
-  display: grid;
-  gap: 10px;
-  padding-top: var(--space-4);
-  border-top: 1px solid var(--line);
+.place .ways,
+.place .ways[data-open] {
+  grid-auto-rows: auto;
+  gap: var(--space-2);
 }
-.panel h3 {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin: 0;
-  font-size: var(--type-md);
-  font-weight: 600;
+/* On white, what you press wears the colour. */
+.place .ways [data-look="tile"] {
+  background: color-mix(in srgb, var(--screen-tint) 8%, var(--surface-card));
 }
-.panel > p {
-  margin: 0;
-  color: var(--muted);
-  font-size: var(--type-xs);
-  line-height: 1.6;
+.place .ways [data-look="tile"]:hover {
+  background: color-mix(in srgb, var(--screen-tint) 17%, var(--surface-card));
 }
-.prompts {
-  display: grid;
-  gap: 8px;
-  max-height: 340px;
-  overflow-y: auto;
+.place .ways.ways [data-look="tile"] > button {
+  font-size: var(--type-xl);
+  font-weight: 650;
+  line-height: 1.38;
+  letter-spacing: -0.015em;
 }
-.prompt {
-  padding: 10px 12px;
-  border-radius: var(--r-md);
-  background: color-mix(in srgb, var(--soft) 45%, var(--paper));
-  font-size: var(--type-sm);
-  line-height: 1.7;
+.place .ways [data-look="own"] {
+  padding: var(--space-4);
+  background: color-mix(in srgb, var(--screen-tint) 13%, var(--surface-card));
+  box-shadow: none;
 }
-.plan {
-  display: grid;
-  gap: 6px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  counter-reset: plan;
+.place .ways li:not([data-look="own"]) > div > p {
+  font-weight: 500;
+  letter-spacing: 0;
 }
-.plan li {
-  display: flex;
-  gap: 10px;
-  align-items: center;
-  font-size: var(--type-sm);
-  counter-increment: plan;
-}
-.plan li::before {
-  content: counter(plan);
-  display: grid;
-  place-items: center;
-  width: 22px;
-  height: 22px;
-  flex-shrink: 0;
-  border-radius: var(--r-circle);
-  border: 1px solid var(--line);
-  color: var(--muted);
-  font-size: var(--type-xxs);
-}
-.checks {
-  display: grid;
-  gap: 6px;
-}
-.check {
-  display: flex;
-  align-items: center;
-  gap: 11px;
-  width: 100%;
-  padding: 11px 14px;
-  border: 1px solid var(--line);
-  border-radius: var(--r-md);
-  background: var(--paper);
-  color: var(--ink);
-  font: inherit;
-  font-size: var(--type-sm);
-  line-height: 1.5;
-  text-align: left;
-  cursor: pointer;
-  transition: border-color var(--motion-base), background var(--motion-base);
-}
-.check:hover:not(:disabled) {
-  border-color: var(--oral-line);
-}
-.check:focus-visible {
-  outline: 2px solid var(--muted);
-  outline-offset: -3px;
-}
-.checkMark {
-  display: inline-grid;
-  place-items: center;
-  flex-shrink: 0;
-  width: 20px;
-  height: 20px;
-  border: 1.5px solid var(--line-strong);
-  border-radius: var(--r-circle);
-  color: var(--on-skill);
-  transition: background var(--motion-base), border-color var(--motion-base);
-}
-.checkMark[data-on] {
-  border-color: transparent;
-  background: var(--oral-accent);
-}
-.oral .checks > .check[aria-pressed="true"],
-.oral .checks > .check[aria-pressed="true"]:hover {
-  background: var(--oral-soft) !important;
-  border-color: var(--oral-line) !important;
-  color: var(--ink) !important;
-}
-
-/* Summary */
-.stats {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 10px;
-}
-/* Three figures side by side, divided by lines, not three cards (12.6). */
-.stat {
-  display: grid;
-  align-content: start;
-  gap: 4px;
-  padding: var(--space-1) var(--space-4);
-}
-.stat + .stat {
-  border-left: 1px solid var(--line);
-}
-.stat strong {
-  font-size: var(--type-3xl);
-  font-weight: 600;
-  letter-spacing: -0.03em;
-  font-variant-numeric: tabular-nums;
-}
-.stat span {
-  color: var(--muted);
-  font-size: var(--type-xxs);
-  line-height: 1.5;
-}
-.reviewList {
-  display: grid;
-  gap: 6px;
-  padding-top: var(--space-4);
-  border-top: 1px solid var(--line);
-}
-.summaryNote {
-  margin: 0;
-  font-size: var(--type-sm);
-  line-height: 1.7;
-}
-
-/* Side rail */
-.rail {
-  display: grid;
-  gap: 16px;
-  min-width: 0;
-}
-/* The rail's panels: Surface material="panel" paints them (12.6). */
-.railCard.railCard {
-  display: grid;
-  /* One column the panel's width: a long line wraps inside it instead of widening it past the edge. */
-  grid-template-columns: minmax(0, 1fr);
-  gap: 12px;
-  padding: 18px 20px;
-  border-radius: var(--r-xl);
-  min-width: 0;
-}
-/* Mission, expressions, grammar and vocabulary: an icon tab bar that is part
- * of the card itself. */
-.tabbedCard.tabbedCard {
-  padding: 0;
-  gap: 0;
-  overflow: hidden;
-}
-.tab_mission {
-  --tab: var(--ink);
-}
-.tab_phrases {
-  --tab: var(--oral-accent);
-}
-.tab_rescue {
-  --tab: var(--oral-accent);
-}
-.tab_grammar {
-  --tab: var(--grammar-mark);
-}
-.tab_vocabulary {
-  --tab: var(--word-mark);
-}
-/* Doubled classes outrank the legacy dark :hover rule on every button. */
-.tabPanel {
-  display: grid;
-  gap: 10px;
-  padding: 14px 20px 18px;
-}
-.panelHead {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  min-height: 34px;
-}
-.panelHead h3 {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  margin: 0;
-  font-size: var(--type-sm);
-  font-weight: 600;
-}
-.samplePhrase,
-.sampleGrammar,
-.sampleWord {
-  font-size: var(--type-xxs);
+.place .ways [data-look="own"] > div > p {
+  font-size: var(--type-2xl);
   line-height: 1.3;
 }
-.samplePhrase {
-  padding: 0 3px;
-  border-radius: var(--r-xs);
-  background: color-mix(in srgb, var(--oral-accent) 13%, transparent);
+.place .ways [data-look="also"] {
+  background: none;
 }
-.sampleGrammar {
-  border-bottom: 2px dashed var(--grammar-mark);
+.place .sheet {
+  overflow: visible;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
 }
-.sampleWord {
-  color: var(--word-mark);
-  font-weight: 700;
-}
-/* A small switch beside the status: quiet when off, the accent when on. */
-.markRow {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 2px 10px;
-  margin: -4px 0 4px;
-}
-.markRow small {
-  grid-column: 1 / -1;
-  color: var(--muted);
-  font-size: var(--type-xxs);
-  line-height: 1.45;
-}
-.markStatus {
-  color: var(--muted);
-  font-size: var(--type-xxs);
-  line-height: 1.45;
-}
-.oral.oral .markRow > .switch.switch {
-  position: relative;
-  width: 28px;
-  height: 16px;
+.place .sheet > header {
   min-height: 0;
   padding: 0;
+}
+.place .read {
+  padding: var(--space-3) 0 var(--space-4);
+}
+.place .line {
+  font-size: var(--type-3xl);
+  font-weight: 750;
+  line-height: 1.45;
+  letter-spacing: -0.035em;
+}
+.place .gap button {
+  font-size: var(--type-2xl);
+}
+.place .gap u {
+  width: 4.4rem;
+  height: 2.4rem;
+}
+.place .meaning {
+  font-size: var(--type-lg);
+  font-weight: 450;
+  letter-spacing: 0;
+}
+.place .tray {
+  padding: 0;
   border: 0;
-  border-radius: var(--r-pill);
-  background: color-mix(in srgb, var(--muted) 30%, transparent) !important;
-  cursor: pointer;
-  transition: background var(--motion-base) ease;
 }
-.oral.oral .markRow > .switch.switch[aria-checked="true"] {
-  background: var(--oral-accent) !important;
+.place .rounds {
+  display: flex;
+  gap: var(--space-5);
 }
-.switch > span {
-  position: absolute;
-  top: 2px;
-  left: 2px;
-  width: 12px;
-  height: 12px;
-  border-radius: var(--r-circle);
-  background: var(--on-skill);
-  box-shadow: var(--shadow-control);
-  transition: transform var(--motion-base) ease;
+.place .rounds button {
+  min-height: 2.4rem;
+  background: none;
+  font-size: var(--type-lg);
 }
-.switch[aria-checked="true"] > span {
-  transform: translateX(12px);
-}
-.switch:focus-visible {
-  outline: 2px solid var(--muted);
-  outline-offset: 2px;
-}
-.oral.oral .panelHead .quietIcon.quietIcon {
-  width: 30px !important;
-  height: 30px !important;
-  min-height: 30px !important;
-  border-color: transparent !important;
-  background: transparent !important;
-  color: var(--muted) !important;
-}
-.oral.oral .panelHead .quietIcon.quietIcon:hover {
-  color: var(--ink) !important;
-  background: var(--soft) !important;
-}
-/* A word, its tools and the add button on one line; its explanation below. */
-.wordRow {
-  grid-template-columns: minmax(0, 1fr) auto;
-  column-gap: 2px;
-  align-items: start;
-}
-.wordRow > small {
-  grid-column: 1 / -1;
-}
-.oral.oral .wordRow > .addWord.addWord {
-  margin-top: 1px;
-  border: 1px solid var(--line) !important;
-  background: var(--paper) !important;
-  color: var(--muted) !important;
-}
-.oral.oral .wordRow > .addWord.addWord:hover:not(:disabled) {
-  color: var(--ink) !important;
-  border-color: color-mix(in srgb, var(--ink) 25%, var(--line)) !important;
-}
-.oral.oral .wordRow > .addWord.addWord:disabled {
-  opacity: 1;
-  color: var(--oral-accent) !important;
-}
-.analyse {
-  display: grid;
-  justify-items: start;
-  gap: 12px;
-}
-.analyse p {
-  margin: 0;
-  color: var(--muted);
-  font-size: var(--type-xs);
-  line-height: 1.6;
-}
-.noteTitle {
-  font-size: var(--type-sm);
-  font-weight: 600;
-}
-.sampleText {
-  font-size: var(--type-sm);
+.place .tip {
+  padding: 0;
+  border: 0;
+  font-size: var(--type-lg);
+  font-weight: 450;
+  letter-spacing: 0;
 }
 
-/* Useful expressions marked inside the conversation, over the legacy green. */
-/* Grammar forms: a dashed underline, no fill. */
-.oral mark:global(.grammar-highlight) {
-  background: none !important;
-  color: inherit !important;
-  padding: 0 1px;
-  border-bottom: 2px dashed var(--grammar-mark);
-  cursor: help;
+/* ---- repeat: what happens now, large ---- */
+.sheet[data-now] {
+  min-height: 33.5rem;
 }
-/* Vocabulary: bold and coloured, no fill or underline. */
-.oral mark:global(.keyword-highlight),
-.oral mark:global(.keyword-highlight):hover {
-  display: inline !important;
-  margin: 0 !important;
-  padding: 0 !important;
-  background: none !important;
-  border: 0 !important;
-  color: var(--word-mark) !important;
-  font: inherit !important;
-  font-weight: 700 !important;
+.rounds[data-four] {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
 }
-.oral mark:global(.word-highlight) {
-  background: color-mix(in srgb, var(--oral-accent) 13%, transparent) !important;
-  color: inherit !important;
-  font-weight: inherit !important;
-  padding: 0 2px !important;
-  border-radius: var(--r-xs) !important;
-  box-decoration-break: clone;
-  -webkit-box-decoration-break: clone;
-}
-.railCard h3 {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin: 0;
-  font-size: var(--type-sm);
-  font-weight: 600;
-}
-.railCard h3 > svg {
-  color: var(--muted);
-}
-.facts {
+.live {
   display: grid;
-  gap: 12px;
-  margin: 0;
+  align-content: center;
+  justify-items: center;
+  gap: var(--space-3);
+  padding: var(--space-5) var(--space-6);
+  text-align: center;
 }
-.facts div {
-  display: grid;
-  gap: 3px;
+.live > p[role="status"] b {
+  color: var(--title);
+  font-size: var(--type-lg);
+  font-weight: 700;
 }
-.facts dt {
+.live small {
+  display: block;
   color: var(--ink-muted);
-  font-size: var(--type-sm);
-  font-weight: 600;
+  font-size: var(--type-base);
+  font-weight: 450;
+  letter-spacing: 0;
 }
-.facts dd {
-  margin: 0;
-  font-size: var(--type-sm);
-  line-height: 1.6;
-}
-.phrases {
-  display: grid;
-  margin: 0;
-}
-/* Compact rows: the expression and its tools on one line, its use right
- * under it, a faint rule between expressions. */
-.phrase {
-  display: grid;
-  gap: 0;
-  padding: 8px 0 9px;
-  border-top: 1px solid color-mix(in srgb, var(--line) 80%, transparent);
-  font-size: var(--type-sm);
+.live .line {
+  font-size: var(--type-2xl);
   line-height: 1.45;
+  text-wrap: balance;
 }
-.phrases > .phrase:first-child {
-  border-top: 0;
-  padding-top: 2px;
+.live .line [data-far] {
+  opacity: 0.35;
 }
-.phrase small {
-  color: var(--muted);
-  font-size: var(--type-xxs);
-  line-height: 1.4;
-}
-.phraseText {
-  align-items: center !important;
-  row-gap: 0 !important;
-}
-.phraseText [role="group"] {
-  padding: 0 !important;
-}
-/* The translation reads as English, never as the usage note below it. */
-.phraseText [id$="-translation"] {
-  padding-top: 2px;
-  font-size: var(--type-xxs);
-  line-height: 1.4;
-  font-style: italic;
-  color: color-mix(in srgb, var(--ink) 72%, var(--muted));
-}
-.phraseText [id$="-translation"] [lang="en"]::before,
-.phrase > small[lang="en"]::before {
-  content: "EN";
-  display: inline-block;
-  margin-right: 6px;
-  padding: 0 5px;
-  border: 1px solid var(--line);
-  border-radius: var(--r-pill);
-  color: var(--muted);
-  font-size: var(--type-xxs);
+.live em,
+.said p em {
   font-style: normal;
   font-weight: 650;
-  letter-spacing: 0.06em;
-  line-height: 1.6;
-  vertical-align: 1px;
 }
-.phrase > small[lang="en"] {
-  font-style: italic;
-  color: color-mix(in srgb, var(--ink) 72%, var(--muted));
+.who svg {
+  display: block;
+  width: 6.5rem;
+  height: 6.5rem;
 }
-.inlinePhrases .phrase {
-  border-top: 0;
-  border-bottom: 1px solid color-mix(in srgb, var(--line) 80%, transparent);
-  padding: 7px 0 8px;
-}
-
-@keyframes rise {
-  from {
-    opacity: 0;
-    transform: translateY(var(--motion-shift));
-  }
-}
-@keyframes drain {
-  from {
-    transform: scaleX(1);
-  }
-  to {
-    transform: scaleX(0);
-  }
-}
-@keyframes pulse {
-  50% {
-    transform: scale(1.04);
-  }
-}
-/* Entrances keep the shared short fade (the motion tokens drop their movement); loops and the
-   countdown stop. */
-@media (prefers-reduced-motion: reduce) {
-  .pulse,
-  .waitTrack > span {
-    animation: none !important;
-  }
-  .waitTrack > span {
-    transform: scaleX(0.5);
-  }
-}
-:global(html[data-reduced-motion="true"]) .pulse,
-:global(html[data-reduced-motion="true"]) .waitTrack > span {
-  animation: none !important;
-}
-:global(html[data-reduced-motion="true"]) .waitTrack > span {
-  transform: scaleX(0.5);
-}
-
-@media (max-width: 1080px) {
-  .workspace {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .rail {
-    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-  }
-}
-@media (max-width: 700px) {
-  .top {
-    align-items: stretch;
-  }
-  .steps {
-    justify-items: stretch;
-  }
-  .stepsHint {
-    text-align: left;
-  }
-  .headTools > small {
-    display: none;
-  }
-  .stepper {
-    width: 100%;
-  }
-  .stepper button {
-    padding-right: 10px;
-  }
-  .body,
-  .foot,
-  .cardHead,
-  .progress {
-    padding-inline: 16px;
-  }
-  .moment {
-    padding: 16px;
-  }
-  .bubble {
-    max-width: 100%;
-    font-size: var(--type-md);
-  }
-  .youRow {
-    padding-left: 24px;
-  }
-  .examGrid,
-  .stats {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .toolbar > :first-child {
-    margin-right: 0;
-  }
-}
-
-/* A speaking activity's facts (12.6 review): in the head (b), above the stepper (a), in the rail (c). */
-.detailMarks {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2);
-}
-.detailMission {
-  max-width: 72ch;
-  color: var(--ink-muted);
-}
-
-/* ---- The scene rail and the stage bar (12.6, the user's pick « C ») ---- */
-
-/* The stages as one bar across the page, sharing its width. */
-.top .steps {
-  justify-items: start;
-  width: 100%;
-}
-.top .stepsHint {
-  text-align: left;
-}
-.stepper.stepper {
-  width: 100%;
-}
-.stepper > li {
-  flex: 1 1 0;
-}
-.stepper button {
-  justify-content: center;
-  width: 100%;
-}
-
-/* A phone can't hold four labelled stages: the others keep their number, the current one its name;
- * the names stay for screen readers. */
-@media (max-width: 560px) {
-  .stepper button:not([aria-current="step"]) .stepLabel {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
-  .stepper > li {
-    flex: 0 0 auto;
-  }
-  .stepper > li:has([aria-current="step"]) {
-    flex: 1 1 auto;
-  }
-}
-
-/* The person in the scene: the rail panel's first row. */
-.personaRow {
+/* Your silence: the ring runs out as the time does. */
+.mic {
+  position: relative;
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  align-items: center;
-  gap: var(--space-3);
-  padding: var(--space-4) var(--space-5);
-  border-bottom: 1px solid var(--line);
-}
-.personaSmall {
-  display: grid;
-  place-items: end center;
-  width: 56px;
-  height: 56px;
-  overflow: hidden;
-  border-radius: var(--r-circle);
-  background: color-mix(in srgb, var(--oral-accent) 12%, var(--surface-card));
-  color: var(--oral-accent);
-}
-.personaSolo {
   place-items: center;
+  width: 6.5rem;
+  height: 6.5rem;
+  border-radius: var(--r-circle);
+  background: color-mix(in srgb, var(--screen-tint) 14%, var(--surface-card));
+  color: var(--screen-tint);
 }
-.personaRowText {
-  display: grid;
-  gap: 2px;
-  min-width: 0;
+.mic:hover {
+  background: color-mix(in srgb, var(--screen-tint) 22%, var(--surface-card));
 }
-.personaName {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  font-size: var(--type-lg);
-  font-weight: 600;
-  color: var(--ink);
+.mic svg:first-child {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
 }
-
-/* The task line and mission, then four sections that open one at a time. */
-.railIntro {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: var(--space-2);
-  padding: var(--space-4) var(--space-5);
-  border-bottom: 1px solid var(--line);
+.mic circle {
+  fill: none;
+  stroke: color-mix(in srgb, var(--screen-tint) 20%, var(--surface-card));
+  stroke-width: 5;
 }
-.railIntro .detailMission {
-  font-size: var(--type-sm);
+.mic circle + circle {
+  stroke: var(--screen-tint);
+  stroke-dasharray: 1;
+  stroke-linecap: round;
+  animation: silence var(--wait) linear forwards;
 }
-.sections {
-  display: grid;
+@keyframes silence {
+  to {
+    stroke-dashoffset: 1;
+  }
 }
-.section + .section {
-  border-top: 1px solid var(--line);
-}
-.section .tabPanel {
-  padding: 0 var(--space-5) var(--space-5);
-}
-.section .facts {
+.live ul {
+  display: flex;
   gap: var(--space-4);
 }
-/* The section's name is on its toggle; the head row stays only for « Refaire l'analyse ». */
-.section .panelHead h3 {
-  display: none;
+.live li {
+  color: var(--ink-muted);
+  font-size: var(--type-base);
+  font-weight: 600;
 }
-.section .panelHead:not(:has(button)) {
-  display: none;
+.live li::after {
+  display: block;
+  height: 3px;
+  margin-top: 4px;
+  border-radius: var(--r-pill);
+  background: color-mix(in srgb, var(--screen-tint) 16%, var(--surface-card));
+  content: "";
 }
-.section .panelHead {
-  justify-content: flex-end;
-  min-height: 0;
+.live li[data-on] {
+  color: var(--title);
 }
-.sectionToggle.sectionToggle {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  width: 100%;
-  padding: var(--space-3) var(--space-5);
-  color: var(--ink);
-  text-align: start;
+.live li[data-on]::after {
+  background: color-mix(in srgb, var(--screen-tint) 65%, var(--surface-card));
 }
-.sectionToggle.sectionToggle:hover {
-  background: var(--surface-soft);
+.settings {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: var(--space-1);
+  padding: var(--space-4) var(--space-3);
+  border-top: 1px solid color-mix(in srgb, var(--screen-tint) 14%, transparent);
 }
-.sectionIcon {
-  display: inline-grid;
-  place-items: center;
-  width: var(--row-mark-size);
-  height: var(--row-mark-size);
-  border-radius: var(--r-circle);
-  background: color-mix(in srgb, var(--tab) 12%, var(--surface-card));
-  color: var(--tab);
-}
-.sectionName {
-  flex: 1;
+.settings button {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  color: var(--ink-muted);
   font-size: var(--type-sm);
   font-weight: 600;
 }
-.sectionCount {
-  font-size: var(--type-xs);
-  color: var(--ink-muted);
-  font-variant-numeric: tabular-nums;
+.settings i {
+  display: grid;
+  place-items: center;
+  width: 2.7rem;
+  aspect-ratio: 1;
+  border-radius: var(--r-circle);
+  background: color-mix(in srgb, var(--screen-tint) 8%, var(--surface-card));
+  color: var(--screen-tint);
+  transition: background var(--motion-slow);
 }
-.sectionChevron {
-  color: var(--ink-muted);
-  transition: transform var(--motion-base) var(--motion-ease);
+.settings button:hover:not(:disabled) i {
+  background: color-mix(in srgb, var(--screen-tint) 16%, var(--surface-card));
 }
-[aria-expanded="true"] > .sectionChevron {
-  transform: rotate(180deg);
+.settings [aria-pressed="true"] {
+  color: var(--title);
+  font-weight: 750;
 }
-@media (prefers-reduced-motion: reduce) {
-  .sectionChevron {
-    transition: none;
-  }
+.settings [aria-pressed="true"] i {
+  background: color-mix(in srgb, var(--screen-tint) 32%, var(--surface-card));
 }
-/* The stage's name, and beside it « Changer de rôle » where the stage offers it. */
-.cardHead > .headTitle {
-  gap: 16px;
+.settings button:disabled,
+.foot button:disabled {
+  opacity: 0.4;
 }
-.headTitle > span {
-  display: inline-flex;
-  align-items: center;
-  gap: 9px;
+/* The script: the line of the moment stands out, any other starts from a click. */
+.thread[data-script] .said {
+  cursor: pointer;
+  transition: opacity var(--motion-slow);
 }
-/* With roles swapped and no adaptation yet, the rail says the panel still holds the original role. */
-.swapNote {
-  margin: var(--space-2) 0 0;
+.thread[data-script] li:not([data-here]) .said {
+  opacity: 0.72;
+}
+.thread[data-script] li:not([data-here]) .said:hover {
+  opacity: 1;
+}
+.thread[data-script] [data-here] .said p {
+  font-weight: 600;
+}
+.thread[data-script] [data-here] .said[data-side="me"] {
+  background: color-mix(in srgb, var(--screen-tint) 20%, var(--surface-card));
 }
 
-/* A developed line in its steps: a small label names what each step does. */
-.parts {
+/* ---- the round marks: one button for the whole page ---- */
+.mark {
+  --tone: var(--skill-speaking);
   display: grid;
-  gap: 8px;
-}
-.part {
-  display: grid;
-  grid-template-columns: minmax(72px, auto) 1fr;
-  gap: 10px;
-  align-items: baseline;
-}
-.partRole {
-  color: var(--oral-accent);
-  font-size: var(--type-xs);
+  justify-items: center;
+  gap: 6px;
+  min-width: 4.4rem;
+  color: var(--ink-muted);
+  font-size: var(--type-sm);
   font-weight: 600;
   white-space: nowrap;
 }
-
-/* Répéter takes a long line a sentence at a time: the one being said stands out. */
-.piece {
-  border-radius: var(--r-xs);
-  transition: background-color var(--motion-base) var(--motion-ease), opacity var(--motion-base) var(--motion-ease);
+.mark i {
+  display: grid;
+  place-items: center;
+  width: 2.7rem;
+  aspect-ratio: 1;
+  border-radius: var(--r-circle);
+  background: color-mix(in srgb, var(--tone) 12%, var(--surface-card));
+  color: var(--tone);
+  transition: transform var(--motion-slow) var(--motion-ease-out);
 }
-/* The bubble is already the speaking tint: the other sentences step back, the current one takes a
-   stronger tint of the same colour. */
-.pieceQuiet {
-  opacity: 0.5;
+.mark:hover i {
+  transform: translateY(-2px);
 }
-.pieceActive {
-  background: color-mix(in srgb, var(--oral-accent) 22%, transparent);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--oral-accent) 22%, transparent);
+.mark[aria-current] {
+  color: color-mix(in srgb, var(--tone) 78%, var(--ink));
+  font-weight: 750;
+}
+.mark[aria-current] i {
+  outline: 2.5px solid var(--tone);
+  outline-offset: 3px;
+}
+.role {
+  line-height: 1.2;
+  white-space: normal;
+}
+.mark.role i {
+  position: relative;
+  background: none;
+}
+.role i > svg {
   color: var(--ink);
+  width: 2.7rem;
+  height: 2.7rem;
 }
-@media (prefers-reduced-motion: reduce) {
-  .piece {
-    transition: none;
+.role em {
+  position: absolute;
+  right: -0.4rem;
+  bottom: -0.25rem;
+  display: grid;
+  place-items: center;
+  width: 1.45rem;
+  aspect-ratio: 1;
+  border-radius: var(--r-circle);
+  background: color-mix(in srgb, var(--screen-tint) 26%, var(--surface-card));
+}
+
+/* ---- the side: the scene, or the help in its place ---- */
+.doors {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  padding: var(--space-5) var(--space-4) var(--space-3);
+}
+.doors .mark {
+  min-width: 0;
+}
+.inside {
+  min-height: 0;
+  overflow-y: auto;
+}
+.inside:not([data-door="scene"]) {
+  display: grid;
+  align-content: start;
+  gap: var(--space-4);
+  padding: var(--space-4) var(--space-6) var(--space-6);
+  font-size: var(--type-lg);
+  line-height: 1.55;
+}
+.inside h2 {
+  color: color-mix(in srgb, var(--tone) 78%, var(--ink));
+  font-size: var(--type-3xl);
+  font-weight: 750;
+  line-height: 1.15;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+}
+.inside h3 {
+  margin: var(--space-2) 0 calc(-1 * var(--space-3));
+  color: color-mix(in srgb, var(--tone) 78%, var(--ink));
+  font-size: var(--type-lg);
+  font-weight: 700;
+}
+.inside:not([data-door="scene"]) small {
+  display: block;
+  color: var(--ink-muted);
+  font-size: var(--type-base);
+  font-weight: 450;
+  line-height: 1.4;
+}
+.cast {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+.cast > button {
+  display: grid;
+  align-content: start;
+  justify-items: start;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  border-radius: var(--r-lg);
+  background: color-mix(in srgb, var(--tone) 7%, var(--surface-card));
+  color: var(--ink);
+  text-align: left;
+  transition: background var(--motion-slow);
+}
+.cast > button:hover {
+  background: color-mix(in srgb, var(--tone) 13%, var(--surface-card));
+}
+.cast > button[aria-checked="true"] {
+  background: color-mix(in srgb, var(--tone) 20%, var(--surface-card));
+}
+.cast > button > svg {
+  width: 4.5rem;
+  height: 4.5rem;
+}
+.cast i,
+.prepare i {
+  display: grid;
+  flex: none;
+  align-self: start;
+  place-items: center;
+  width: 4rem;
+  aspect-ratio: 1;
+  border-radius: var(--r-circle);
+  background: var(--surface-card);
+  color: var(--tone);
+}
+.cast b {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--type-xl);
+  font-weight: 700;
+}
+.cast b svg {
+  color: var(--tone);
+}
+.prepare {
+  display: flex;
+  gap: var(--space-4);
+  padding: var(--space-5);
+  border-radius: var(--r-lg);
+  background: color-mix(in srgb, var(--tone) 9%, var(--surface-card));
+}
+.prepare > div {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-3);
+}
+.act {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 2.6rem;
+  padding: 0 var(--space-5);
+  border-radius: var(--r-pill);
+  background: color-mix(in srgb, var(--tone) 24%, var(--surface-card));
+  color: color-mix(in srgb, var(--tone) 72%, var(--ink));
+  font-weight: 650;
+}
+.act:hover {
+  background: color-mix(in srgb, var(--tone) 34%, var(--surface-card));
+}
+.lines {
+  display: grid;
+}
+.lines li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding-block: var(--space-3);
+}
+.lines li + li {
+  border-top: 1px solid color-mix(in srgb, var(--tone) 14%, transparent);
+}
+.lines b {
+  font-size: var(--type-xl);
+  font-weight: 650;
+  letter-spacing: -0.015em;
+}
+.switch {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  font-weight: 650;
+  text-align: left;
+}
+.switch i {
+  position: relative;
+  flex: none;
+  width: 2.5rem;
+  height: 1.5rem;
+  border-radius: var(--r-pill);
+  background: color-mix(in srgb, var(--ink) 16%, var(--surface-card));
+  transition: background var(--motion-slow);
+}
+.switch i::after {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 1.125rem;
+  height: 1.125rem;
+  border-radius: var(--r-circle);
+  background: var(--surface-card);
+  transition: transform var(--motion-slow) var(--motion-ease-out);
+  content: "";
+}
+.switch[aria-checked="true"] i {
+  background: color-mix(in srgb, var(--tone) 55%, var(--surface-card));
+}
+.switch[aria-checked="true"] i::after {
+  transform: translateX(1rem);
+}
+.talk[data-free] {
+  display: block;
+  height: auto;
+}
+.talk[data-free] .inside {
+  padding: var(--space-6);
+}
+/* A passage to read, with its two marks after it. */
+.passage > p {
+  display: inline;
+}
+.passage > .marks {
+  margin-left: var(--space-1);
+  vertical-align: middle;
+}
+.inside .facts {
+  color: var(--ink-muted);
+  font-size: var(--type-base);
+  font-weight: 600;
+}
+.alert {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  color: var(--state-incorrect-ink);
+  font-size: var(--type-base);
+}
+.alert span {
+  flex: 1;
+}
+
+/* ---- the voice: one sheet, three sides ---- */
+.voices {
+  display: grid;
+  margin-bottom: var(--space-5);
+}
+.sheet[data-voices] {
+  grid-template-rows: auto minmax(0, 1fr);
+}
+.pane {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: var(--space-3);
+  min-height: 25rem;
+  padding: var(--space-4);
+}
+.pane:has(> .cost) {
+  align-content: center;
+}
+.pane small {
+  display: block;
+  color: var(--ink-muted);
+  font-size: var(--type-base);
+  font-weight: 450;
+  line-height: 1.4;
+}
+.pane b {
+  font-size: var(--type-lg);
+  font-weight: 700;
+}
+.engines,
+.versions {
+  display: grid;
+  gap: 4px;
+}
+.engines li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding-right: var(--space-2);
+  border-radius: var(--r-lg);
+  transition: background var(--motion-slow);
+}
+.engines li:hover {
+  background: color-mix(in srgb, var(--tone) 6%, transparent);
+}
+.engines [data-on],
+.engines [data-on]:hover,
+.versions [data-on] {
+  background: color-mix(in srgb, var(--tone) 14%, var(--surface-card));
+}
+.engines li > button:first-child {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--space-4);
+  min-width: 0;
+  padding: var(--space-3);
+  color: var(--ink);
+  text-align: left;
+}
+.engines span,
+.versions li > span {
+  flex: 1;
+  min-width: 0;
+}
+.engines i,
+.versions li > i,
+.wait2 i {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2.7rem;
+  aspect-ratio: 1;
+  border-radius: var(--r-circle);
+  background: color-mix(in srgb, var(--tone) 12%, var(--surface-card));
+  color: var(--tone);
+  font-size: var(--type-lg);
+  font-weight: 750;
+}
+.pane [data-on] > i,
+.engines [data-on] i {
+  background: var(--surface-card);
+}
+.engines em {
+  color: var(--ink-muted);
+  font-size: var(--type-base);
+  font-style: normal;
+}
+.engines em[data-paid] {
+  color: color-mix(in srgb, var(--tone) 80%, var(--ink));
+  font-weight: 700;
+}
+.wait2 {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: var(--space-2);
+  min-height: 23rem;
+  padding-inline: var(--space-7);
+  text-align: center;
+}
+.wait2 i {
+  width: 4.5rem;
+}
+.wait2 b {
+  font-size: var(--type-xl);
+  font-weight: 700;
+}
+.wait2 small {
+  color: var(--ink-muted);
+  font-size: var(--type-lg);
+}
+.cost {
+  display: grid;
+  gap: var(--space-4);
+  padding: var(--space-2) var(--space-3);
+}
+.cost h3 {
+  color: var(--title);
+  font-size: var(--type-lg);
+  font-weight: 700;
+}
+.cost > p {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  font-size: var(--type-xl);
+  font-weight: 700;
+}
+.cost strong {
+  color: var(--title);
+  font-size: var(--type-6xl);
+  font-weight: 750;
+  line-height: 1;
+  letter-spacing: -0.045em;
+}
+/* What this takes from the account. */
+.gauge {
+  overflow: hidden;
+  height: 8px;
+  border-radius: var(--r-pill);
+  background: color-mix(in srgb, var(--tone) 14%, var(--surface-card));
+}
+.gauge u,
+.versions u {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: color-mix(in srgb, var(--tone) 60%, var(--surface-card));
+  transition: width var(--motion-slow);
+}
+.cost ul {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+.cost li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+.cost li svg {
+  flex: none;
+  width: 3rem;
+  height: 3rem;
+}
+.people {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+.people li {
+  display: grid;
+  align-content: start;
+  justify-items: center;
+  gap: 4px;
+  padding: var(--space-5) var(--space-3) var(--space-4);
+  border-radius: var(--r-lg);
+  background: color-mix(in srgb, var(--tone) 7%, var(--surface-card));
+  text-align: center;
+}
+.people li > svg {
+  width: 6rem;
+  height: 6rem;
+}
+.people li > div {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+.note {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  color: var(--ink-muted);
+  font-size: var(--type-base);
+}
+.note svg {
+  flex: none;
+  color: var(--tone);
+}
+.note a {
+  color: var(--title);
+  font-weight: 650;
+}
+.back {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.back > label {
+  flex: 1;
+  margin-left: var(--space-3);
+}
+.versions li {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  overflow: hidden;
+  padding: var(--space-3);
+  border-radius: var(--r-lg);
+}
+.versions li > svg {
+  color: var(--tone);
+}
+.versions small[data-failed] {
+  color: var(--state-incorrect-ink);
+}
+.versions u {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  height: 4px;
+}
+.versions li > p {
+  display: flex;
+  flex-wrap: wrap;
+  flex-basis: 100%;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+  padding-left: 3.45rem;
+  font-size: var(--type-base);
+}
+.pane .act {
+  min-height: 2.25rem;
+  padding: 0 var(--space-4);
+  font-size: var(--type-base);
+}
+/* Speaking alone: you, and the time that is yours. */
+.solo {
+  display: flex;
+  align-items: center;
+  gap: var(--space-5);
+  padding: var(--space-4);
+  border-radius: var(--r-lg);
+  background: color-mix(in srgb, var(--tone) 9%, var(--surface-card));
+}
+.solo > svg {
+  flex: none;
+  width: 6rem;
+  height: 6rem;
+}
+.solo strong {
+  display: block;
+  color: var(--title);
+  font-size: var(--type-5xl);
+  font-weight: 750;
+  line-height: 1.1;
+  letter-spacing: -0.045em;
+}
+/* The line to answer stays in sight while help is open. */
+.asked {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-6);
+  background: color-mix(in srgb, var(--skill-speaking) 10%, var(--surface-card));
+  color: var(--ink);
+  font-size: var(--type-base);
+  line-height: 1.4;
+  text-align: left;
+}
+.asked b {
+  display: block;
+  color: var(--title);
+}
+@media (max-width: 1000px) {
+  .desk {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
-
-/* Under pressure: the line that takes the learner back to their point after an interruption,
-   and the examiner's intervention during the timed run. */
-.recovery {
-  padding: 10px 14px;
-  border-radius: var(--r-md);
-  background: color-mix(in srgb, var(--oral-accent) 12%, transparent);
-  border: 1px solid var(--oral-line);
-  text-align: left;
+/* While an answer is being saved, over the foot of the path so nothing moves. */
+.path {
+  position: relative;
 }
-.pressure {
-  display: grid;
-  gap: 6px;
-  width: 100%;
-  padding: 12px 14px;
-  border-radius: var(--r-md);
-  border: 1px solid var(--oral-line);
-  background: var(--oral-soft);
-  text-align: left;
-}
-.pressure small {
-  color: var(--muted);
+.path > small {
+  position: absolute;
+  right: var(--space-6);
+  bottom: 2px;
+  color: var(--ink-muted);
+  font-size: var(--type-xs);
 }

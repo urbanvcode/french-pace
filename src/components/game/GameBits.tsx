@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 "use client";
 
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
 import { ShieldIcon, iconSize } from "@/components/ui/icons";
 import { WEEKDAYS } from "@/lib/schedule/planner";
@@ -101,39 +101,5 @@ export function WeekFlames({ days, streak, compact = false }: { days: WeekDay[];
         );
       })}
     </ol>
-  );
-}
-
-/** A figure with a small word under it and its icon in a soft tinted circle: « 3 h 30 · aujourd'hui ». */
-export function StatTile({
-  icon,
-  value,
-  label,
-  tone = "flag-1",
-  order = 0,
-}: {
-  icon: ReactNode;
-  value: ReactNode;
-  label: string;
-  tone?: "flag-1" | "flag-3" | "ember" | "violet";
-  order?: number;
-}) {
-  return (
-    <div className={`${s.tile} motion-enter`} data-tone={tone} style={{ "--motion-order": order } as CSSProperties}>
-      <span className={s.blob} aria-hidden="true">
-        {icon}
-      </span>
-      <strong className={s.tileValue}>{value}</strong>
-      <span className={s.tileLabel}>{label}</span>
-    </div>
-  );
-}
-
-/** What the mascot says: a rounded bubble with a tail toward it. */
-export function SpeechBubble({ children }: { children: ReactNode }) {
-  return (
-    <div className={`${s.bubble} motion-enter`} style={{ "--motion-order": 2 } as CSSProperties}>
-      {children}
-    </div>
   );
 }

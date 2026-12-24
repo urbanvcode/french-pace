@@ -27,7 +27,7 @@ test("paragraph ideas and grammar formulas insert only on explicit selection", a
   const conditional = list.getByRole("option", { name: "pourrions", exact: true });
   await expect(conditional).toBeVisible();
   await conditional.hover();
-  await expect(page.locator("[popover] em").filter({ hasText: "Grammaire" })).toBeVisible();
+  await expect(conditional).toHaveAttribute("aria-description", /verbe/);
   await conditional.click();
   await expect(editor).toHaveValue("si nous avions le temps, nous pourrions");
   await page.screenshot({ path: "test-results/paragraph-grammar-suggestions.png", fullPage: true });
@@ -287,7 +287,7 @@ test("construction continuations are optional and their explanations can be hidd
       { exact: true },
     ),
   ).toBeVisible();
-  const completion = await option.locator("span").innerText();
+  const completion = await option.locator("span").filter({ hasText: /\S/ }).innerText();
   await option.click();
   await expect(editor).toHaveValue(`Il faut que nous ${completion}`);
   await editor.fill("Ce texte est terminé.");
@@ -295,7 +295,7 @@ test("construction continuations are optional and their explanations can be hidd
   await expect(editor).toHaveValue("Ce texte est terminé.");
 });
 
-test("the card stays small, and one line under it says what the chosen one is", async ({
+test("the card stays small, and each line says what it is", async ({
   page,
 }) => {
   await page.goto("/text-analysis?mode=writing");
@@ -308,7 +308,8 @@ test("the card stays small, and one line under it says what the chosen one is", 
   });
   await expect(list).toBeVisible();
   await list.getByRole("option").last().hover();
-  await expect(page.locator("[popover]").filter({ has: list }).locator("em")).toBeVisible();
+  // What it is stands on its own line, as a picture that can be named.
+  await expect(list.getByRole("option").last().locator("[title]").first()).toBeVisible();
   await expect(list).not.toContainText("Votre vocabulaire");
   await expect(list).not.toContainText("«");
   await expect(list).not.toContainText("»");

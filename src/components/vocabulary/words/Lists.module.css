@@ -1,0 +1,109 @@
+/* SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0 */
+.loading {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  color: var(--ink-muted);
+  font-size: var(--type-md);
+}
+.lists {
+  display: grid;
+  gap: var(--space-3);
+  width: min(340px, 86vw);
+  padding: var(--space-4);
+}
+.listsHead {
+  display: grid;
+  gap: 2px;
+}
+.listsTitle {
+  color: var(--ink);
+  font-size: var(--type-xl);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+.listsWord {
+  color: var(--ink-muted);
+  font-size: var(--type-md);
+}
+.listRows {
+  display: grid;
+  gap: var(--space-1);
+  max-height: 280px;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+.listRow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+.listToggle {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+  min-height: 44px;
+  padding: var(--space-2) var(--space-3);
+  border: 0;
+  border-radius: var(--r-md);
+  background: transparent;
+  color: var(--ink);
+}
+.listToggle:hover:not(:disabled) {
+  background: var(--chip-fill);
+}
+.listToggle[aria-pressed="true"] {
+  background: var(--card-soft);
+}
+.listTick {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: var(--icon-lg);
+  height: var(--icon-lg);
+  border: var(--card-ring-width) solid var(--line-strong);
+  border-radius: var(--r-circle);
+  color: var(--card-ink);
+}
+.listToggle[aria-pressed="true"] .listTick {
+  border-color: var(--card-ink);
+}
+.listName {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-size: var(--type-base);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.listCount {
+  flex-shrink: 0;
+  color: var(--ink-muted);
+  font-size: var(--type-sm);
+}
+.listForm {
+  display: flex;
+  align-items: end;
+  gap: var(--space-1);
+}
+.listForm > label {
+  flex: 1;
+  min-width: 0;
+}
+.listsEmpty,
+.listsError {
+  margin: 0;
+  color: var(--ink-muted);
+  font-size: var(--type-md);
+  line-height: 1.45;
+}
+.listsError {
+  color: var(--state-incorrect-ink);
+}

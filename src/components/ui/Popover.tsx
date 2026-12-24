@@ -55,6 +55,8 @@ export default function Popover({
   const close = useCallback((returnFocus = true) => {
     setClosing(true);
     if (returnFocus) button.current?.focus({ preventScroll: true });
+    // Closed twice at once (a choice made, then the focus gone): one timer, so opening again can stop it.
+    if (timer.current) clearTimeout(timer.current);
     timer.current = setTimeout(() => {
       setOpen(false);
       setClosing(false);

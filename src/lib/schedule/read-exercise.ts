@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
+import { fairGaps } from "@/lib/atelier/fair-gaps";
 import { activityExerciseSchema, type ActivityExercise } from "./activity-content";
 
 export const EXERCISE_SCHEMA_VERSION = 1;
@@ -21,7 +22,7 @@ export function readExercise(row: { generatedJson: string; schemaVersion?: numbe
   catch { return { status: "unreadable", reason: "json" }; }
   const parsed = activityExerciseSchema.safeParse(value);
   return parsed.success
-    ? { status: "readable", exercise: parsed.data }
+    ? { status: "readable", exercise: parsed.data.format === "atelier" ? fairGaps(parsed.data) : parsed.data }
     : { status: "unreadable", reason: "shape" };
 }
 

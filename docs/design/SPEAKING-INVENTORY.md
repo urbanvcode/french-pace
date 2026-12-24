@@ -1,5 +1,7 @@
 # Speaking: everything it does (23 Dec 2026)
 
+> Part A is built (24 Dec 2026, 2.0.15). Where things ended up, when it differs from « Place » below: voices, versions and lines not recorded yet are in the Mission's voice panel; « Changer de rôle » is « Mon rôle » in the help marks, and the choice of person in Mission; « Adapter avec l'IA » is under that choice; the expression comes between choosing and saying (Choisir, Retenir, Dire), checked by itself with no « Vérifier »; an unfinished activity says at the end what is left. Part B is still to do.
+
 Read from the code before the redesign. Nothing here may disappear without the user's word. « Place » is where the new design puts it.
 
 ## A. The activity (`SpeakingActivityPlayer`, `flashcards/speaking/`)

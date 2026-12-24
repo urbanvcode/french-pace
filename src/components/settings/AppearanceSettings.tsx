@@ -16,6 +16,8 @@ import {
 import { readWordHoverStyle, saveWordHoverStyle, type WordHoverStyle } from "@/lib/word-hover-style";
 import FrostSetting from "./FrostSetting";
 import MenuLayoutSetting from "./MenuLayoutSetting";
+import SpeakingLookSetting from "./SpeakingLookSetting";
+import WordLookSetting from "./WordLookSetting";
 import PopupLookSetting from "./PopupLookSetting";
 import WonLookSetting from "./WonLookSetting";
 import DeckMoveSetting from "./DeckMoveSetting";
@@ -125,6 +127,8 @@ export default function AppearanceSettings() {
       <PopupLookSetting en={en} />
       <WonLookSetting en={en} />
       <DeckMoveSetting en={en} />
+      <SpeakingLookSetting en={en} />
+      <WordLookSetting en={en} />
       <SettingsPanel
       icon={<WordIcon size={iconSize.md} />}
         title={en ? "Words and reading" : "Mots et lecture"}

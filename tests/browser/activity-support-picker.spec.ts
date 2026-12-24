@@ -104,31 +104,11 @@ test("activity vocabulary series stay compact inside the brief and support searc
     name: "Créer une série pour cette activité",
     exact: true,
   });
-  await expect(creator.getByLabel("Mots de l’activité")).toContainText("un billet");
-  await expect(creator.getByLabel("Mots de l’activité").locator(":scope > span")).toHaveCount(3);
-  await expect(creator.getByRole("group", { name: "Catégories de thèmes" })).toHaveCount(0);
-  await expect(creator.getByRole("heading", { name: "Quels mots voulez-vous apprendre ?" })).toHaveCount(0);
-  await expect(creator.getByRole("button", { name: /Préparer ma demande IA|Générer les mots/ })).toBeInViewport();
-  await expect(creator).toContainText(
-    "Les fiches déjà enregistrées seront réutilisées.",
-  );
-  await expect(
-    creator.getByRole("heading", { name: "Vos séries", exact: true }),
-  ).toHaveCount(0);
-  expect(
-    await creator.evaluate(
-      (element) => element.scrollWidth > element.clientWidth,
-    ),
-  ).toBe(false);
-  const action = creator.getByRole("button", { name: /Préparer ma demande IA|Générer les mots/ });
-  await action.hover();
-  await expect(action).toHaveCSS("border-radius", "999px"); // the shared pill (--r-pill), not the old 12px square
-  await expect(action).toHaveCSS("background-image", "none");
-  await page.locator("html").evaluate((element) => { element.dataset.theme = "dark"; });
-  await action.hover();
-  await expect(action).toHaveCSS("background-image", "none");
-  await page.locator("html").evaluate((element) => { element.dataset.theme = "light"; });
-  await creator.screenshot({
-    path: test.info().outputPath("activity-series-creator-mobile.png"),
-  });
+  // The same sentence as in Séries, with the activity's words locked in.
+  await expect(creator).toContainText("Je voudrais");
+  await expect(creator).toContainText("un billet, réserver, découvrir");
+  await expect(creator.getByRole("textbox", { name: "Objectif du programme" })).toHaveValue("Découvrez les expressions de mobilité.");
+  await expect(creator.getByRole("button", { name: "Créer la série" })).toBeInViewport();
+  await page.keyboard.press("Escape");
+  await expect(creator).toHaveCount(0);
 });

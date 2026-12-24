@@ -86,6 +86,8 @@ export async function readConformance(page: Page, scope: string[]): Promise<Omit
           if (el.closest("[data-shelf]")) continue;
           // A panel's own edge, which folds it: a shared TooltipButton, but not a button in a row (23 Dec 2026).
           if (el.matches("[data-grip]")) continue;
+          // The shared TooltipButton on its own: the round marks of a path, a player or a line (24 Dec 2026).
+          if (el.matches("[data-tip]")) continue;
           if (el.closest(".interactive-word, .word-highlight, .global-word-menu, .tutor-word-menu")) continue;
           const own = `${el.className} ${el.parentElement?.className || ""}`;
           if (!sharedClass.test(own)) {

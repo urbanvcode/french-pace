@@ -1,0 +1,97 @@
+/* SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0 */
+.head {
+  display: grid;
+  align-items: center;
+  grid-template-columns: 1fr auto 1fr;
+  gap: var(--space-5);
+}
+.head h1 {
+  color: var(--title);
+  font-size: var(--type-6xl);
+  font-weight: 750;
+  letter-spacing: -0.045em;
+  line-height: 1;
+}
+.head > div {
+  display: flex;
+  gap: var(--space-6);
+}
+.head > div a {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  min-width: 5rem;
+  padding: 0;
+  color: var(--ink-muted);
+  font-size: var(--type-base);
+  font-weight: 600;
+}
+.head > div i {
+  display: grid;
+  place-items: center;
+  width: 3.75rem;
+  aspect-ratio: 1;
+  border-radius: var(--r-circle);
+  background: color-mix(in srgb, var(--surface-card) 48%, transparent);
+  color: var(--title);
+  transition: background var(--motion-base, 200ms), transform var(--motion-base, 200ms);
+}
+.head > div a:hover i {
+  background: color-mix(in srgb, var(--surface-card) 80%, transparent);
+}
+.head > div [aria-current] {
+  color: var(--ink);
+  font-weight: 750;
+}
+.head > div [aria-current] i {
+  background: var(--surface-card);
+  box-shadow: var(--shadow-2);
+  transform: scale(1.06);
+}
+/* Not a tab: a white button that leaves for Révision. */
+.review {
+  display: inline-flex;
+  align-items: center;
+  justify-self: end;
+  gap: var(--space-3);
+  padding: 5px var(--space-4) 5px 5px;
+  border-radius: var(--r-pill);
+  box-shadow: var(--shadow-1);
+  color: var(--ink);
+  font-size: var(--type-lg);
+  font-weight: 700;
+}
+.head .review {
+  background: var(--surface-card);
+}
+.review:hover {
+  box-shadow: var(--shadow-2);
+}
+.review i {
+  display: grid;
+  place-items: center;
+  width: 2.6rem;
+  aspect-ratio: 1;
+  border-radius: var(--r-circle);
+  background: var(--tint-2);
+  color: var(--title);
+}
+.review > svg {
+  color: var(--ink-muted);
+}
+@media (prefers-reduced-motion: reduce) {
+  .head > div [aria-current] i {
+    transform: none;
+  }
+}
+@media (max-width: 1000px) {
+  .head {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .head > div {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    flex-wrap: wrap;
+    gap: var(--space-4);
+  }
+}

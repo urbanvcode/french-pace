@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
+import { fairProgress } from "@/lib/atelier/fair-gaps";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { generate, turnDeadline, type Provider } from "@/lib/ai/client";
@@ -130,7 +131,7 @@ async function openAtelier(id: string) {
   const row = await db.scheduledActivityAttempt.findUniqueOrThrow({ where: { id } });
   const reading = readExercise(row);
   if (reading.status !== "readable" || reading.exercise.format !== "atelier") throw new Error("Cet atelier ne peut pas être ouvert.");
-  return { row, atelier: reading.exercise, progress: readProgress(row.responseJson) };
+  return { row, atelier: reading.exercise, progress: fairProgress(reading.exercise, readProgress(row.responseJson)) };
 }
 
 /** Grades one move on the atelier or the revanche it belongs to. The first answer is the one that counts. */
@@ -358,7 +359,7 @@ export function missedIn(row: StoredAttempt): NewWeakPoint[] {
   const activity: Activity = JSON.parse(row.activityJson);
   const exercise = reading.exercise;
   if (exercise.format === "atelier") {
-    const progress = readProgress(row.responseJson);
+    const progress = fairProgress(exercise, readProgress(row.responseJson));
     return weakFrom(activity, atelierResults(exercise, scoredSteps(exercise, progress), progress));
   }
   if (exercise.format !== "interactive" || !["grammar", "vocabulary"].includes(activity.skill)) return [];

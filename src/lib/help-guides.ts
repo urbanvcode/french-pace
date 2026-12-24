@@ -598,20 +598,20 @@ export const guides: Guide[] = [
     ),
     steps: [
       T(
-        "Cherchez un mot dans « Quel mot cherchez-vous ? » : une forme conjuguée ou une orthographe approximative marche aussi.",
-        "Search in « Quel mot cherchez-vous ? »: a conjugated form or approximate spelling works too.",
+        "Cherchez un mot en haut de « Dictionnaire » : une forme conjuguée ou une orthographe approximative marche aussi.",
+        "Search at the top of « Dictionnaire »: a conjugated form or approximate spelling works too.",
       ),
       T(
-        "« Vos fiches de vocabulaire » liste vos mots ; filtrez, triez et choisissez l'affichage (simplifié ou IPA).",
-        "« Vos fiches de vocabulaire » lists your words; filter, sort and choose the display (simplified or IPA).",
+        "« Mes mots » montre vos mots en cartes, en livre ou en tableau ; filtrez, triez, et touchez une prononciation pour passer à l'IPA.",
+        "« Mes mots » shows your words as cards, a book or a table; filter, sort, and touch a pronunciation to switch to IPA.",
       ),
       T(
-        "« Créer une série » fait une série de mots sur un sujet ; « Expressions » et « Repères essentiels » donnent le français courant et les bases.",
-        "« Créer une série » makes a word series on a topic; « Expressions » and « Repères essentiels » give everyday French and the basics.",
+        "« Séries » fait une série de mots sur un sujet ; « Expressions » et « Repères » donnent le français courant et les bases.",
+        "« Séries » makes a word series on a topic; « Expressions » and « Repères » give everyday French and the basics.",
       ),
       T(
-        "« Répertoire fréquent » parcourt les 5 000 mots les plus courants.",
-        "« Répertoire fréquent » browses the 5,000 most common words.",
+        "« Mots fréquents » parcourt les 5 000 mots les plus courants.",
+        "« Mots fréquents » browses the 5,000 most common words.",
       ),
     ],
     tips: [
@@ -620,8 +620,8 @@ export const guides: Guide[] = [
         "The quickest way to save a word: touch it in any text, then save it from its menu.",
       ),
       T(
-        "« Exporter ma collection » (dans Vocabulaire) télécharge vos fiches pour Anki, en CSV.",
-        "« Exporter ma collection » (in Vocabulary) downloads your cards for Anki, as CSV.",
+        "« Outils », puis « Exporter pour Anki » (dans Vocabulaire) télécharge vos fiches pour Anki, en CSV.",
+        "« Outils », then « Exporter pour Anki » (in Vocabulary) downloads your cards for Anki, as CSV.",
       ),
     ],
     problems: [
@@ -866,8 +866,8 @@ export const guides: Guide[] = [
     ),
     steps: [
       T(
-        "« Préparer ce que je dis » : Apprendre (quoi dire et ce que cela veut dire), Répéter à voix haute, Jouer la scène, puis Simuler l'épreuve.",
-        "« Préparer ce que je dis »: Apprendre (what to say and what it means), Répéter aloud, Jouer la scène, then Simuler the test.",
+        "« Préparer ce que je dis » : la Mission et le choix de la voix, Apprendre (choisir, retenir, dire), Répéter à voix haute, Jouer la scène de mémoire, puis Simuler l'épreuve. Chaque étape s'ouvre quand vous voulez.",
+        "« Préparer ce que je dis »: the Mission and the choice of voice, Apprendre (choose, remember, say), Répéter aloud, Jouer la scène from memory, then Simuler the test. Any step opens when you want.",
       ),
       T(
         "« Conversation libre » : parlez de ce que vous voulez ; l'application suit votre aisance et vos connecteurs.",
@@ -878,14 +878,14 @@ export const guides: Guide[] = [
         "« Leçons et épreuves »: exam situations with a preparation timer, the examiner's instructions and a marking grid.",
       ),
       T(
-        "« Changer de rôle » (dans Apprendre, Répéter et Jouer la scène) vous fait jouer l'autre personne, comme en TCF Tâche 2 ou TEF Section A.",
-        "« Changer de rôle » (in Apprendre, Répéter and Jouer la scène) lets you play the other person, as in TCF Task 2 or TEF Section A.",
+        "« Mon rôle » (dans Apprendre, Répéter et Jouer la scène) vous fait jouer l'autre personne, comme en TCF Tâche 2 ou TEF Section A.",
+        "« Mon rôle » (in Apprendre, Répéter and Jouer la scène) lets you play the other person, as in TCF Task 2 or TEF Section A.",
       ),
     ],
     tips: [
       T(
-        "En Jouer la scène et Simuler, l'examinateur peut vous interrompre ; « Si vous bloquez » donne des phrases pour repartir.",
-        "In Jouer la scène and Simuler, the examiner may interrupt; « Si vous bloquez » gives lines to get going again.",
+        "En Jouer la scène et Simuler, l'examinateur peut vous interrompre ; « Secours » donne des phrases pour repartir.",
+        "In Jouer la scène and Simuler, the examiner may interrupt; « Secours » gives lines to get going again.",
       ),
       T(
         "L'application ne juge pas votre prononciation par IA : elle vous aide à préparer et à pratiquer.",

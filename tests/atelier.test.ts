@@ -435,6 +435,46 @@ test("a gap shows no first-letter hint and asks to choose, not to write", () => 
   assert.equal(shown.moves[0].ask, "Choisissez le mot qui manque.");
 });
 
+test("a gap never shows its own word in brackets; an infinitive to conjugate stays", () => {
+  const step = (text: string, answer: string, choices: string[]): AtelierStep => ({ id: "u1", point: "p", text, result: "", moves: [typed(answer, choices)] });
+  const seen = (one: AtelierStep) => publicStep(one, emptyProgress()).text;
+  assert.equal(seen(step("Samuel veut ___ (se former) à la sécurité.", "se former", ["compétence", "se former", "une équipe"])), "Samuel veut ___ à la sécurité.");
+  assert.equal(seen(step("Elle cherche ___ (un salaire).", "un salaire", ["un stage", "un salaire"])), "Elle cherche ___.");
+  // « mission » and « une mission » can both be offered: each gap has its own form of the word.
+  assert.equal(seen(step("Brice reçoit encore une ___ (une mission) au centre.", "mission", ["compétence", "une mission", "mission", "un stage"])), "Brice reçoit encore une ___ au centre.");
+  assert.equal(seen(step("Hier, il ___ (partir) tôt.", "est parti", ["est parti", "partait", "partira"])), "Hier, il ___ (partir) tôt.");
+  assert.equal(seen(step("Demain, je ___ (partir).", "partirai", ["partirai", "partais", "partirais"])), "Demain, je ___ (partir).");
+});
+
+test("a vocabulary gap offers each word once, and its article gives nothing away", async () => {
+  const { fairGaps, fairProgress } = await import("../src/lib/atelier/fair-gaps");
+  const bank = ["compétence", "une mission", "mission", "un stage", "se former"];
+  const use = (id: string, text: string, answer: string, result: string): AtelierStep => ({ id, point: "p", text, result, moves: [typed(answer, bank)] });
+  const points = ["une mission", "une compétence", "se former"].map((label, index) => ({ id: `p${index}`, label, rule: "r", example: "e" }));
+  const steps = [
+    use("u1", "Le centre confie à Brice ___ : aider.", "une mission", "Le centre confie à Brice une mission : aider."),
+    use("u2", "Brice reçoit encore une ___ au centre.", "mission", "Brice reçoit encore une mission au centre."),
+    use("u3", "Cette ___ protège les habitants.", "compétence", "Cette compétence protège les habitants."),
+    use("u4", "Samuel veut ___ .", "se former", "Samuel veut se former ."),
+  ];
+  const fair = fairGaps({ skill: "vocabulary", points, use: { bank: [], steps } } as unknown as Atelier);
+  const learned = ["une compétence", "une mission", "un stage", "se former"];
+  const seen = fair.use.steps.map((step) => [step.text, step.moves[0].kind === "type" && step.moves[0].answer, step.moves[0].kind === "type" && step.moves[0].choices]);
+  assert.deepEqual(seen, [
+    [steps[0].text, "une mission", learned],
+    ["Brice reçoit encore ___ au centre.", "une mission", learned],
+    [steps[2].text, "compétence", ["compétence", "mission", "stage", "se former"]],
+    [steps[3].text, "se former", learned],
+  ]);
+  // Every gap filled still reads as its sentence, and doing it twice changes nothing.
+  for (const step of fair.use.steps) assert.equal(step.moves[0].kind === "type" && step.text.replace("___", step.moves[0].answer), step.result);
+  assert.deepEqual(fairGaps(fair), fair);
+  // « une mission » was marked wrong beside « encore une ___ »: it is right now; a wrong word stays wrong.
+  const before = { ...emptyProgress(), answers: { "u2.0": { answer: "une mission", right: false, helped: false }, "u3.0": { answer: "mission", right: false, helped: false } } };
+  const after = fairProgress(fair, before);
+  assert.deepEqual([after.answers["u2.0"].right, after.answers["u3.0"].right], [true, false]);
+});
+
 test("elimination: past forms among future ones, adverb hints and two-option banks are refused", async () => {
   const { eliminationIssues } = await import("../src/lib/atelier/check");
   const base = structuredClone(grammar);

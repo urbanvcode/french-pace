@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 "use client";
+import "./WordFrequency.css";
 import { useEffect, useId, useRef, useState } from "react";
 import SurfaceButton from "@/components/ui/SurfaceButton";
 import ControlButton from "@/components/ui/ControlButton";

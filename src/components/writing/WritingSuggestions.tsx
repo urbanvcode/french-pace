@@ -1,23 +1,29 @@
 // SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 "use client";
 import type { WritingActivityContext } from "@/lib/writing/activity-context";
-import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type RefObject } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState, type RefObject } from "react";
 import { createPortal } from "react-dom";
-import { AiIcon, ConstructionIcon, PhrasesIcon, SavedWordIcon, WordIcon, iconSize } from "@/components/ui/icons";
+import { AiIcon, ConstructionIcon, PhrasesIcon, SavedWordIcon, WordIcon, iconSize, partOfSpeechIcons } from "@/components/ui/icons";
 import { motionMs } from "@/lib/motion";
 import SurfaceButton from "@/components/ui/SurfaceButton";
 import ControlButton from "@/components/ui/ControlButton";
 import WritingSuggestionOptions from "./WritingSuggestionOptions";
-import { suggestionType, type SuggestionType } from "@/lib/writing/suggestion-types";
+import { suggestionType } from "@/lib/writing/suggestion-types";
 import { useWritingSuggestionsPreference } from "@/lib/writing/suggestion-preferences";
 import { suggestionKey, type WritingSuggestion } from "@/lib/writing/suggestions";
 import s from "./WritingSuggestions.module.css";
 
-const LOOKS: Record<SuggestionType, { name: string; tone: string; Icon: typeof WordIcon }> = {
-  word: { name: "Mot", tone: "var(--tint-flag-a)", Icon: WordIcon },
-  expression: { name: "Expression", tone: "var(--skill-writing)", Icon: PhrasesIcon },
-  construction: { name: "Grammaire", tone: "var(--skill-grammar)", Icon: ConstructionIcon },
-};
+/** What a suggestion is, said in front of it: its part of speech for one word, or that it is an expression. */
+function kindOf(item: WritingSuggestion) {
+  const type = suggestionType(item);
+  if (type === "expression" || /\s/u.test(item.text.trim())) return type === "construction" ? "grammaire" : "expression";
+  return item.part || (type === "construction" ? "grammaire" : "mot");
+}
+/** Its picture, quiet in front of the word; its name comes when it is pointed at. */
+function Kind({ name }: { name: string }) {
+  const Icon = name === "expression" || name === "locution" ? PhrasesIcon : name === "grammaire" ? ConstructionIcon : partOfSpeechIcons[name] ?? WordIcon;
+  return <span className={s.kind} title={name[0].toUpperCase() + name.slice(1)}><Icon size={iconSize.md} aria-hidden="true" /></span>;
+}
 /** What a rule says, in marks: its name, then the pattern it follows. */
 const RULES: [RegExp, string, string[]][] = [
   [/hypothèse|si \+ imparfait/i, "Hypothèse", ["si", "imparfait", "conditionnel"]],
@@ -97,16 +103,15 @@ const typedOf = (view: View, item: WritingSuggestion) => {
   const written = view.value.slice(view.cursor - item.deleteBefore, view.cursor);
   return item.text.toLowerCase().startsWith(written.toLowerCase()) ? item.text.slice(0, written.length) : "";
 };
-/** About the chosen one: what it is, its rule as a pattern, the rule in words, and whether it is a word of yours. */
+/** Under the list, only when there is something to learn: the rule at work, as a pattern and in words. */
 function About({ item, why }: { item: WritingSuggestion; why: boolean }) {
   const hint = item.hint?.replace(/[«»<>]/g, "").replace(/\s+/g, " ").trim();
   const rule = hint ? RULES.find(([pattern]) => pattern.test(hint)) : undefined;
-  const { Icon, name, tone } = LOOKS[suggestionType(item)];
+  if (!rule && !(why && hint)) return null;
   return (
-    <div className={s.about} style={{ "--tone": tone } as CSSProperties} aria-live="polite">
-      <span className={s.rule}><em><Icon size={iconSize.sm} aria-hidden="true" />{rule?.[1] ?? name}</em>{rule?.[2].map((piece, index) => <b key={piece}>{index > 0 && <u aria-hidden="true">+</u>}{piece}</b>)}</span>
+    <div className={s.about} aria-live="polite">
+      {rule && <span className={s.rule}><em><ConstructionIcon size={iconSize.sm} aria-hidden="true" />{rule[1]}</em>{rule[2].map((piece, index) => <b key={piece}>{index > 0 && <u aria-hidden="true">+</u>}{piece}</b>)}</span>}
       {why && hint && <small>{hint}</small>}
-      {item.kind === "saved" && <span className={s.mine}><SavedWordIcon size={iconSize.sm} aria-hidden="true" />Dans mon vocabulaire</span>}
     </div>
   );
 }
@@ -532,10 +537,9 @@ export default function WritingSuggestions({
                       id={`${id}-${index}`}
                       role="option"
                       className={s.option}
-                      style={{ "--tone": LOOKS[suggestionType(item)].tone } as CSSProperties}
                       data-on={on || undefined}
                       aria-label={item.text}
-                      aria-description={mine ? "Dans mon vocabulaire" : undefined}
+                      aria-description={mine ? `${kindOf(item)}, dans mon vocabulaire` : kindOf(item)}
                       aria-selected={shown.selected === index}
                       tabIndex={-1}
                       onPointerDown={(event) => event.preventDefault()}
@@ -543,8 +547,9 @@ export default function WritingSuggestions({
                       onMouseMove={() => view && view.selected !== index && setView({ ...view, selected: index })}
                       onClick={() => view && accept(index)}
                     >
+                      <Kind name={kindOf(item)} />
                       <span className={s.text}><i>{written}</i>{item.text.slice(written.length)}</span>
-                      {mine && <SavedWordIcon size={iconSize.sm} className={s.saved} aria-hidden="true" />}
+                      {mine && <span className={s.saved} title="Dans mon vocabulaire"><SavedWordIcon size={iconSize.sm} aria-hidden="true" /></span>}
                       {on && <kbd aria-hidden="true">Tab</kbd>}
                     </SurfaceButton>
                   );

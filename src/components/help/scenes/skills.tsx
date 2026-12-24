@@ -286,7 +286,7 @@ function Speaking({ lang }: SceneProps) {
           <Cap>{L(lang, "À vous de parler", "Your turn to speak")}</Cap>
         </Card>
         <Pill icon={SwapRoleIcon} className={k.in} style={at(7.6)} tone="speaking">
-          {L(lang, "Changer de rôle", "Swap roles")}
+          {L(lang, "Mon rôle", "My role")}
         </Pill>
       </span>
     </div>

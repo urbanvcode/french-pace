@@ -1,0 +1,206 @@
+/* SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0 */
+/* Two people face each other; whoever's turn it is stands out. */
+.now > * {
+  transition: opacity var(--motion-emphasis);
+}
+.now[data-turn="them"] > [data-side="me"],
+.now[data-turn="me"] > [data-side="them"] > div:first-child {
+  opacity: 0.58;
+}
+.now > .them {
+  position: sticky;
+  top: var(--space-6);
+}
+.them {
+  display: grid;
+  align-content: start;
+  gap: var(--space-5);
+}
+[data-moment]:not(.now) > .them {
+  width: 100%;
+}
+.now .them > div {
+  width: auto;
+  max-width: none;
+  transition: opacity var(--motion-emphasis);
+}
+.now .them > div:first-child > header {
+  flex-wrap: wrap;
+}
+.now .them > div:first-child > header > svg,
+.mine > div > header > svg {
+  flex: none;
+  width: 7rem;
+  height: 7rem;
+  margin-right: calc(100% - 7rem);
+}
+.now > .mine > div:not([role]) {
+  justify-self: stretch;
+  width: auto;
+  max-width: none;
+}
+.mine > div > header {
+  flex-wrap: wrap;
+}
+.now .mine > div p {
+  font-size: var(--type-3xl);
+  line-height: 1.3;
+}
+/* What she adds without warning. */
+.press {
+  padding: var(--space-4) var(--space-5);
+  border-radius: var(--r-xs) var(--r-xl) var(--r-xl);
+  background: color-mix(in srgb, var(--screen-tint) 14%, var(--surface-card));
+}
+.press header > b {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.now .them > .press p {
+  font-size: var(--type-2xl);
+}
+.mine {
+  display: grid;
+  align-content: start;
+  justify-items: start;
+  gap: var(--space-2);
+}
+.mine > header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 2.25rem;
+  color: var(--title);
+  font-size: var(--type-lg);
+  font-weight: 700;
+}
+.mine h2 {
+  color: var(--title);
+  font-size: var(--type-4xl);
+  font-weight: 750;
+  line-height: 1.15;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+}
+.now .mine > p {
+  color: var(--ink-muted);
+  font-size: var(--type-xl);
+  font-weight: 450;
+  line-height: 1.45;
+  letter-spacing: 0;
+}
+.mine > small {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+.mine > small svg {
+  color: var(--screen-tint);
+}
+/* Your clock: the ring empties second by second; a press says you are done. */
+.clock {
+  position: relative;
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 2px;
+  width: 7rem;
+  height: 7rem;
+  border-radius: var(--r-circle);
+  background: color-mix(in srgb, var(--screen-tint) 12%, var(--surface-card));
+  color: var(--screen-tint);
+}
+.clock:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--screen-tint) 22%, var(--surface-card));
+}
+.clock svg:first-child {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+}
+.clock circle {
+  fill: none;
+  stroke: color-mix(in srgb, var(--screen-tint) 20%, var(--surface-card));
+  stroke-width: 5;
+}
+.clock circle + circle {
+  stroke: var(--screen-tint);
+  stroke-linecap: round;
+  transition: stroke-dashoffset 1s linear;
+}
+.clock b {
+  color: var(--title);
+  font-size: var(--type-2xl);
+  font-variant-numeric: tabular-nums;
+  font-weight: 750;
+  line-height: 1;
+}
+.clock[data-low] circle + circle {
+  stroke: var(--state-incorrect);
+}
+.also {
+  padding-bottom: var(--space-3);
+  opacity: 0.75;
+}
+.now .mine > .also p {
+  font-size: var(--type-xl);
+}
+.felt {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-4);
+}
+.felt b {
+  margin-right: var(--space-2);
+  font-size: var(--type-lg);
+  font-weight: 650;
+}
+.felt button,
+.again button {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 2.6rem;
+  padding: 0 var(--space-5);
+  border-radius: var(--r-pill);
+  background: color-mix(in srgb, var(--screen-tint) 10%, var(--surface-card));
+  color: color-mix(in srgb, var(--screen-tint) 70%, var(--ink));
+  font-size: var(--type-lg);
+  font-weight: 650;
+}
+:is(.felt, .again) button:hover {
+  background: color-mix(in srgb, var(--screen-tint) 18%, var(--surface-card));
+}
+.felt button[aria-checked="true"] {
+  background: color-mix(in srgb, var(--screen-tint) 32%, var(--surface-card));
+}
+.again {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-2);
+  max-width: 46rem;
+  margin: var(--space-3) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.curtain > div:first-child {
+  gap: var(--space-6);
+  margin: 0 0 var(--space-3);
+}
+.curtain > div:first-child svg {
+  width: 8.5rem;
+  height: 8.5rem;
+}
+.curtain p {
+  max-width: 40rem;
+  line-height: 1.5;
+}
+.closing {
+  padding-bottom: var(--space-6);
+}

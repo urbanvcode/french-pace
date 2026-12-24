@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0 */
-/* Pieces of the gamified layer: confetti, the week of flames, stat tiles, the bubble. */
+/* Pieces of the gamified layer: confetti and the week of flames. */
 
 /* Confetti */
 /* Where the burst starts: the parent's box, measured when it plays. */
@@ -12,7 +12,7 @@
 .confetti {
   position: fixed;
   inset: 0;
-  z-index: 90;
+  z-index: 1460;
   overflow: hidden;
   pointer-events: none;
 }
@@ -163,76 +163,6 @@
     transform: scale(1.25);
   }
 }
-
-/* Stat tiles */
-.tile {
-  display: grid;
-  justify-items: center;
-  gap: var(--space-1);
-  padding: var(--space-3) var(--space-2);
-  border: 1px solid var(--line);
-  border-radius: var(--r-lg);
-  background: var(--surface-soft);
-  text-align: center;
-  --tile-tone: var(--flag-1);
-}
-.tile[data-tone="flag-3"] {
-  --tile-tone: var(--flag-3);
-}
-.tile[data-tone="ember"] {
-  --tile-tone: var(--streak-ember);
-}
-.tile[data-tone="violet"] {
-  --tile-tone: var(--streak-violet);
-}
-/* The icon in a soft circle of its tint (the compact menu's style). */
-.blob {
-  display: grid;
-  place-items: center;
-  width: var(--space-6);
-  height: var(--space-6);
-  border-radius: var(--r-circle);
-  background: color-mix(in srgb, var(--tile-tone) var(--tint-share), transparent);
-  color: var(--tile-tone);
-}
-:global(html[data-theme="dark"]) .tile[data-tone="flag-1"] {
-  --tile-tone: var(--flag-1-bright);
-}
-.tileValue {
-  font-size: var(--type-lg);
-  font-weight: 700;
-  letter-spacing: -0.01em;
-  line-height: 1.1;
-}
-.tileLabel {
-  color: var(--ink-muted);
-  font-size: var(--type-xs);
-}
-
-/* Speech bubble */
-.bubble {
-  position: relative;
-  padding: var(--space-3) var(--space-4);
-  border: 1px solid var(--line-strong);
-  border-radius: var(--r-lg);
-  background: var(--surface-card);
-  color: var(--ink);
-  font-size: var(--type-sm);
-  line-height: 1.4;
-}
-.bubble::before {
-  content: "";
-  position: absolute;
-  top: 50%;
-  left: calc(var(--space-2) * -1 - 1px);
-  width: var(--space-3);
-  height: var(--space-3);
-  border-bottom: 1px solid var(--line-strong);
-  border-left: 1px solid var(--line-strong);
-  background: var(--surface-card);
-  transform: translateY(-50%) rotate(45deg);
-}
-
 
 @media (prefers-reduced-motion: reduce) {
   .piece,

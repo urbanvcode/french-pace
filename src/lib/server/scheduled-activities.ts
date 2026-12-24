@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
+import { fairProgress } from "@/lib/atelier/fair-gaps";
 import { castFor, castNamesIn, castPrompt } from "@/lib/schedule/cast-names";
 import { fromActivityQuestion, type ActivityQuestion } from "@/lib/quiz/activity-adapter";
 import { activityResultsFrom, stableMatchRights } from "@/lib/schedule/activity-results";
@@ -9,6 +10,7 @@ import {
   chosenOption,
   emptySpeakingProgress,
   mergeSpeakingProgress,
+  modelOptionIndex,
   speakingMomentReady,
   normalizeSpeakingTaskMetadata,
   scoreSpeakingExercise,
@@ -588,6 +590,17 @@ function publicSpeakingExercise(
   };
 }
 
+/** What the learner's side says in each moment when no way is chosen yet. Asked for only when a
+ * later step is opened: the attempt itself keeps the answers of open moments back. */
+export async function speakingModelLines(id: string) {
+  const exercise = requireExercise(await db.scheduledActivityAttempt.findUniqueOrThrow({ where: { id } }));
+  if (exercise.format !== "speaking") throw new Error("Cette activité n’est pas une activité orale.");
+  return exercise.turns.map((turn) => {
+    const { french, english, parts } = turn.options[Math.max(0, modelOptionIndex(turn))];
+    return { french, english, ...(parts ? { parts } : {}) };
+  });
+}
+
 /** The review and grades of a corrected attempt. A failure here must not stop the attempt opening. */
 async function activityQuizResults(id: string, questions: readonly unknown[]) {
   try {
@@ -612,7 +625,7 @@ export async function activityAttemptView(id: string) {
     displayExercise?.format === "speaking"
       ? publicSpeakingExercise(displayExercise, attempt.responseJson, attempt.status === "completed")
       : displayExercise?.format === "atelier"
-      ? publicAtelier(displayExercise, readProgress(attempt.responseJson))
+      ? publicAtelier(displayExercise, fairProgress(displayExercise, readProgress(attempt.responseJson)))
       : displayExercise && displayExercise.format !== "writing"
       ? {
           ...displayExercise,
@@ -665,10 +678,10 @@ export async function activityAttemptView(id: string) {
     unreadable,
     responses: unreadable || exercise?.format === "speaking" || exercise?.format === "atelier" ? {} as Record<string, string> : JSON.parse(attempt.responseJson) as Record<string, string>,
     speakingProgress: exercise?.format === "speaking" ? checkedSpeakingProgress(exercise, attempt.responseJson === "{}" ? emptySpeakingProgress(exercise) : JSON.parse(attempt.responseJson)) : null,
-    atelierProgress: exercise?.format === "atelier" ? { ...readProgress(attempt.responseJson), ...(ownWords ? { production: ownWords.text.slice(0, 2000) } : {}) } : null,
+    atelierProgress: exercise?.format === "atelier" ? { ...fairProgress(exercise, readProgress(attempt.responseJson)), ...(ownWords ? { production: ownWords.text.slice(0, 2000) } : {}) } : null,
     atelierResults:
       exercise?.format === "atelier" && attempt.status === "completed"
-        ? atelierResults(exercise, scoredSteps(exercise, readProgress(attempt.responseJson)), readProgress(attempt.responseJson))
+        ? atelierResults(exercise, scoredSteps(exercise, fairProgress(exercise, readProgress(attempt.responseJson))), fairProgress(exercise, readProgress(attempt.responseJson)))
         : null,
     revision: attempt.revision,
     feedback: !unreadable && attempt.feedbackJson ? readActivityFeedback(attempt.feedbackJson) : null,

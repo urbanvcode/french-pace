@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
+import { fairGaps } from "./fair-gaps";
 import { z } from "zod";
 import { NonRetryableValidationError, generateValidatedJson, parseClosedJson } from "@/lib/ai/validated-json";
 import { listeningSimilarity } from "@/lib/schedule/listening-quality";
 import { atelierIssues, balanceIssues, explanationIssues, stepIssues } from "./check";
-import { gradeMove, moveOrder } from "./engine";
+import { gradeMove, moveOrder, withoutHints } from "./engine";
 import { guessPrompt } from "./guess";
 import { atelierPrompt, atelierRepairPrompt, atelierRewritePrompt, revanchePrompt, solverPrompt, type AtelierRequest, type AtelierSize, type RevancheTarget } from "./prompt";
 import { ATELIER_ROUNDS, allSteps, atelierSchema, atelierStepSchema, type Atelier, type AtelierRound, type AtelierStep } from "./schema";
@@ -208,7 +209,12 @@ export async function writeAtelier(request: AtelierRequest, call: AtelierCall, s
     // A typed question's wording can give the form away, so the app writes it.
     for (const step of atelier.use.steps)
       for (const move of step.moves) if (move.kind === "type") move.ask = request.skill === "grammar" ? "Choisissez la forme qui convient." : "Choisissez le mot qui manque. Un mot peut revenir ; certains ne servent pas.";
-    if (request.skill === "vocabulary") shareBank(atelier);
+    if (request.skill === "vocabulary") {
+      shareBank(atelier);
+      atelier.use.steps = fairGaps(atelier).use.steps;
+      // Before the two readings, so they judge the sentence as the learner will see it.
+      for (const step of allSteps(atelier)) step.text = withoutHints(step);
+    }
     const checked = atelierIssues(atelier, request.size);
     checked.issues.push(...missing);
     // « avait acheté / avait achetés » under a rule about tenses asks nothing about the rule.

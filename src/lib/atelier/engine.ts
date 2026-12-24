@@ -239,6 +239,29 @@ function reasonOf(step: AtelierStep, move: AtelierMove, right: boolean, { points
   return right ? move.why : `${told} ${move.why}`;
 }
 const LETTER_HINT = /(_{2,})\s*\(\s*\p{L}{1,3}\s*(?:…|\.{2,3})\s*\)/gu;
+const WORD_HINT = /(_{2,})\s*\(([^()]{2,60})\)/gu;
+/** A word without its article or « se », its accents or its ending: what « se former », « se forme » and « former » share. */
+const stemOf = (value: string) => {
+  const core = value.normalize("NFD").replace(/\p{M}/gu, "").toLocaleLowerCase("fr").trim().replace(/^(?:(?:les|la|le|une|un|des|du|se|me|te|nous|vous)\s+|[lsmtd][’'])/u, "");
+  return core.slice(0, Math.max(4, core.length - 2));
+};
+/**
+ * The text without a hint that gives its gap away (the user, 24 Dec 2026): « veut ___ (se former) »
+ * beside a bank of other words. A hint every choice shares stays, as in a word's family.
+ */
+export function withoutHints(step: Pick<AtelierStep, "text" | "moves">, skill?: string) {
+  const text = step.text.replace(LETTER_HINT, "$1");
+  // In grammar the infinitive says which verb to put in its form.
+  if (skill === "grammar") return text;
+  return text.replace(WORD_HINT, (whole, gap: string, hint: string) => {
+    const stem = stemOf(hint);
+    const shown = step.moves.some((move) => {
+      const [answer, all] = move.kind === "type" ? [move.answer, move.choices] : move.kind === "choice" ? [move.options[move.correct], move.options] : [undefined, []];
+      return !!answer && stemOf(answer).startsWith(stem.slice(0, 4)) && (stemOf(answer).startsWith(stem) || stem.startsWith(stemOf(answer))) && !all.every((option) => stemOf(option).startsWith(stem) || stem.startsWith(stemOf(option)));
+    });
+    return shown ? gap : whole;
+  });
+}
 export type PublicMove = { kind: AtelierMove["kind"]; ask: string; options?: string[]; parts?: string[]; choices?: string[]; count?: number } & Answered;
 /**
  * The order a turn's questions are answered in: its gap first when a question about the word,
@@ -272,7 +295,7 @@ export function publicStep(step: AtelierStep, progress: AtelierProgress, told: T
     point: step.point,
     label: step.label,
     // A first-letter hint, « ___ (b…) », gives the word away beside its word bank (the user, 11 Dec 2026).
-    text: step.text.replace(LETTER_HINT, "$1"),
+    text: withoutHints(step, told.skill),
     audio: step.audio,
     order: moveOrder(step),
     ...(done ? { result: step.result } : {}),

@@ -94,46 +94,32 @@ export default function WordCardOverlay() {
     })();
     return () => controller.abort();
   }, [id]);
+  // The card brings its own window; until its word is there, or when it can't be had, this one says so.
+  const loaded = word?.id === id;
   useEffect(() => {
     const element = dialog.current;
-    if (!id || !element) return;
+    if (!id || loaded || !element) return;
     element.showModal();
     return () => element.close();
-  }, [id]);
+  }, [id, loaded]);
   if (!id) return null;
+  if (word && loaded) return <WordCard key={id} word={word} modalOnly initialOpen onClose={() => setId(null)} />;
   return createPortal(
     <dialog
       ref={dialog}
-      role="presentation"
       className="word-card-overlay-host"
+      aria-label="Ouvrir la fiche"
       onCancel={(event) => {
         event.preventDefault();
         setId(null);
       }}
     >
-      {word?.id === id ? (
-        <WordCard
-          key={id}
-          word={word}
-          modalOnly
-          initialOpen
-          onClose={() => setId(null)}
-        />
-      ) : (
-        <div
-          className="panel"
-          role="dialog"
-          aria-modal="true"
-          aria-label="Ouvrir la fiche"
-        >
-          <p role={error ? "alert" : "status"}>
-            {error || "Ouverture de la fiche…"}
-          </p>
-          <ControlButton icon={<CloseIcon size={iconSize.md} aria-hidden />} onClick={() => setId(null)}>
-            Fermer
-          </ControlButton>
-        </div>
-      )}
+      <div className="panel">
+        <p role={error ? "alert" : "status"}>{error || "Ouverture de la fiche…"}</p>
+        <ControlButton size="comfortable" icon={<CloseIcon size={iconSize.md} />} onClick={() => setId(null)}>
+          Fermer
+        </ControlButton>
+      </div>
     </dialog>,
     document.body,
   );

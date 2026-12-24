@@ -1,175 +1,300 @@
 /* SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0 */
-/* The day's first moment: a glass panel centred over a softly dimmed page. The app's own look; the
- * mascot, the big number and the flames carry the play. Tokens only. */
+/* The day's greeting: a wide window in two halves, the fire on its own colour, then what the day holds. */
+.door :is(h2, p, ol, ul, figure) {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.door i {
+  font-style: normal;
+}
 .layer {
   position: fixed;
+  z-index: 1450;
   inset: 0;
-  z-index: 70;
-  overflow: hidden;
   display: grid;
   place-items: center;
-  padding: var(--space-4);
+  padding: var(--space-5);
 }
-.backdrop {
+.veil {
   position: absolute;
   inset: 0;
-  background: color-mix(in srgb, var(--ink) 22%, transparent);
+  background: color-mix(in srgb, var(--ink) 30%, transparent);
   animation: motion-fade-in var(--motion-enter) var(--motion-ease-out) both;
 }
-.card.card {
+.door {
+  --tone: var(--streak-ember);
+  --strong: color-mix(in srgb, var(--tone) 62%, var(--ink));
+  --soft: color-mix(in srgb, var(--tone) 14%, var(--surface-card));
+  --field: color-mix(in srgb, var(--tone) 26%, var(--surface-card));
   position: relative;
   display: grid;
-  width: min(28rem, 100%);
-  max-height: calc(100dvh - var(--space-6));
-  /* Only a window too short for the card scrolls it, up and down, never sideways. */
-  overflow-x: hidden;
-  overflow-y: auto;
-  overscroll-behavior: contain;
+  grid-template-columns: 24rem minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) auto;
+  width: min(66rem, 100%);
+  max-height: 100%;
+  overflow: hidden auto;
   border-radius: var(--r-xl);
+  background: var(--surface-card);
+  box-shadow: var(--shadow-3);
   color: var(--ink);
+  outline: none;
+  animation: open var(--motion-slow-reveal) var(--motion-ease-out) both;
+}
+.door[data-kind="joker"] {
+  --tone: var(--tint-flag-a);
+}
+.fire {
+  position: relative;
+  display: grid;
+  grid-row: 1 / -1;
+  align-content: center;
+  justify-items: center;
+  overflow: hidden;
+  padding: var(--space-6) var(--space-4);
+  background: var(--field);
+  color: var(--strong);
+}
+.fire > strong {
+  margin-bottom: var(--space-5);
+  font-size: calc(var(--type-8xl) * 1.7);
+  font-weight: 750;
+  line-height: 0.8;
+  letter-spacing: -0.08em;
+}
+.fire > b {
+  font-size: var(--type-3xl);
+  font-weight: 750;
+  letter-spacing: -0.035em;
+}
+.day {
+  display: grid;
+  align-content: center;
+  gap: var(--space-6);
+  padding: var(--space-6) var(--space-6);
+}
+.door .saying {
+  padding: var(--space-4) var(--space-5);
+  border-radius: var(--r-lg);
+  background: var(--soft);
+}
+.door footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  padding: var(--space-4) var(--space-5);
+  background: var(--soft);
+}
+
+.title h2 {
+  color: var(--strong);
+  font-size: var(--type-5xl);
+  font-weight: 750;
+  line-height: 1;
+  letter-spacing: -0.045em;
+}
+.title p {
+  margin-top: var(--space-3);
+  font-size: var(--type-xl);
+}
+.saying figcaption {
+  color: var(--strong);
+  font-size: var(--type-base);
+  font-weight: 700;
+}
+.saying b {
+  display: block;
+  font-size: var(--type-2xl);
+  font-weight: 750;
+  letter-spacing: -0.025em;
+}
+.saying p {
+  color: var(--ink-muted);
+  font-size: var(--type-lg);
+}
+.facts {
+  display: flex;
+  gap: var(--space-6);
+}
+.facts li {
+  display: grid;
+}
+.facts strong {
+  color: var(--strong);
+  font-size: var(--type-2xl);
+  font-weight: 750;
+  line-height: 1.2;
+  letter-spacing: -0.03em;
+}
+.facts span {
+  color: var(--ink-muted);
+  font-size: var(--type-base);
+}
+
+/* ---- the week, on one line of fire ---- */
+.week {
+  display: flex;
+}
+.week li {
+  position: relative;
+  display: grid;
+  flex: 1;
+  justify-items: center;
+  gap: var(--space-2);
+  min-width: calc(var(--flame) * 1.2);
+}
+.week li[data-joined]::before {
+  position: absolute;
+  top: calc(var(--flame) / 2 - 3px);
+  left: 50%;
+  width: 100%;
+  height: 6px;
+  background: color-mix(in srgb, var(--tone) 55%, var(--surface-card));
+  content: "";
+}
+.week i {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: var(--flame);
+  height: var(--flame);
+  border-radius: var(--r-circle);
+  background: color-mix(in srgb, var(--tone) 12%, var(--surface-card));
+  color: var(--strong);
+}
+.week li:is([data-state^="done"], [data-state="today-done"], [data-state="joker"]) i {
+  background: var(--surface-card);
+}
+.week li[data-state^="today"] i {
+  background: var(--surface-card);
+  outline: 4px solid var(--tone);
+}
+.week li:is([data-state="later"], [data-state="missed"]) i {
+  scale: 0.5;
+  background: color-mix(in srgb, var(--tone) 34%, var(--surface-card));
+}
+.week li[data-state="missed"] i {
+  background: color-mix(in srgb, var(--ink) 18%, var(--surface-card));
+}
+:is(.week, .bars) small {
+  font-size: var(--type-base);
+  font-weight: 650;
+}
+.week li[data-state^="today"] small {
+  color: var(--strong);
+  font-weight: 800;
+}
+.bars {
+  display: flex;
+  gap: var(--space-3);
+  height: 7.5rem;
+}
+.bars li {
+  display: grid;
+  flex: 1;
+  grid-template-rows: minmax(0, 1fr) auto;
+  align-items: end;
+  justify-items: center;
+  gap: var(--space-1);
+  min-width: 2.6rem;
+}
+.bars i {
+  width: 100%;
+  height: calc(var(--share) * 100%);
+  border-radius: var(--r-sm);
+  background: color-mix(in srgb, var(--tone) 48%, var(--surface-card));
+  transform-origin: bottom;
+  animation: rise var(--motion-slow-reveal) var(--motion-ease-out) calc(var(--motion-stagger) * var(--motion-order)) both;
+}
+.bars i[data-best] {
+  background: var(--tone);
+}
+
+/* ---- what to press ---- */
+.act {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  padding: 6px 6px 6px var(--space-5);
+  border-radius: var(--r-pill);
+  color: var(--strong);
+  font-size: var(--type-xl);
+  font-weight: 750;
+  white-space: nowrap;
+  transition: background var(--motion-slow);
+}
+.act:hover {
+  background: color-mix(in srgb, var(--surface-card) 45%, transparent);
+}
+.act i {
+  display: grid;
+  place-items: center;
+  width: 3.4rem;
+  aspect-ratio: 1;
+  border-radius: var(--r-circle);
+  background: var(--surface-card);
+  box-shadow: var(--shadow-1);
+}
+.act[data-quiet] {
+  font-size: var(--type-lg);
+  font-weight: 600;
+}
+.act[data-quiet] i {
+  display: none;
+}
+.act[data-quiet] {
+  padding: var(--space-3) var(--space-4);
 }
 .close {
   position: absolute;
-  top: var(--space-3);
-  right: var(--space-3);
-  z-index: 3;
-}
-.hero {
+  z-index: 2;
+  top: var(--space-4);
+  right: var(--space-4);
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  align-items: center;
-  gap: var(--space-4);
-  padding: var(--space-6) var(--space-6) 0;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: var(--r-circle);
+  color: var(--strong);
 }
-.meaning {
-  display: block;
-  margin-top: var(--space-1);
-  color: var(--ink-muted);
-  font-size: var(--type-xs);
+.close:hover {
+  background: color-mix(in srgb, var(--tone) 18%, transparent);
 }
-.body {
-  display: grid;
-  justify-items: center;
-  gap: var(--space-4);
-  padding: var(--space-4) var(--space-6) var(--space-6);
-  text-align: center;
+
+@keyframes open {
+  from {
+    opacity: 0;
+    transform: translateY(2rem) scale(0.97);
+  }
 }
-/* A soft tinted pill, as the app's chips. */
-.badge {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  padding: var(--space-1) var(--space-3);
-  border-radius: var(--r-pill);
-  color: var(--streak-ember-deep);
-  background: color-mix(in srgb, var(--streak-ember) var(--tint-share), transparent);
-  font-size: var(--type-sm);
-  font-weight: 600;
+@keyframes rise {
+  from {
+    transform: scaleY(0);
+  }
 }
-.joker {
-  color: var(--flag-1);
-  background: color-mix(in srgb, var(--flag-1) var(--tint-share), transparent);
+@media (prefers-reduced-motion: reduce) {
+  .door,
+  .veil,
+  .bars i {
+    animation: none;
+  }
 }
-:global(html[data-theme="dark"]) .badge {
-  color: var(--streak-ember);
+:global(html[data-reduced-motion="true"]) :is(.door, .veil, .bars i) {
+  animation: none;
 }
-:global(html[data-theme="dark"]) .joker {
-  color: var(--flag-1-bright);
-}
-.greet {
-  margin: 0;
-  color: var(--ink-muted);
-  font-size: var(--type-base);
-  font-weight: 600;
-}
-.number {
-  display: grid;
-  justify-items: center;
-  margin: calc(var(--space-2) * -1) 0 0;
-  font-size: var(--type-6xl);
-  font-weight: 800;
-  letter-spacing: -0.04em;
-  line-height: 1;
-  color: var(--streak-ember-deep);
-}
-/* A playful touch: the number takes the flame's colour by tier. */
-.card[data-tier="flame"] .number {
-  color: var(--flag-3);
-}
-.card[data-tier="blue"] .number,
-.card[data-tier="violet"] .number {
-  color: var(--flag-3-deep);
-}
-:global(html[data-theme="dark"]) .card[data-tier="ember"] .number {
-  color: var(--streak-ember);
-}
-:global(html[data-theme="dark"]) .card[data-tier="blue"] .number,
-:global(html[data-theme="dark"]) .card[data-tier="violet"] .number {
-  color: var(--flag-3-bright);
-}
-.unit {
-  color: var(--ink-muted);
-  font-size: var(--type-base);
-  font-weight: 600;
-  letter-spacing: 0;
-}
-.headline {
-  margin: 0;
-  font-size: var(--type-3xl);
-  font-weight: 700;
-  letter-spacing: -0.02em;
-}
-.sub {
-  margin: calc(var(--space-2) * -1) 0 0;
-  color: var(--ink-muted);
-}
-.tiles {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr));
-  gap: var(--space-2);
-  width: 100%;
-}
-.actions {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: var(--space-2);
-}
-/* Sunday's week: seven bars, the best one in the flame's colour. */
-.chart {
-  display: grid;
-  grid-template-columns: repeat(7, 1fr);
-  align-items: end;
-  gap: var(--space-2);
-  width: 100%;
-  height: calc(var(--space-7) * 2);
-}
-.barCell {
-  display: grid;
-  grid-template-rows: 1fr auto;
-  justify-items: center;
-  gap: var(--space-1);
-  height: 100%;
-}
-.bar {
-  align-self: end;
-  width: 100%;
-  height: calc(max(0.06, var(--share)) * 100%);
-  border-radius: var(--r-sm) var(--r-sm) 0 0;
-  background: color-mix(in srgb, var(--streak-ember) 25%, var(--surface-soft));
-  transform-origin: bottom;
-}
-.bar[data-best] {
-  background: var(--streak-ember);
-}
-.barLabel {
-  color: var(--ink-muted);
-  font-size: var(--type-xs);
-  font-weight: 600;
-}
-@media (max-width: 480px) {
-  .hero {
+/* A narrow window: the fire above, the day under it. */
+@media (max-width: 860px) {
+  .door {
     grid-template-columns: minmax(0, 1fr);
-    justify-items: center;
+  }
+  .fire {
+    grid-row: auto;
+    padding-block: var(--space-4);
+  }
+  .fire > strong {
+    font-size: var(--type-7xl);
+  }
+  .week li {
+    min-width: 0;
   }
 }

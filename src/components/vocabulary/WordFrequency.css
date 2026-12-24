@@ -1,0 +1,53 @@
+/* SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0 */
+/* How frequent a word is: its label in the word menu, and the note it opens. */
+.word-frequency-scale {
+  display: flex;
+  gap: 2px;
+}
+.word-frequency-scale i {
+  width: 4px;
+  height: 8px;
+  border-radius: var(--r-xs);
+  background: var(--line-strong);
+}
+.word-frequency-scale i[data-active="true"] {
+  background: var(--ink-muted);
+}
+.word-frequency-detail-value small {
+  color: var(--ink-muted);
+  font-size: var(--type-xxs);
+}
+.word-frequency-explanation[popover] {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  width: min(310px, calc(100vw - 24px));
+  max-width: none;
+  padding: var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--surface-card);
+  color: var(--ink);
+  box-shadow: var(--shadow-2);
+  font-family: inherit;
+  font-size: var(--type-sm);
+  line-height: 1.6;
+  animation: motion-pop var(--motion-base) var(--motion-ease-out) both;
+}
+.word-frequency-explanation[popover]:not(:popover-open) {
+  display: none;
+}
+.word-frequency-explanation p {
+  margin: var(--space-2) 0;
+  color: var(--ink-muted);
+}
+.word-frequency-explanation .word-frequency-caption {
+  display: block;
+  margin-bottom: var(--space-2);
+  color: var(--ink-muted);
+  font-size: var(--type-xs);
+  font-weight: 600;
+}
+.word-frequency-close {
+  float: right;
+}

@@ -60,9 +60,10 @@ export function tileWordDetails(details: WordDetails | null, partOfSpeech?: stri
 }
 
 /** A saved word's row, as the database gives it. */
-type SavedWord = Omit<CollectionWord, "learned" | "details" | "detailsPending" | "highlightForms"> & {
+type SavedWord = Omit<CollectionWord, "learned" | "createdAt" | "details" | "detailsPending" | "highlightForms"> & {
   detailsJson: string | null;
   learnedAt: Date | null;
+  createdAt?: Date;
 };
 
 /** A saved word as its tile shows it. */
@@ -87,6 +88,7 @@ export function tileWord(word: SavedWord): CollectionWord {
     status: word.status,
     difficulty: word.difficulty,
     favorite: word.favorite,
+    ...(word.createdAt ? { createdAt: word.createdAt.toISOString() } : {}),
     ...tileWordDetails(details, word.partOfSpeech),
   };
 }

@@ -117,6 +117,42 @@
   grid-area: 1 / 1;
   align-self: end;
 }
+/* The picture is the badge: it leans with the pointer, lifts, and a press looks at it in full. */
+.see {
+  display: grid;
+  width: 100%;
+  border-radius: var(--r-circle);
+  perspective: 900px;
+}
+.see > span {
+  display: grid;
+  filter: drop-shadow(0 6px 8px color-mix(in srgb, var(--strong) 22%, transparent));
+  transform: rotateX(calc(var(--y, 0) * -26deg)) rotateY(calc(var(--x, 0) * 26deg));
+  transition:
+    transform 260ms var(--motion-ease-out),
+    filter 260ms var(--motion-ease-out);
+}
+.see > span > * {
+  grid-area: 1 / 1;
+}
+.see:is(:hover, :focus-visible) > span {
+  filter: drop-shadow(0 22px 20px color-mix(in srgb, var(--strong) 38%, transparent));
+  transform: translateY(-10px) rotateX(calc(var(--y, 0) * -26deg)) rotateY(calc(var(--x, 0) * 26deg)) scale(1.05);
+}
+.see:active > span {
+  transform: rotateX(calc(var(--y, 0) * -26deg)) rotateY(calc(var(--x, 0) * 26deg)) scale(0.97);
+  transition-duration: 90ms;
+}
+.many li img {
+  transition: transform 260ms var(--motion-ease-out);
+}
+.many li button:is(:hover, :focus-visible) img {
+  transform: translateY(-5px) rotate(-4deg) scale(1.08);
+}
+.many li button {
+  width: 100%;
+  color: inherit;
+}
 /* The new drawing opens over the old one, from its middle. */
 .drawn {
   clip-path: circle(0 at 50% 50%);
@@ -318,11 +354,23 @@
 }
 /* Without motion: the same pictures, one after the other. */
 @media (prefers-reduced-motion: reduce) {
+  .see > span,
+  .see:is(:hover, :focus-visible, :active) > span,
+  .many li button:is(:hover, :focus-visible) img {
+    transform: none;
+    transition: none;
+  }
   .band :is(.panel, .drawn, .field, li, i::before),
   .band[data-on],
   .band {
     transition: none;
   }
+}
+:global(html[data-reduced-motion="true"]) .see.see > span,
+:global(html[data-reduced-motion="true"]) .see.see:is(:hover, :focus-visible, :active) > span,
+:global(html[data-reduced-motion="true"]) .many li button img {
+  transform: none;
+  transition: none;
 }
 :global(html[data-reduced-motion="true"]) .band,
 :global(html[data-reduced-motion="true"]) .band :is(.panel, .drawn, .field, li),

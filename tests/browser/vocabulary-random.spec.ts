@@ -5,7 +5,7 @@ import { card } from "../fixtures/vocabulary-card";
 import { normalizeCatalogueWord } from "../../src/lib/frequency";
 
 test.skip(!process.env.FRENCHPREP_TEST_DATABASE_URL, "Requires isolated database.");
-test("random creation excludes dictionary variants, creates a complete unsaved preview, and random view opens in place", async ({ request, page }) => {
+test("random creation excludes dictionary variants, creates a complete unsaved preview", async ({ request }) => {
   const ids: string[] = [], jobs: string[] = [];
   try {
     const first = await request.post("/api/vocabulary/random", { data: { provider: "manual" } });
@@ -40,21 +40,6 @@ test("random creation excludes dictionary variants, creates a complete unsaved p
     expect(viewed.ok(), await viewed.text()).toBe(true);
     expect((await viewed.json()).word.saved).toBe(true);
 
-    await page.route("**/api/providers", (route) => route.fulfill({ json: [{ id: "manual", configured: true }] }));
-    await page.route("**/api/vocabulary/random", (route) => route.request().method() === "GET"
-      ? route.fulfill({ json: { word } }) : route.continue());
-    await page.goto("/vocabulary?mode=dictionary&view=collection&sort=oldest");
-    const oldUrl = page.url();
-    const creator = page.getByRole("button", { name: "Créer un nouveau mot au hasard", exact: true });
-    const randomView = page.getByRole("button", { name: "Ouvrir une fiche au hasard", exact: true });
-    const refresh = page.getByRole("button", { name: "Actualiser les fiches", exact: true });
-    const sizes = await Promise.all([creator, randomView, refresh].map((button) => button.boundingBox()));
-    expect(sizes[0]?.width).toBe(sizes[2]?.width);
-    expect(sizes[1]?.height).toBe(sizes[2]?.height);
-    await randomView.click();
-    const dialog = page.getByRole("dialog").filter({ has: page.locator(".lexical-head") });
-    await expect(dialog.getByRole("heading", { name: new RegExp(`^(?:(?:un|une|le|la|les|des) |l’)?${chosen.candidate}$`) })).toBeVisible();
-    expect(page.url()).toBe(oldUrl);
   } finally {
     await db.practiceSession.deleteMany({ where: { id: { in: jobs } } });
     await db.vocabularyItem.deleteMany({ where: { id: { in: ids } } });

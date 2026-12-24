@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 "use client";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { refreshWords } from "@/lib/word-changes";
 import { useRouter } from "next/navigation";
 import { post, ManualExchange, ErrorMessage } from "../ui";
 import { useAIProvider } from "@/lib/use-ai-provider";
@@ -19,11 +20,14 @@ export default function WordEnrichment({
   id,
   regenerate = false,
   compact = false,
+  autoStart = false,
   onComplete,
 }: {
   id: string;
   regenerate?: boolean;
   compact?: boolean;
+  /** Asked for from a menu: it starts as soon as it is there. */
+  autoStart?: boolean;
   onComplete?: (details: unknown) => void;
 }) {
   const router = useRouter();
@@ -71,7 +75,7 @@ export default function WordEnrichment({
         setResponse("");
         setOpen(false);
         onComplete?.(r.details);
-        router.refresh();
+        refreshWords(router);
       }
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not add details.");
@@ -91,6 +95,12 @@ export default function WordEnrichment({
     <AiIcon size={iconSize.md} aria-hidden="true" />
   );
   const start = () => (provider === "manual" ? setOpen(true) : void run());
+  const started = useRef(false);
+  useEffect(() => {
+    if (!autoStart || !ready || started.current) return;
+    started.current = true;
+    start();
+  });
 
   return (
     <div className={`${s.root} ${compact ? s.compact : ""}`} data-busy={busy || undefined}>
@@ -106,6 +116,7 @@ export default function WordEnrichment({
           }
         />
       )}
+      {!open && <ErrorMessage message={error} report="Word card: enrichment" />}
       {!open ? (
         compact ? (
           <ControlButton

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
+import { fairProgress } from "@/lib/atelier/fair-gaps";
 import { createHash } from "node:crypto";
 import type { Prisma } from "@prisma/client-frenchprep-v4";
 import { db } from "@/lib/db";
@@ -62,7 +63,7 @@ export function mistakesIn(row: AttemptRow, today = localDate()): Found[] {
     dueKey: dateKeyAfter(today, 1),
   };
   if (exercise.format === "atelier") {
-    const progress = readProgress(row.responseJson);
+    const progress = fairProgress(exercise, readProgress(row.responseJson));
     return scoredSteps(exercise, progress).flatMap((step) => {
       const missed = step.moves.flatMap((move, index) => {
         const given = progress.answers[moveKey(step.id, index)];

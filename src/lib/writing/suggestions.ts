@@ -31,6 +31,8 @@ export type WritingSuggestion = {
   score: number;
   category?: "word" | "expression" | "construction";
   family?: string;
+  /** Nom, verbe, adjectif… as it reads where it is being written. */
+  part?: string;
 };
 export type LexicalSuggestion = {
   form: string;
@@ -337,6 +339,7 @@ export function rankWritingSuggestions(
           )
             ? "construction"
             : "word",
+        part: (match.readings[0] || word.analyses[0])?.part || personalEntry?.partOfSpeech,
         family: (() => {
           const reading = match.readings[0] || word.analyses[0];
           const lemma = reading?.lemma || key;

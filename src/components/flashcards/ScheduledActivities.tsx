@@ -32,13 +32,12 @@ import SpeakingActivityPlayer from "./SpeakingActivityPlayer";
 import ActivityListeningPlayer from "./ActivityListeningPlayer";
 import ListeningProof from "./ListeningProof";
 import ListeningDesk from "./ListeningDesk";
-import DailyWords from "@/components/vocabulary/DailyWords";
+import { ActivitySeriesMaker } from "@/components/vocabulary/words/SeriesMaker";
 import { vocabularyDraftFor } from "@/lib/schedule/vocabulary-draft";
 import { normalizeWord } from "@/lib/vocabulary";
 import ReadingDesk, { ReadingProof } from "./ReadingDesk";
 import type { ReviewItem } from "@/components/quiz-system/results";
 import { readingPassageTitle } from "@/lib/schedule/reading-passage-title";
-import { PlannerDialog } from "@/components/schedule/PlannerPrimitives";
 import TooltipButton from "@/components/ui/TooltipButton";
 import { useConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { skillColorFor, skills as skillAppearance, type SkillId } from "@/lib/skill-appearance";
@@ -694,6 +693,7 @@ export default function ScheduledActivities({
       ref={studioRef}
       className={s.studio}
       data-skill={a.skill}
+      data-validated={a.checked || undefined}
       aria-label="Mission planifiée"
       style={{ "--skill": skillColorFor(a.skill) } as CSSProperties}
     >
@@ -846,9 +846,7 @@ export default function ScheduledActivities({
       </Dialog>
       )}
       {createSeries && a.skill === "vocabulary" && (
-        <PlannerDialog wide title="Créer une série pour cette activité" onClose={() => setCreateSeries(false)}>
-          <DailyWords series={[]} themeCounts={{}} activityDraft={{ theme: vocabularyDraftFor(a).theme, instructions: a.guidance || a.objective || a.title, words: [...new Map((a.focusItems || []).map((word) => [normalizeWord(word), word])).values()] }} onCreated={async (id) => { await refreshHistory(); setCreateSeries(false); openResource(id); }} />
-        </PlannerDialog>
+        <ActivitySeriesMaker theme={vocabularyDraftFor(a).theme} instructions={a.guidance || a.objective || a.title} required={[...new Map((a.focusItems || []).map((word) => [normalizeWord(word), word])).values()]} onClose={() => setCreateSeries(false)} onCreated={async (id) => { await refreshHistory(); setCreateSeries(false); openResource(id); }} />
       )}
       {support && <ActivitySupport key={support.id} skill={a.skill} support={support} onClose={() => setSupport({ ...support, open: false })} />}
       {attempt?.writingPrompt && (

@@ -2,13 +2,11 @@
 import fs from "node:fs";
 import path from "node:path";
 import { test, expect, type Locator, type Page } from "./fixtures";
-import { tcfSpeakingExercise } from "../fixtures/speaking-activity";
-import { modelOptionIndex } from "../../src/lib/schedule/speaking-content";
-import { audioUrl, cachedVersion, mockSpeaking, setupAudio } from "./last-screens-mocks";
+import { audioUrl, cachedVersion, setupAudio } from "./last-screens-mocks";
 import { attributeColours, lowContrast, pixelContrast } from "./capture-helpers";
 
 /**
- * Evidence for 9.1c's last two screens: the audio studio and the speaking player. Runs only when
+ * Evidence for 9.1c's last two screens: the audio studio (the speaking player has its own spec). Runs only when
  * FRENCHPREP_DESIGN_CAPTURE_DIR is set. Writes <dir>/<screen>-<state>-<theme>-<width>.png and
  * <dir>/measures-last-<theme>.json. Every state is shot at 1280 and 390 px after settling.
  */
@@ -25,7 +23,6 @@ async function settle(page: Page) {
   await page.waitForTimeout(700);
 }
 
-const speakingUrl = "/flashcards?tab=activities&schedule=oral-plan&activity=speaking-task2";
 const ready = (id: string, extra: Record<string, unknown> = {}) => ({ ...cachedVersion(id), ...extra });
 const prepared = ready("prepared", {
   status: "quoted",
@@ -165,105 +162,6 @@ test.describe("design 9.1c last screens", () => {
         await shot(page, "audio-versions");
         await scan(page, "audio versions");
         await contrast("audio versions: selected take", history.locator('button[aria-pressed="true"]').first());
-        save();
-      });
-
-      test(`speaking player in ${theme}`, async ({ page }) => {
-        await mode(page);
-        const mock = await mockSpeaking(page);
-        await page.setViewportSize({ width: 1280, height: 860 });
-        await page.goto(speakingUrl);
-        await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
-        const sidebar = page.getByRole("button", { name: "Masquer la barre latérale", exact: true });
-        if (await sidebar.count()) await sidebar.click().catch(() => {});
-        const oral = page.getByRole("region", { name: "Atelier d’expression orale" });
-        await expect(oral).toBeVisible();
-        const ways = oral.getByRole("group", { name: "Comment le dire ?" });
-        await shot(page, "speaking-learn");
-        await scan(page, "speaking learn");
-        // The voice toggle and the rail tabs.
-        await oral.getByRole("button", { name: "Voix premium pour la conversation et les choix", exact: true }).click();
-        await shot(page, "speaking-voice-premium");
-        await contrast("speaking: selected voice choice", oral.locator('button[aria-pressed="true"]').first());
-        await oral.getByRole("button", { name: "Voix de l’application (gratuite)", exact: true }).click();
-        await oral.getByRole("tab", { name: "Expressions", exact: true }).click();
-        await shot(page, "speaking-rail-expressions");
-        await oral.getByRole("tab", { name: "Mission", exact: true }).click();
-        // Trap, then the recall tiles.
-        const trap = tcfSpeakingExercise.turns[0].options.findIndex((option) => !option.fits);
-        await ways.getByRole("button", { name: "Traduire : façon 1", exact: true }).click();
-        await ways.getByRole("button", { name: `Dire de cette façon (${trap + 1})`, exact: true }).click();
-        await expect(ways.getByText("Piège", { exact: true })).toBeVisible();
-        await shot(page, "speaking-learn-trap");
-        await scan(page, "speaking trap");
-        await contrast("speaking: trap", ways);
-        const model = modelOptionIndex(tcfSpeakingExercise.turns[0]);
-        await ways.getByRole("button", { name: `Dire de cette façon (${model + 1})`, exact: true }).click();
-        await expect(oral.getByText(/masquée le temps de reconstruire/)).toBeVisible();
-        await shot(page, "speaking-learn-recall");
-        await scan(page, "speaking recall");
-        const keep = oral.getByRole("region", { name: "Retenir l’expression" });
-        const bank = keep.getByLabel("Mots disponibles");
-        const tiles = tcfSpeakingExercise.turns[0].keyPhrase.tiles;
-        await bank.getByRole("button", { name: tiles[0], exact: true }).click();
-        await shot(page, "speaking-learn-tiles");
-        await contrast("speaking: placed tile", keep.locator('button[aria-pressed="true"]').first());
-        for (const word of tiles.slice(1)) await bank.getByRole("button", { name: word, exact: true }).click();
-        await keep.getByRole("button", { name: "Vérifier", exact: true }).click();
-        await expect(ways.getByText("Bien dit", { exact: true })).toBeVisible();
-        await shot(page, "speaking-learn-checked");
-        const side = oral.getByRole("complementary", { name: "Repères de la scène" });
-        await side.getByRole("tab", { name: "Grammaire", exact: true }).click();
-        await side.getByRole("button", { name: "Analyser l’activité", exact: true }).click();
-        await expect(side.getByText("Le conditionnel de politesse", { exact: true })).toBeVisible();
-        await shot(page, "speaking-rail-grammar");
-        await side.getByRole("tab", { name: "Vocabulaire", exact: true }).click();
-        await shot(page, "speaking-rail-vocabulary");
-        const aloud = oral.getByRole("region", { name: "Dites-le à voix haute" });
-        await aloud.getByRole("button", { name: "Je l’ai dit à voix haute", exact: true }).click();
-        await expect(aloud.getByRole("button", { name: "Dit à voix haute", exact: true })).toHaveAttribute("aria-pressed", "true");
-        await shot(page, "speaking-learn-settled");
-        await scan(page, "speaking settled");
-        await contrast("speaking: dit à voix haute (pressed)", aloud.getByRole("button", { name: "Dit à voix haute", exact: true }));
-        for (let index = 1; index < tcfSpeakingExercise.turns.length; index++) {
-          await oral.getByRole("button", { name: "Moment suivant", exact: true }).click();
-          await ways.getByRole("button", { name: `Dire de cette façon (${modelOptionIndex(tcfSpeakingExercise.turns[index]) + 1})`, exact: true }).click();
-          await oral.getByRole("button", { name: "Voir l’expression", exact: true }).click();
-          await expect(oral.getByRole("region", { name: "Dites-le à voix haute" })).toBeVisible();
-        }
-        await oral.getByRole("button", { name: "Passer à la répétition", exact: true }).click();
-        await page.mouse.move(1000, 300);
-        await shot(page, "speaking-repeat");
-        await scan(page, "speaking repeat");
-        await oral.getByRole("button", { name: "Écouter et répéter", exact: true }).click();
-        await expect(oral.getByText("À vous : répétez à voix haute", { exact: true })).toBeVisible({ timeout: 15_000 });
-        await oral.getByRole("button", { name: "Pause", exact: true }).click();
-        await oral.getByRole("button", { name: "Mots clés", exact: true }).click();
-        await shot(page, "speaking-repeat-keywords");
-        await contrast("speaking: Mots clés (pressed)", oral.getByRole("button", { name: "Mots clés", exact: true }));
-        await oral.getByRole("button", { name: "Intention seule", exact: true }).click();
-        await oral.getByRole("button", { name: "Vérifier la ligne", exact: true }).first().click();
-        await shot(page, "speaking-repeat-checked");
-        await oral.getByRole("button", { name: "Jouer la scène", exact: true }).last().click();
-        await shot(page, "speaking-scene-start");
-        await scan(page, "speaking scene start");
-        await oral.getByRole("button", { name: "Commencer la scène", exact: true }).click();
-        await expect(oral.getByRole("timer")).toBeVisible({ timeout: 15_000 });
-        await shot(page, "speaking-scene");
-        await scan(page, "speaking scene");
-        await oral.getByRole("button", { name: "Comparer maintenant", exact: true }).click();
-        await expect(oral.getByText(/Votre réplique ·/)).toBeVisible();
-        await shot(page, "speaking-scene-compare");
-        await oral.getByRole("button", { name: "4 Simuler", exact: true }).click();
-        await oral.getByRole("button", { name: tcfSpeakingExercise.checklist[0], exact: true }).click();
-        await expect.poll(() => mock.state().progress.selfChecks[0]).toBe(true);
-        await shot(page, "speaking-simulate");
-        await scan(page, "speaking simulate");
-        await contrast("speaking: self-check ticked", oral.locator('button[aria-pressed="true"]').first());
-        await oral.getByRole("button", { name: "Terminer l’activité", exact: true }).click();
-        await expect(oral.getByText("moments trouvés du premier coup", { exact: true })).toBeVisible();
-        await shot(page, "speaking-summary");
-        await scan(page, "speaking summary");
         save();
       });
     });

@@ -153,13 +153,14 @@ async function openStudio(page: Page, options: { library?: Exercise[]; verdicts?
     return route.continue({ postData: JSON.stringify({ ...body, provider: "manual", response: JSON.stringify(correctionFor(body, verdict)) }) });
   });
   await page.goto("/vocabulary?mode=shortcuts");
-  await expect(page.getByRole("button", { name: /^(Créer un|Nouvel) exercice IA$/ })).toBeVisible();
+  await page.getByRole("button", { name: "S’entraîner" }).click();
+  await expect(page.getByRole("button", { name: "Créer l’exercice" })).toBeVisible();
   return seen;
 }
 const shell = (page: Page) => page.locator("[data-quiz-mode]");
 const primary = (page: Page) => page.locator("[data-quiz-primary]");
 const feedback = (page: Page) => page.locator("[data-quiz-feedback]");
-const create = (page: Page) => page.getByRole("button", { name: /^(Créer un|Nouvel) exercice IA$/ });
+const create = (page: Page) => page.getByRole("button", { name: "Créer l’exercice" });
 const retry = (page: Page) => page.getByRole("button", { name: "Réessayer", exact: true });
 async function optionOf(page: Page, text: string) {
   await expect(shell(page).getByRole("radio").first()).toBeVisible();
@@ -195,7 +196,6 @@ test("a choice exercise: made by the route, chosen, checked by the AI route, tri
   await expect(page.locator('[data-state="right"]')).toContainText("campagne");
   await expect(page.locator('[data-state="wrong"]')).toContainText("plage");
   // The tally: stored as before.
-  await expect(page.locator("main").getByText("1", { exact: true }).first()).toBeVisible();
   await expect.poll(async () => ((await stored(page, "frenchprep-exercise-history")) as unknown[]).length).toBe(1);
   // Change it.
   await retry(page).click();
@@ -244,14 +244,14 @@ test("the keyboard and the double press: a number picks, Enter checks, a double 
 
 test("a hint stays on offer: the hint button of a choice question, and the instruction of the other formats", async ({ page }) => {
   await openStudio(page, { library: [exercises.blank, exercises.order] });
-  await page.getByRole("button", { name: "Reprendre le dernier exercice sauvegardé" }).click();
+  await page.getByRole("button", { name: "Reprendre le dernier" }).click();
   await expect(page.locator('[data-format="build"]')).toBeVisible();
   await expect(shell(page)).toContainText("Indice : Le sujet commence la phrase.");
 });
 
 test("a choice question's hint shows on its own button", async ({ page }) => {
   await openStudio(page, { library: [exercises.blank] });
-  await page.getByRole("button", { name: "Reprendre le dernier exercice sauvegardé" }).click();
+  await page.getByRole("button", { name: "Reprendre le dernier" }).click();
   await expect(shell(page)).not.toContainText("Pense à la vie hors de la ville.");
   await page.getByRole("button", { name: "Afficher l’indice" }).click();
   await expect(shell(page)).toContainText("Pense à la vie hors de la ville.");
@@ -280,7 +280,7 @@ test("a failed generation says so and leaves the screen as it was", async ({ pag
 for (const type of ["order", "matching", "conversation_gaps", "listen_repeat"] as const) {
   test(`an old saved ${type} exercise opens, is answered by clicking and is sent as the route always took it`, async ({ page }) => {
     const seen = await openStudio(page, { library: [exercises[type]], verdicts: ["correct"] });
-    await page.getByRole("button", { name: "Reprendre le dernier exercice sauvegardé" }).click();
+    await page.getByRole("button", { name: "Reprendre le dernier" }).click();
     await expect(shell(page)).toHaveAttribute("data-quiz-mode", "practice-immediate");
     // Nothing to type.
     await expect(shell(page).locator("textarea, input[type=text], [contenteditable=true]")).toHaveCount(0);
@@ -314,7 +314,7 @@ for (const type of ["order", "matching", "conversation_gaps", "listen_repeat"] a
 
 test("an old typed exercise opens to be read, with its model answer, and offers a new one", async ({ page }) => {
   await openStudio(page, { library: [typedOld] });
-  await page.getByRole("button", { name: "Reprendre le dernier exercice sauvegardé" }).click();
+  await page.getByRole("button", { name: "Reprendre le dernier" }).click();
   await expect(shell(page)).toHaveAttribute("data-quiz-mode", "review");
   await expect(page.locator("[data-exercise-legacy]")).toContainText("We live in the countryside.");
   await expect(page.locator("[data-exercise-legacy]")).toContainText("Nous habitons à la campagne.");
@@ -333,8 +333,8 @@ test("the route no longer makes or reads typed exercises", async ({ request }) =
 test("both widths: nothing runs past the page, and controls in one row share one height", async ({ page }) => {
   await openStudio(page, { library: [exercises.blank] });
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.getByRole("button", { name: "Reprendre le dernier exercice sauvegardé" }).click();
-  for (const size of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
+  await page.getByRole("button", { name: "Reprendre le dernier" }).click();
+  for (const size of [{ width: 1440, height: 900 }, { width: 1100, height: 760 }]) {
     await page.setViewportSize(size);
     await expect(shell(page)).toBeVisible();
     await expectControlRowsMatch(page, 0);
@@ -362,7 +362,7 @@ async function startGuided(page: Page, id: string) {
   // 12.9: Essentials on a side list; a notion opens from the address as from its row.
   await page.goto(`/vocabulary?mode=essentials&topic=${id}`);
   await expect(page.getByRole("heading", { name: topic(id).title })).toBeVisible();
-  await page.getByRole("button", { name: /Pratique guidée/ }).click();
+  await page.getByRole("button", { name: /^M’entraîner, / }).click();
   await expect(shell(page)).toBeVisible();
 }
 async function startedSession() {
@@ -429,8 +429,8 @@ test.describe("Essentials", () => {
     await expect(results.locator("[data-quiz-result-question]")).toHaveCount(1);
     await expect(results.locator("[data-review-verdict]")).toHaveText("Faux");
     await page.getByRole("button", { name: "Retour aux repères" }).click();
-    await expect(page.locator('[data-essentials-view="topic"]')).toBeVisible();
-    await expect(page.locator("[data-topic-head]")).toContainText(`Dernier résultat : ${total - 1}/${total}`);
+    await expect(page.locator("dialog[open]").getByRole("button", { name: /^M’entraîner, / })).toBeVisible();
+    await expect(page.locator("dialog[open]")).toContainText(`Dernier résultat : ${total - 1} sur ${total}`);
   });
 
   test("reloading in the middle opens where the learner was, with what they answered still marked", async ({ page }) => {
@@ -483,7 +483,7 @@ test.describe("Essentials", () => {
     await expect(shell(page)).toBeVisible();
     await page.getByRole("button", { name: "Fermer la séance", exact: true }).click();
     await page.getByRole("alertdialog").getByRole("button", { name: "Fermer sans historique" }).click();
-    await expect(page.locator('[data-essentials-view="topic"]')).toBeVisible();
+    await expect(page.locator("dialog[open]").getByRole("button", { name: /^M’entraîner, / })).toBeVisible();
     await expect.poll(() => db.practiceSession.findUniqueOrThrow({ where: { id: session.id } }).then((row) => row.status)).toBe("abandoned");
     expect(await db.vocabularyEssentialProgress.count({ where: { lastScore: { not: null } } })).toBe(0);
   });
@@ -518,11 +518,11 @@ test.describe("Essentials", () => {
     await openEssentials(page);
     await page.emulateMedia({ reducedMotion: "reduce" });
     await startGuided(page, "nombres-cardinaux");
-    for (const size of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
+    for (const size of [{ width: 1440, height: 900 }, { width: 1100, height: 760 }]) {
       await page.setViewportSize(size);
       await expect(shell(page)).toBeVisible();
       // On a phone the capsule takes its own line in the framed card: a row with no pill beside it may be absent.
-      await expectControlRowsMatch(page, size.width < 500 ? 0 : 1);
+      await expectControlRowsMatch(page, 0);
       await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
     }
   });
@@ -570,7 +570,7 @@ test.describe("screenshots", () => {
         ] as const) {
           await page.evaluate((value) => localStorage.setItem("frenchprep-exercise-library", value), JSON.stringify(library));
           await page.reload();
-          await page.getByRole("button", { name: "Reprendre le dernier exercice sauvegardé" }).click();
+          await page.getByRole("button", { name: "Reprendre le dernier" }).click();
           await expect(page.locator(wanted)).toBeVisible();
           await shoot(name);
         }

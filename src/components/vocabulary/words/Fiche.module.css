@@ -1,0 +1,1139 @@
+/* SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0 */
+/* The word card: the word on the left and never moving, what is said of it on the right.
+ * Pink is only the word lit in a text, the choice of the moment and the main button. */
+.card {
+  width: min(80rem, calc(100vw - 4rem));
+  height: min(46rem, calc(100dvh - 4rem));
+}
+.card[data-look="2"],
+.card[data-look="3"] {
+  height: min(54rem, calc(100dvh - 4rem));
+}
+.card.card[data-wide] {
+  width: calc(100vw - 4rem);
+  height: calc(100dvh - 4rem);
+}
+.frame {
+  display: grid;
+  grid-template-columns: 23rem minmax(0, 1fr);
+  height: 100%;
+}
+.side {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  overflow-y: auto;
+  min-height: 0;
+  padding: var(--space-5) var(--space-5) var(--space-5) var(--space-6);
+  background: var(--surface-page);
+}
+.back {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: var(--space-2);
+  margin: calc(var(--space-2) * -1) 0 calc(var(--space-3) * -1) calc(var(--space-2) * -1);
+  padding: var(--space-1) var(--space-3) var(--space-1) var(--space-2);
+  border-radius: var(--r-pill);
+  font-weight: 650;
+}
+.card .back:hover {
+  background: var(--surface-strong);
+}
+.word {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-2);
+}
+.about {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-4);
+  color: var(--ink-muted);
+  font-size: var(--type-md);
+  font-weight: 600;
+}
+.usage {
+  padding: 2px 0;
+}
+.usage:hover {
+  color: var(--ink);
+}
+.word h2 {
+  color: var(--ink);
+  font-size: clamp(var(--type-3xl), calc(31rem / var(--letters)), var(--type-7xl));
+  font-weight: 780;
+  letter-spacing: -0.05em;
+  line-height: 1.05;
+}
+.sound {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+.listen {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 3rem;
+  aspect-ratio: 1;
+  padding: 0;
+  border-radius: var(--r-circle);
+  box-shadow: var(--shadow-1);
+  color: var(--ink);
+}
+.card .listen {
+  background: var(--surface-card);
+}
+.listen:hover {
+  color: var(--title);
+}
+.speed {
+  padding: 2px var(--space-2);
+  border-radius: var(--r-pill);
+  color: var(--ink-muted);
+  font-size: var(--type-md);
+  font-weight: 650;
+}
+.card .speed:hover {
+  background: var(--surface-strong);
+}
+.english {
+  margin-top: var(--space-1);
+}
+.english i {
+  color: var(--ink);
+  font-size: var(--type-2xl);
+  line-height: 1.35;
+}
+.family {
+  display: grid;
+}
+.family h3 {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--ink-muted);
+  font-size: var(--type-md);
+  font-weight: 700;
+}
+.family h3 button {
+  margin-left: auto;
+  color: var(--ink-muted);
+}
+.family > button {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-inline: calc(var(--space-3) * -1);
+  padding: 7px var(--space-3);
+  border-radius: var(--r-md);
+}
+.side .family > button:hover {
+  background: var(--surface-strong);
+}
+.side .family > button[aria-current] {
+  background: var(--surface-card);
+  box-shadow: var(--shadow-1);
+}
+.family b {
+  font-size: var(--type-lg);
+  font-weight: 650;
+}
+.family small,
+.family p {
+  color: var(--ink-muted);
+  font-size: var(--type-md);
+}
+.side > span:last-child {
+  margin-top: auto;
+}
+.side > span:last-child button {
+  background: var(--surface-card);
+}
+.side > span:last-child i {
+  background: none;
+  color: var(--ink-muted);
+}
+
+.main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+.main > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding: var(--space-3) var(--space-3) 0 var(--space-6);
+}
+.tabs {
+  display: flex;
+  gap: var(--space-5);
+}
+.tabs button {
+  padding: var(--space-3) 0 var(--space-2);
+  border-bottom: 3px solid transparent;
+  color: var(--ink-muted);
+  font-size: var(--type-lg);
+  font-weight: 650;
+}
+.tabs button:hover {
+  color: var(--ink);
+}
+.card .tabs [aria-selected="true"] {
+  border-bottom: 3px solid var(--ink);
+  color: var(--ink);
+}
+.tools {
+  display: flex;
+  align-items: center;
+}
+.card .tools button {
+  color: var(--ink-muted);
+}
+.card .tools button:hover,
+.card .tools button[aria-pressed="true"] {
+  color: var(--ink);
+}
+.card .tools .close {
+  margin-left: var(--space-2);
+  background: var(--surface-soft);
+  color: var(--ink);
+}
+.body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-5);
+  overflow-y: auto;
+  min-height: 0;
+  padding: var(--space-6);
+}
+.body > :first-child {
+  margin-top: auto;
+}
+.body > :last-child {
+  margin-bottom: auto;
+}
+.definition {
+  font-size: clamp(var(--type-2xl), 2.1vw, var(--type-4xl));
+  font-weight: 560;
+  letter-spacing: -0.02em;
+  line-height: 1.32;
+  text-wrap: pretty;
+}
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-6);
+  margin: calc(var(--space-2) * -1) 0 0;
+  font-size: var(--type-lg);
+}
+.facts div {
+  display: flex;
+  gap: var(--space-2);
+}
+.facts dt {
+  color: var(--ink-muted);
+}
+.facts dd {
+  margin: 0;
+  font-weight: 650;
+}
+.example {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin: 0;
+  padding: var(--space-4) var(--space-3) var(--space-4) var(--space-5);
+  border-radius: var(--r-lg);
+  background: var(--surface-page);
+}
+.example > svg {
+  flex: none;
+  color: var(--ink-muted);
+}
+.example p {
+  font-size: var(--type-2xl);
+  line-height: 1.35;
+}
+.translated {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.translated > div {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+.card :is(.translated, .example) > button {
+  color: var(--ink-muted);
+}
+.card :is(.translated, .example) > button:is(:hover, [aria-pressed="true"]) {
+  color: var(--title);
+}
+.note {
+  display: grid;
+  gap: var(--space-1);
+}
+.note h3 {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--type-lg);
+  font-weight: 700;
+}
+.note h3 svg {
+  color: var(--state-warn);
+}
+.note p {
+  font-size: var(--type-lg);
+  line-height: 1.55;
+}
+.later {
+  color: var(--ink-muted);
+  font-size: var(--type-xl);
+}
+.foot {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: 4.75rem;
+  padding: var(--space-2) var(--space-4) var(--space-2) var(--space-6);
+  border-top: 1px solid var(--line);
+}
+.foot strong {
+  color: var(--ink-muted);
+}
+.foot > button:not(:last-child) {
+  color: var(--ink);
+}
+.status {
+  display: flex;
+  gap: var(--space-3);
+  margin-right: auto;
+}
+.status button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: var(--space-2) 0;
+  color: var(--ink-muted);
+  font-size: var(--type-md);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.status i {
+  width: 1rem;
+  aspect-ratio: 1;
+  border: 2px solid var(--line-strong);
+  border-radius: var(--r-circle);
+}
+.status button:hover {
+  color: var(--ink);
+}
+.status [aria-checked="true"] {
+  color: var(--ink);
+  font-weight: 700;
+}
+.status [aria-checked="true"] i {
+  border: 5px solid var(--title);
+}
+.card .foot > a {
+  gap: var(--space-3);
+  margin-left: 0;
+  padding-left: var(--space-3);
+  font-size: var(--type-lg);
+}
+.card .foot > a i {
+  width: 2.75rem;
+}
+.explain,
+.lists {
+  display: grid;
+  gap: var(--space-2);
+  width: 17rem;
+  padding: var(--space-3);
+}
+.explain p {
+  margin: 0;
+  color: var(--ink-muted);
+  font-size: var(--type-md);
+}
+.lists button {
+  border: 0;
+  background: none;
+}
+.lists > button {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2);
+  border-radius: var(--r-md);
+  font-weight: 600;
+}
+.lists > button:hover {
+  background: var(--surface-soft);
+}
+.lists small {
+  margin-left: auto;
+  color: var(--ink-muted);
+}
+.lists form {
+  display: flex;
+  align-items: center;
+}
+.lists input {
+  flex: 1;
+  min-width: 0;
+  height: 2.6rem;
+  padding: 0 var(--space-3);
+  border: 0;
+  border-radius: var(--r-pill);
+  background: var(--surface-soft);
+  box-shadow: none;
+}
+
+/* The word in a text: its colour alone, no box behind it. */
+.card :is(.body, .scroll) :global(mark.word-highlight) {
+  margin: 0;
+  padding: 0 !important;
+  border: 0;
+  background: none !important;
+  box-shadow: none !important;
+  color: var(--title) !important;
+}
+
+/* The sample's choice of version, over the card. */
+.card[open] {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.card[open] > div:first-child {
+  flex: 1;
+  min-height: 0;
+}
+.scroll {
+  flex: 1;
+  overflow-y: auto;
+  min-height: 0;
+}
+
+/* ---- 2 · separate cards, sharing the height ---- */
+.board {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+.card .board {
+  background: var(--surface-page);
+}
+.board > header {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-3) var(--space-3) var(--space-2) var(--space-6);
+}
+.board .close {
+  background: var(--surface-card);
+}
+.board .scroll {
+  container-type: size;
+}
+.tiles {
+  display: grid;
+  align-content: stretch;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-auto-rows: auto;
+  gap: var(--space-3);
+  min-height: 100%;
+  padding: 2px var(--space-5) var(--space-4);
+}
+.tiles > section {
+  display: flex;
+  flex-direction: column;
+  grid-column: span 3;
+  gap: var(--space-2);
+  min-width: 0;
+  padding: var(--space-4) var(--space-5);
+  border-radius: var(--r-xl);
+  background: var(--surface-card);
+  box-shadow: var(--shadow-1);
+}
+.tiles > section > h3 {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 1.5rem;
+  color: var(--ink-muted);
+  font-size: var(--type-md);
+  font-weight: 700;
+}
+.board .tileWord {
+  grid-column: span 4;
+  justify-content: space-between;
+  padding-inline: var(--space-6);
+}
+.tileWord h2 {
+  color: var(--ink);
+  font-size: clamp(var(--type-4xl), min(calc(72rem / var(--all)), 17cqh), 6.5rem);
+  font-weight: 790;
+  letter-spacing: -0.055em;
+  line-height: 1.08;
+}
+.saying {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-5);
+}
+.saying .english {
+  margin: 0;
+}
+.board .back {
+  align-self: flex-start;
+  margin: 0 0 0 calc(var(--space-2) * -1);
+}
+.board .tileFamily {
+  gap: 0;
+  grid-column: span 2;
+}
+.tileFamily > div {
+  display: grid;
+  flex: 1;
+  align-content: start;
+}
+.tileFamily[data-many] > div {
+  grid-template-columns: 1fr 1fr;
+  column-gap: var(--space-4);
+}
+.tileFamily > div > button {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+  min-width: 0;
+  margin-inline: calc(var(--space-3) * -1);
+  padding: 5px var(--space-3);
+  border-radius: var(--r-md);
+}
+.tileFamily[data-many] > div > button {
+  margin-right: 0;
+}
+.tileFamily[data-many] small {
+  display: none;
+}
+.card .tileFamily > div > button:is(:hover, [aria-current]) {
+  background: var(--surface-page);
+}
+.tileSentence .example {
+  align-items: flex-start;
+  padding: 0;
+  background: none;
+}
+.tileSentence .translated {
+  align-items: flex-start;
+}
+.board :is(.definition, .example p) {
+  font-size: var(--type-3xl);
+  font-weight: 560;
+  letter-spacing: -0.02em;
+  line-height: 1.28;
+}
+.board :is(.definition, .example p)[data-size="m"] {
+  font-size: var(--type-2xl);
+}
+.board :is(.definition, .example p)[data-size="s"] {
+  font-size: var(--type-xl);
+  letter-spacing: -0.01em;
+  line-height: 1.38;
+}
+.board .facts {
+  margin: auto 0 0;
+  font-size: var(--type-base);
+}
+.board .tileHalf p {
+  font-size: var(--type-lg);
+  line-height: 1.45;
+}
+.board .tileHalf p[data-size="s"] {
+  font-size: var(--type-base);
+}
+.board .tileWide {
+  grid-column: 1 / -1;
+}
+.board .foot {
+  flex: none;
+  background: var(--surface-card);
+}
+/* A lower window: the same cards, closer together. */
+@container (max-height: 38rem) {
+  .tiles {
+    gap: var(--space-2);
+    padding-bottom: var(--space-2);
+  }
+  .tiles > section {
+    gap: var(--space-1);
+    padding-block: var(--space-3);
+  }
+  .board :is(.definition, .example p) {
+    font-size: var(--type-2xl);
+  }
+  .board :is(.definition, .example p):is([data-size="m"], [data-size="s"]) {
+    font-size: var(--type-lg);
+  }
+  .board .tileHalf p {
+    font-size: var(--type-base);
+  }
+  .tileFamily > div > button {
+    padding-block: 2px;
+  }
+}
+
+/* ---- 3 · a folder: the word on top, its family as the tabs, the open one part of the sheet ---- */
+.classic {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+.top {
+  flex: none;
+  padding: var(--space-3) var(--space-3) 0 var(--space-6);
+  background: var(--surface-soft);
+}
+.line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 2.75rem;
+}
+.card .classic .tools .close {
+  background: var(--surface-card);
+}
+.classic .back {
+  margin: 0 0 0 calc(var(--space-2) * -1);
+}
+.name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--space-6);
+}
+.name h2 {
+  color: var(--ink);
+  font-size: clamp(var(--type-4xl), min(calc(80rem / var(--all)), 10.5dvh), 6.5rem);
+  font-weight: 790;
+  letter-spacing: -0.055em;
+  line-height: 1.08;
+}
+.meansIn {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-5);
+  margin-top: 2px;
+}
+.meansIn .english {
+  margin: 0;
+}
+.folder {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-1);
+  margin: var(--space-4) 0 0 calc(var(--space-5) * -1);
+}
+.folder > button {
+  position: relative;
+  display: grid;
+  min-width: 8rem;
+  padding: var(--space-2) var(--space-5);
+  border-radius: var(--r-lg) var(--r-lg) 0 0;
+  color: var(--ink-muted);
+  line-height: 1.3;
+}
+.folder b {
+  font-size: var(--type-xl);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+.folder small {
+  font-size: var(--type-sm);
+}
+.card .folder > button:hover {
+  background: color-mix(in srgb, var(--surface-card) 55%, transparent);
+  color: var(--ink);
+}
+.card .folder > button[aria-current] {
+  background: var(--surface-card);
+  color: var(--ink);
+}
+/* The sheet curves up into its tab. */
+.folder > button[aria-current]::before,
+.folder > button[aria-current]::after {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  width: var(--space-3);
+  height: var(--space-3);
+  background: radial-gradient(circle at 0 0, transparent calc(var(--space-3) - 0.5px), var(--surface-card) var(--space-3));
+}
+.folder > button[aria-current]::before {
+  right: 100%;
+}
+.folder > button[aria-current]::after {
+  left: 100%;
+  background: radial-gradient(circle at 100% 0, transparent calc(var(--space-3) - 0.5px), var(--surface-card) var(--space-3));
+}
+.folder > span {
+  align-self: center;
+  margin-left: var(--space-2);
+}
+.card .folder > span button {
+  color: var(--ink-muted);
+}
+.classic > .tabs {
+  flex: none;
+  padding: var(--space-2) var(--space-6) 0;
+}
+.classic .scroll {
+  display: grid;
+}
+.sheet {
+  display: grid;
+  align-content: stretch;
+  grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+  gap: var(--space-6);
+  padding: var(--space-4) var(--space-5) var(--space-4) var(--space-6);
+}
+.reads {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--space-5);
+  min-width: 0;
+}
+.reads .definition {
+  font-size: var(--type-4xl);
+  font-weight: 620;
+  letter-spacing: -0.03em;
+  line-height: 1.22;
+}
+.reads .definition[data-size="m"] {
+  font-size: var(--type-3xl);
+}
+.reads .definition[data-size="s"] {
+  font-size: var(--type-xl);
+  letter-spacing: -0.01em;
+  line-height: 1.42;
+}
+.reads .example {
+  align-items: flex-start;
+  padding: 0 0 0 var(--space-5);
+  border-left: 3px solid var(--line-strong);
+  border-radius: 0;
+  background: none;
+}
+.reads .translated {
+  align-items: flex-start;
+}
+.reads .example p[data-size="m"],
+.reads .example p[data-size="s"] {
+  font-size: var(--type-xl);
+}
+.sheet > aside {
+  display: grid;
+  align-content: center;
+  gap: var(--space-3);
+}
+.sheet > aside section {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-4) var(--space-5);
+  border-radius: var(--r-lg);
+  background: var(--surface-page);
+}
+.sheet dl {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-6);
+  margin: 0;
+}
+.sheet dt {
+  color: var(--ink-muted);
+  font-size: var(--type-md);
+}
+.sheet dd {
+  margin: 0;
+  font-size: var(--type-xl);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  line-height: 1.25;
+}
+.sheet aside h3 {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--type-xl);
+  font-weight: 700;
+}
+.sheet aside h3 svg {
+  color: var(--state-warn);
+}
+.sheet aside p {
+  font-size: var(--type-base);
+  line-height: 1.5;
+}
+.sheet aside .translated {
+  align-items: flex-end;
+}
+.classic .foot {
+  flex: none;
+}
+.card .reads :global(button) > i:first-child:has(> svg) {
+  color: var(--ink-muted);
+}
+@media (max-height: 56rem) {
+  .folder {
+    margin-top: var(--space-2);
+  }
+  .reads {
+    gap: var(--space-4);
+  }
+  .reads .definition {
+    font-size: var(--type-3xl);
+  }
+  .reads .definition[data-size="m"] {
+    font-size: var(--type-2xl);
+  }
+  .sheet {
+    padding-block: var(--space-2);
+  }
+  .sheet > aside section {
+    padding-block: var(--space-3);
+  }
+}
+
+.both {
+  display: grid;
+  flex: 1;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.reads .example p {
+  font-size: var(--type-3xl);
+  letter-spacing: -0.015em;
+}
+.reads .both i {
+  font-size: var(--type-xl);
+}
+
+/* ---- the other pages: the word steps back, the page takes the room ---- */
+.card[data-page] .body > :only-child {
+  flex: 1;
+  margin: 0;
+  min-height: 0;
+}
+.card[data-page] .body {
+  padding: var(--space-4) var(--space-6) var(--space-3);
+}
+.card[data-page] .tiles {
+  grid-template-rows: auto minmax(0, 1fr);
+  height: 100%;
+}
+.card[data-page] .board .tileWord {
+  flex-flow: row wrap;
+  align-items: center;
+  justify-content: flex-start;
+  grid-column: 1 / -1;
+  gap: 0 var(--space-6);
+  padding-block: var(--space-3);
+}
+.card[data-page] .tileWord > div:first-of-type {
+  display: flex;
+  flex-direction: row-reverse;
+  align-items: center;
+  gap: var(--space-4);
+}
+.card[data-page] .tileWord h2 {
+  font-size: var(--type-4xl);
+}
+.card[data-page] .board .tileWide {
+  min-height: 0;
+  overflow: hidden;
+}
+.card[data-page] .name h2 {
+  font-size: clamp(var(--type-3xl), calc(60rem / var(--all)), 3.5rem);
+}
+.card[data-page] .top {
+  padding-top: var(--space-2);
+}
+.card[data-page] .folder {
+  margin-top: var(--space-2);
+}
+.leaf {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding: var(--space-3) var(--space-6);
+}
+
+/* ---- each layout has its own way in ---- */
+/* Côte à côte: a table of contents beside the word. */
+.contents {
+  display: grid;
+  gap: 2px;
+  margin: auto calc(var(--space-3) * -1) 0;
+}
+.contents button {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: 7px var(--space-3);
+  border-radius: var(--r-lg);
+}
+.contents i {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2.4rem;
+  aspect-ratio: 1;
+  color: var(--ink-muted);
+}
+.contents span {
+  display: flex;
+  flex: 1;
+  align-items: baseline;
+  justify-content: space-between;
+}
+.contents b {
+  font-size: var(--type-xl);
+  font-weight: 680;
+  letter-spacing: -0.015em;
+}
+.contents small {
+  color: var(--ink-muted);
+  font-size: var(--type-md);
+}
+.card .contents button:hover {
+  background: var(--surface-strong);
+}
+.card .contents [aria-selected="true"] {
+  background: var(--surface-card);
+  box-shadow: var(--shadow-1);
+}
+.contents [aria-selected="true"] i {
+  color: var(--title);
+}
+.main > header > h3 {
+  font-size: var(--type-lg);
+  font-weight: 700;
+  color: var(--ink-muted);
+}
+.main > header {
+  padding-bottom: var(--space-1);
+}
+.kinRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px;
+}
+.kinRow h3 {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-right: var(--space-2);
+  color: var(--ink-muted);
+  font-size: var(--type-md);
+}
+.kinRow h3 > button {
+  order: 1;
+  color: var(--ink-muted);
+}
+.kinRow > button {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  padding: 4px var(--space-3);
+  border-radius: var(--r-pill);
+}
+.card .kinRow > button:hover {
+  background: var(--surface-soft);
+}
+.card .kinRow > button[aria-current] {
+  background: var(--surface-strong);
+}
+.kinRow small,
+.kinRow p {
+  color: var(--ink-muted);
+  font-size: var(--type-md);
+}
+.body {
+  padding-block: var(--space-3);
+  gap: var(--space-4);
+}
+.body > span:last-child :global(button) > i:first-child {
+  color: var(--ink-muted);
+}
+/* En cartes: five cards that say what they hold. */
+.tabCards {
+  display: grid;
+  flex: 1;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: var(--space-2);
+  margin-right: var(--space-4);
+}
+.board > header {
+  padding-left: var(--space-5);
+}
+.tabCards button {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--r-lg);
+}
+.card .tabCards button {
+  background: color-mix(in srgb, var(--surface-strong) 55%, transparent);
+}
+.card .tabCards button:hover {
+  background: var(--surface-card);
+}
+.card .tabCards [aria-selected="true"] {
+  background: var(--surface-card);
+  box-shadow: var(--shadow-2);
+}
+.tabCards i {
+  display: grid;
+  flex: none;
+  color: var(--ink-muted);
+}
+.tabCards span {
+  display: grid;
+  min-width: 0;
+  line-height: 1.25;
+}
+.tabCards b {
+  font-size: var(--type-lg);
+  font-weight: 700;
+}
+.tabCards small {
+  overflow: hidden;
+  color: var(--ink-muted);
+  font-size: var(--type-sm);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tabCards [aria-selected="true"] i {
+  color: var(--title);
+}
+.tileOpen {
+  display: flex;
+  flex-direction: column;
+  grid-column: 1 / -1;
+  min-height: 0;
+}
+.board > header :global(button) {
+  flex: none;
+}
+/* The body is the container itself, so it goes by the window. */
+@media (max-height: 900px) {
+  .body {
+    gap: var(--space-3);
+    padding-block: var(--space-1);
+  }
+  .kinRow > button {
+    padding-block: 2px;
+  }
+}
+
+/* ---- what only the real card has ---- */
+.redo,
+.clicked {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-3);
+}
+.redo h3 {
+  font-size: var(--type-2xl);
+}
+.problem {
+  position: absolute;
+  z-index: 2;
+  bottom: 5.5rem;
+  left: 50%;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  max-width: min(40rem, 90%);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--r-lg);
+  background: var(--surface-card);
+  box-shadow: var(--shadow-3);
+  transform: translateX(-50%);
+}
+.card.card.card > :global(.word-card-resize-corner) {
+  background: transparent;
+  position: absolute;
+  z-index: 3;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  touch-action: none;
+}
+.card :global(.corner-se) {
+  right: 0;
+  bottom: 0;
+  cursor: nwse-resize;
+}
+.card :global(.corner-nw) {
+  top: 0;
+  left: 0;
+  cursor: nwse-resize;
+}
+.card :global(.corner-ne) {
+  top: 0;
+  right: 0;
+  cursor: nesw-resize;
+}
+.card :global(.corner-sw) {
+  bottom: 0;
+  left: 0;
+  cursor: nesw-resize;
+}
+.card:focus-visible {
+  outline: none;
+}
+.foot > a,
+.foot > button {
+  flex: none;
+}
+/* A narrow window, or a card made small: the row goes on two lines rather than past the edge. */
+.foot {
+  flex-wrap: wrap;
+}
+@media (max-width: 1240px) {
+  .frame {
+    grid-template-columns: 18.5rem minmax(0, 1fr);
+  }
+  .word h2 {
+    font-size: clamp(var(--type-3xl), calc(24rem / var(--letters)), var(--type-6xl));
+  }
+  .main .foot {
+    padding-left: var(--space-5);
+  }
+  .main .status {
+    gap: var(--space-2);
+  }
+}

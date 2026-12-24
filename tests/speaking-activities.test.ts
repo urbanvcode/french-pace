@@ -649,6 +649,11 @@ test("planned speaking generates, saves, resumes, finishes without AI and repeat
   assert.equal(resumed.exercise.turns[0].options[trap(0)].fits, false);
   assert.equal(resumed.exercise.turns[0].options[model(0)].fits, undefined);
   assert.equal(resumed.exercise.turns[0].keyPhrase, undefined);
+  // A later step opened early asks for the model lines, one per moment; the attempt itself still hides them.
+  assert.deepEqual(
+    (await service.speakingModelLines(generated.attempt.id)).map((line) => line.french),
+    resumed.exercise.turns.map((turn, index) => turn.options[model(index)].french),
+  );
   await assert.rejects(
     service.saveActivityResponses(generated.attempt.id, progress, 0),
     /autre onglet/,

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
+import { fairProgress } from "@/lib/atelier/fair-gaps";
 import { db } from "@/lib/db";
 import { readProgress, moveKey, scoredSteps } from "@/lib/atelier/engine";
 import { allSteps } from "@/lib/atelier/schema";
@@ -55,7 +56,7 @@ function oneProgress(row: Row, prompt?: { suggestedWords: number; draft: { text:
     return { turns: [], words: { written: last?.wordCount ?? countWords(prompt?.draft?.text ?? ""), asked: prompt?.suggestedWords ?? 0, ...(last ? { level: last.estimatedCefr } : {}) } };
   }
   if (exercise.format === "atelier") {
-    const progress = readProgress(row.responseJson);
+    const progress = fairProgress(exercise, readProgress(row.responseJson));
     // The score leaves « Découvrir » out: so do the marks of a finished one.
     const turns = (done ? scoredSteps(exercise, progress) : allSteps(exercise)).map((step) => mark(step.moves.map((_, index) => progress.answers[moveKey(step.id, index)]?.right)));
     return { turns, ...(done ? { score: { right: turns.filter((turn) => turn === "right").length, total: turns.length } } : {}) };

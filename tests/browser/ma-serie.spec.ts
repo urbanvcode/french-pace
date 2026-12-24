@@ -148,6 +148,24 @@ test("it shows on whatever page it is won, after what the learner is doing", asy
   await expect(moment(page)).toHaveCount(0);
 });
 
+test("the day is celebrated as soon as an activity is validated, even with a step left in it", async ({ page }) => {
+  await open(page);
+  await page.goto("/vocabulary?mode=shortcuts");
+  await expect(page.locator("main h1").first()).toBeVisible();
+  // A workshop not finished, as an activity holds it.
+  await page.evaluate(() => {
+    const activity = document.createElement("section");
+    activity.id = "activity-test";
+    activity.innerHTML = "<div data-working></div>";
+    document.body.append(activity);
+    window.dispatchEvent(new CustomEvent("frenchprep:streak-secured", { detail: 4 }));
+  });
+  await page.waitForTimeout(3500);
+  await expect(moment(page), "not in the middle of it").toHaveCount(0);
+  await page.evaluate(() => document.getElementById("activity-test")!.setAttribute("data-validated", "true"));
+  await expect(page.getByRole("region", { name: "Gagné : Série assurée !" })).toBeVisible();
+});
+
 test("closing the window before it shows loses nothing", async ({ page }) => {
   // Ma série is opened where nothing celebrates (an automated browser without the flag): it is won, but not shown.
   await page.goto("/serie");
@@ -332,3 +350,16 @@ for (const theme of ["light", "dark"])
       expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), `at ${width}`).toBeLessThanOrEqual(0);
     }
   });
+
+test("the popup of a win opens the badge in full, and stays until it is closed", async ({ page }) => {
+  await open(page);
+  await page.goto("/vocabulary?mode=essentials");
+  await page.evaluate(() => window.dispatchEvent(new Event("frenchprep:won-try")));
+  const band = page.locator("[data-won-band]");
+  await band.getByRole("button", { name: /^Voir en grand/ }).click();
+  const view = page.locator("dialog[open]");
+  await expect(view.getByRole("list", { name: "Les cinq étapes" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(view).toHaveCount(0);
+  await expect(band).toBeVisible();
+});

@@ -130,6 +130,8 @@ export async function engineJobView(row: JobRow) {
     totalCurrentFamilies: 0,
     words: series ? (result?.words ?? []) : undefined,
     prompt: undefined as string | undefined,
+    // A series being made shows its words as they are chosen, and which of them are written.
+    making: series && row.status !== "completed" ? parts.filter((part) => /^w\d+\.seed$/u.test(part.key) && part.outputJson).map((part) => ({ word: savedOf<{ word: string }>(part.outputJson)?.word ?? "", done: parts.some((other) => other.key === part.key.replace("seed", "outcome") && other.status === "completed") })).filter((entry) => entry.word) : undefined,
   };
 }
 export type EngineJobView = Awaited<ReturnType<typeof engineJobView>>;

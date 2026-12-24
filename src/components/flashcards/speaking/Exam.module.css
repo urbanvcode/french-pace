@@ -1,0 +1,368 @@
+/* SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0 */
+.stage {
+  align-content: safe center;
+  gap: var(--space-5);
+  padding: var(--space-5) var(--space-7);
+  overflow-y: auto;
+}
+.stage h2 {
+  color: var(--title);
+  font-size: var(--type-4xl);
+  font-weight: 750;
+  line-height: 1.15;
+  letter-spacing: -0.035em;
+}
+.stage header p {
+  margin-top: 4px;
+  color: var(--ink-muted);
+  font-size: var(--type-lg);
+}
+/* What awaits you, in its order. */
+.course {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  gap: var(--space-5);
+}
+.course li {
+  display: grid;
+  gap: 2px;
+  padding-top: var(--space-3);
+  border-top: 4px solid color-mix(in srgb, var(--screen-tint) 40%, var(--surface-card));
+}
+.course strong {
+  color: var(--title);
+  font-size: var(--type-6xl);
+  font-variant-numeric: tabular-nums;
+  font-weight: 750;
+  line-height: 1.05;
+  letter-spacing: -0.045em;
+}
+.course b {
+  font-size: var(--type-xl);
+  font-weight: 700;
+}
+.course small,
+.stage [role="radiogroup"] small {
+  color: var(--ink-muted);
+  font-size: var(--type-base);
+  line-height: 1.4;
+}
+.stage [role="radiogroup"] > button {
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: var(--space-4);
+}
+.stage [role="radiogroup"] > button > :is(svg, i) {
+  grid-row: 1 / 3;
+}
+.stage [role="radiogroup"] > button > b {
+  align-self: end;
+}
+.stage > button {
+  justify-self: end;
+}
+.two {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: center;
+  gap: var(--space-7);
+}
+.two[data-prep] {
+  grid-template-columns: 15rem minmax(0, 1fr);
+}
+.two[data-prep] .plan {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4) var(--space-6);
+}
+.mid {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-3);
+  text-align: center;
+}
+.mid p {
+  color: var(--ink-muted);
+  font-size: var(--type-xl);
+  line-height: 1.45;
+}
+.hint b {
+  display: block;
+  color: var(--ink);
+}
+.clock {
+  position: relative;
+  display: grid;
+  place-content: center;
+  width: 15rem;
+  height: 15rem;
+  color: var(--title);
+  text-align: center;
+}
+.clock svg {
+  position: absolute;
+  inset: 0;
+  transform: rotate(-90deg);
+}
+.clock circle {
+  fill: none;
+  stroke: color-mix(in srgb, var(--screen-tint) 14%, var(--surface-card));
+  stroke-width: 4;
+}
+.clock circle + circle {
+  stroke: var(--screen-tint);
+  stroke-linecap: round;
+  transition: stroke-dashoffset 1s linear;
+}
+.clock[data-low] circle + circle {
+  stroke: var(--state-incorrect);
+}
+.clock b {
+  font-size: var(--type-6xl);
+  font-variant-numeric: tabular-nums;
+  font-weight: 750;
+  line-height: 1;
+  letter-spacing: -0.045em;
+}
+.clock small {
+  margin-top: 6px;
+  color: var(--ink-muted);
+  font-size: var(--type-lg);
+}
+.plan {
+  display: grid;
+  gap: var(--space-3);
+  margin-top: var(--space-4);
+}
+.plan b {
+  display: block;
+  font-size: var(--type-xl);
+  font-weight: 700;
+  letter-spacing: -0.015em;
+}
+.plan small {
+  color: var(--ink-muted);
+  font-size: var(--type-base);
+  line-height: 1.4;
+}
+.her {
+  transition: opacity var(--motion-emphasis);
+}
+.her[data-back] {
+  opacity: 0.5;
+}
+.two .her > div,
+.two .her + div > div {
+  max-width: none;
+}
+.her header {
+  flex-wrap: wrap;
+}
+.two :is(.her, .her + div) header,
+.script header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--title);
+  font-size: var(--type-lg);
+}
+.two .her header > svg {
+  color: var(--ink);
+  flex: none;
+  width: 7rem;
+  height: 7rem;
+  margin-right: calc(100% - 7rem);
+}
+.two .her p {
+  font-size: var(--type-3xl);
+  font-weight: 750;
+  line-height: 1.3;
+  letter-spacing: -0.035em;
+}
+.two .her + div p {
+  font-size: var(--type-xl);
+  font-weight: 700;
+  line-height: 1.35;
+}
+.two .her + div > small {
+  display: block;
+  margin-top: var(--space-2);
+  color: var(--ink-muted);
+  font-size: var(--type-base);
+  line-height: 1.4;
+}
+.under {
+  width: 100%;
+  text-align: left;
+}
+.stage .under p[lang="fr"] {
+  color: var(--ink);
+  font-size: var(--type-xl);
+  font-weight: 700;
+}
+.under small {
+  display: block;
+  margin-top: var(--space-2);
+  color: var(--ink-muted);
+  font-size: var(--type-base);
+  line-height: 1.4;
+}
+.under header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--title);
+  font-size: var(--type-lg);
+}
+.person {
+  display: grid;
+  place-items: center;
+  width: 7rem;
+  height: 7rem;
+  border-radius: var(--r-circle);
+  background: color-mix(in srgb, var(--screen-tint) 12%, var(--surface-card));
+  color: var(--screen-tint);
+}
+
+/* ---- your own look back ---- */
+.checks {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+.checks button {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  width: 100%;
+  height: 100%;
+  padding: var(--space-4) var(--space-5);
+  border-radius: var(--r-lg);
+  background: color-mix(in srgb, var(--screen-tint) 8%, var(--surface-card));
+  color: var(--ink);
+  font-size: var(--type-xl);
+  font-weight: 600;
+  line-height: 1.35;
+  text-align: left;
+  transition: background var(--motion-slow);
+}
+.checks button:hover {
+  background: color-mix(in srgb, var(--screen-tint) 14%, var(--surface-card));
+}
+.checks button[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--screen-tint) 22%, var(--surface-card));
+}
+.checks i {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2.7rem;
+  aspect-ratio: 1;
+  border-radius: var(--r-circle);
+  background: var(--surface-card);
+  color: var(--screen-tint);
+}
+
+/* ---- the end ---- */
+.stage[data-phase="done"] {
+  align-content: stretch;
+  overflow: hidden;
+}
+.report {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-7);
+  min-height: 0;
+}
+.report > div {
+  display: grid;
+  align-content: start;
+  gap: var(--space-4);
+  min-height: 0;
+  overflow-y: auto;
+}
+.report > div:last-child {
+  grid-template-rows: auto minmax(0, 1fr);
+  overflow: hidden;
+}
+.report h3 {
+  margin: 0;
+  color: var(--title);
+  font-size: var(--type-2xl);
+  font-weight: 750;
+  letter-spacing: -0.025em;
+}
+.report > div > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+.stats strong {
+  color: var(--title);
+  font-size: var(--type-5xl);
+  font-weight: 750;
+  line-height: 1;
+  letter-spacing: -0.045em;
+}
+.stats small {
+  color: var(--ink-muted);
+  font-size: var(--type-xl);
+  font-weight: 600;
+  letter-spacing: 0;
+}
+.stats span {
+  display: block;
+  margin-top: 4px;
+  color: var(--ink-muted);
+  font-size: var(--type-base);
+  line-height: 1.3;
+}
+.next {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  font-size: var(--type-lg);
+  line-height: 1.45;
+}
+.next svg {
+  flex: none;
+  color: var(--screen-tint);
+}
+.report > div:first-child ul:not(.stats) li > div {
+  flex: 1;
+}
+.report > div:first-child ul:not(.stats) li {
+  gap: var(--space-1);
+}
+.script {
+  display: grid;
+  align-content: start;
+  gap: var(--space-4);
+  padding-right: var(--space-3);
+  overflow-y: auto;
+}
+.script header > svg {
+  width: 2.4rem;
+  height: 2.4rem;
+  color: var(--ink);
+}
+.report .script.script > div p[lang="fr"] {
+  font-size: var(--type-xl);
+  font-weight: 600;
+  line-height: 1.4;
+}
+.script strong,
+.two strong {
+  color: var(--title);
+}
+@media (max-width: 1000px) {
+  .two,
+  .report,
+  .checks {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

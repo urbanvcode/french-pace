@@ -2,6 +2,61 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 2.0.15+3 — 2026-12-24
+
+In development.
+
+### Vocabulaire, redesigned
+
+- **One card for every word**, wherever it opens, in three layouts you choose: « Côte à côte », « En cartes » or « Classique ». Each has its own way through Sens, Exemples, Relations, Grammaire and Pratiquer. Change it in the card or in Réglages > Apparence.
+- **Exemples**: « Cacher le mot » lets you find the word before you see it. New sentences sit beside the card's own.
+- **Grammaire** says what each tense is for, and « Me tester » hides the endings.
+- **Pratiquer**: your sentence comes back with its mistakes mended in place, one explained at a time. Word combinations help you start.
+- Keys 1 to 5 change page in the card; the left and right arrows go through the word's family.
+- **Dictionnaire**: your words and the 5,000 most frequent ones in one place, as cards, a book or a table. The view you pick is remembered. « Filtrer » shows every filter at once, now with prepositions and your own lists. The list loads as you scroll.
+- **Two small cards**, « Claire » and « Fond rose », used everywhere words are listed.
+- **A new word** is prepared in a window of its own, in the middle of the screen, instead of a loading bar.
+- **Séries** starts with one sentence to complete (« Je voudrais 8 mots variés pour… »). While the series is made, each word appears as it is chosen.
+- **A series opens as a large window** and deals its words one by one. It is the same window inside an activity, over your exercise.
+- **Creating a series from an activity** uses the same sentence and window, with the activity's words locked in.
+- **Expressions**: themes as named marks, each sentence in a speech bubble, and all the exercise choices on one screen.
+- **Repères**: a drawing for each topic, and a board to touch inside it: the numbers, a real month, the colours, the compass, positions.
+- « Réviser » stands apart from the four tabs, since it leaves for Révision.
+- Fixed: when refreshing a word card failed, nothing said so.
+
+### Speaking activities, redesigned
+
+- **One path in five stops**: Mission, Apprendre, Répéter, Jouer la scène, Simuler. All of them open from the start; if you reach the end early, the activity says which lines are left to prepare.
+- **The mission comes first**: what you want, who you play, the consigne, and the voice. The voice panel shows every voice with its cost, who speaks, and the versions you already made.
+- **Apprendre** takes one line at a time, in three steps: choose how to say it, find its expression again, say it three times with less and less text. The trap is struck through with its reason; the other natural way stays in sight.
+- **Répéter** is a prompter: large lines that follow the voices, then a silence for you. Four levels of text, from everything to nothing.
+- **Jouer la scène** lets you answer from memory, by ear if you want, with more time or a pause, and mark each answer « Je l’avais » or « À rejouer ».
+- **Simuler** shows the clock, the unplanned interruptions and your plan as you choose, or gives a real person a sheet to play the other role.
+- **Speaking alone** (task 3) has its own version: your plan stays beside you, and the scene becomes « Dire sans texte ».
+- **« Affichage »**: Apprendre and Répéter each come in two looks, the prompter or two sides. Choose once, in the mission, in the step or in Réglages > Apparence.
+- **« Mon rôle »** trades places with the other person in Apprendre, Répéter and Jouer la scène.
+- **« Bilan »** gathers what you did, the expressions to review and your whole text.
+- English lines carry an « EN » mark and italics, so they never read like French.
+
+### A badge, in full
+
+- « Série assurée ! » and new badges come as soon as you validate an activity, even if its last step isn't finished. They used to wait until you left the page.
+- In the popup of a new badge or stamp, the picture leans towards your pointer. Press it: it opens in full over the page you are on.
+
+### Writing
+
+- The word suggestions that follow you as you write take the colour of the activity you are in. A small icon in front of each one says what it is (nom, verbe, expression); point at it for its name.
+
+### Workshops
+
+- « Quel mot manque ? » no longer shows the answer in brackets after the gap. Workshops already made are corrected too.
+- Each word is offered once. « mission » and « une mission » no longer stand side by side, and « une » before the gap no longer gives the answer away. A right word marked wrong only for its article now counts as right.
+
+### The day's greeting
+
+- The first window of the day is redrawn: your flame and your number on one side; your week, the expression of the day and today's time on the other.
+- On Sundays, « mots revus » is now your real count for the week. It was always 86.
+
 ## 2.0.14 — 2026-12-23
 
 A new look for almost every page, and activities rebuilt around one clear card: a new home, Planifier, Activités, Mes erreurs, Mes progrès, Ma série and Aide, corrections that stay in place, writing and workshops redesigned, and preparations that go on while you do something else.
