@@ -31,7 +31,7 @@ const grammar: Atelier = atelierSchema.parse({
   discover: {
     steps: [1, 2].map((n) => ({
       id: `d${n}`, point: "a", text: `Quand il est entré, elle chantait, ${n}.\nQuand il est entré, elle a chanté, ${n}.`, result: `Quand il est entré, elle chantait, ${n}.`,
-      moves: [{ kind: "choice", ask: n === 1 ? "Dans quelle phrase chantait-elle déjà ?" : "Dans quelle phrase a-t-elle commencé ensuite ?", options: ["La phrase 1", "La phrase 2", "Les deux"], correct: n - 1, why: "L’imparfait décrit une action déjà commencée ; le passé composé, une action qui suit.", wrong: n === 1 ? ["", "Là, elle commence ensuite.", "Une seule le dit."] : ["Là, elle chantait déjà.", "", "Une seule le dit."] }],
+      moves: [{ kind: "choice", ask: n === 1 ? "Quelle phrase dit qu’elle avait déjà commencé ?" : "Quelle phrase dit qu’elle a commencé ensuite ?", options: ["La phrase 1", "La phrase 2", "Les deux"], correct: n - 1, why: "L’imparfait décrit une action déjà commencée ; le passé composé, une action qui suit.", wrong: n === 1 ? ["", "Là, elle commence ensuite.", "Une seule le dit."] : ["Là, elle chantait déjà.", "", "Une seule le dit."] }],
     })),
   },
   play: {
