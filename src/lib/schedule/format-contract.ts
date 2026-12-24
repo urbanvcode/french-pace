@@ -146,12 +146,13 @@ export function missionForPrompt<T extends Pick<Activity, "skill" | "brief">>(
 ): T {
   const mission = activity.brief?.mission;
   if (!mission || contractFormatOf(activity.skill) !== "click") return activity;
+  const { twist: _surprise, ...shown } = mission;
   return {
     ...activity,
     brief: {
       ...activity.brief!,
       mission: {
-        ...mission,
+        ...shown,
         task: clickMissionTask(activity.skill, activity.brief!.dayRole),
       },
     },

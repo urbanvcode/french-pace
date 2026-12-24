@@ -8,7 +8,7 @@ import type { Activity } from "@/lib/schedule/planner";
 import { readExercise } from "@/lib/schedule/read-exercise";
 import type { ScriptRequest } from "@/lib/spoken-script/prompt";
 import { writeListening, type HeardQuestion, type ScriptCall, type WrittenListening } from "@/lib/spoken-script/write";
-import { isListeningSet, listeningPieces } from "@/lib/listening-set/shape";
+import { isListeningSet, listeningPieces, withDocument } from "@/lib/listening-set/shape";
 import { hash } from "@/lib/reading-set/write";
 import { writeListeningSet, type WrittenSet } from "@/lib/listening-set/write";
 import { reportPreparation } from "./activity-job";
@@ -150,6 +150,7 @@ export async function generateSpokenListening(input: { attempt: { id: string; re
   const { attempt, activity } = input, brief = activity.brief ? missionForPrompt(activity).brief : undefined, size = listeningSize(activity), kind = scriptKind(activity);
   const earlier = await db.scheduledActivityAttempt.findMany({ where: { format: "listening", generatedJson: { not: "" }, id: { not: attempt.id } }, orderBy: { createdAt: "desc" }, take: 12, select: { generatedJson: true, schemaVersion: true } });
   const avoid = earlier.flatMap((row) => { const read = readExercise(row); return read.status === "readable" && read.exercise.format === "listening" ? [`${read.exercise.title} : ${read.exercise.dialoguePlan?.situation ?? ""}`.slice(0, 200)] : []; });
+  const planned = brief?.mission?.document;
   const day = brief ? { theme: brief.theme, topic: brief.mission?.topic, situation: brief.mission?.situation } : { theme: activity.customTopic || activity.title, about: activity.objective };
   const save = async (made: unknown) => {
     const exercise = validateActivityExercise(made, "listening");
@@ -158,13 +159,14 @@ export async function generateSpokenListening(input: { attempt: { id: string; re
     await saveGeneratedExercise({ attemptId: attempt.id, claim: { leaseToken: input.token }, activity, exercise });
   };
   if (isListeningSet(activity))
-    return save(listeningSetExercise(await writeListeningSet({ level: activity.cefrLevel || "B1", day, pieces: listeningPieces(kind, hash(attempt.id) % 2 === 0), dayWords: brief?.targets.words.slice(0, 6) ?? [], avoid: [...new Set(avoid)], cast: input.cast, places: input.scenes }, input.call, attempt.id), activity));
+    return save(listeningSetExercise(await writeListeningSet({ level: activity.cefrLevel || "B1", day, pieces: withDocument(listeningPieces(kind, hash(attempt.id) % 2 === 0), planned), dayWords: brief?.targets.words.slice(0, 6) ?? [], avoid: [...new Set(avoid)], cast: input.cast, places: input.scenes }, input.call, attempt.id), activity));
   // The ordering takes a question's place: an audio holds eight.
   const questions = kind === "story" ? size.questions - 1 : size.questions;
   const written = await writeListening(
     {
       level: activity.cefrLevel || "B1",
       day,
+      ...(planned ? { document: planned } : {}),
       kind,
       words: size.words,
       dayWords: brief?.targets.words.slice(0, 6) ?? [],

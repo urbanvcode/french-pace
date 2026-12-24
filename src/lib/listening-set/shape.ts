@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
+import { PLANNED, type DayDocument } from "@/lib/schedule/day-story";
 import type { Activity } from "@/lib/schedule/planner";
 import type { ListeningExercise } from "@/lib/schedule/listening-content";
 import { SET_FROM_MINUTES, type TextSize } from "@/lib/reading-set/shape";
@@ -25,6 +26,17 @@ export const listeningPieces = (kind: keyof typeof LONG, talk = false): Piece[] 
   { id: "friends", genre: "Entre amis", size: "medium", questions: 4, least: 3, words: [135, 175], what: "deux proches qui ne sont pas d’accord" },
   { id: "long", genre: kind === "story" ? "Récit" : kind === "voice" ? "Chronique" : talk ? "Exposé" : "Reportage", size: "long", questions: 6, least: 4, words: [280, 350], what: talk && kind !== "story" && kind !== "voice" ? TALK : LONG[kind] },
 ];
+/** Which recording of a set is the day's own document. A short one grows, so that all its facts fit. */
+const PIECE_OF: Record<string, string> = { conversation: "friends", appel: "phone", "message vocal": "voicemail", annonce: "announcement", interview: "long", "avis à une voix": "long" };
+export function withDocument(pieces: Piece[], document?: DayDocument): Piece[] {
+  if (!document) return pieces;
+  const own = PIECE_OF[document.kind] ?? "friends";
+  return pieces.map((piece) => {
+    if (piece.id !== own) return piece;
+    const what = `${own === "friends" ? "une conversation entre les personnes dites ci-dessous" : own === "long" ? (document.kind === "interview" ? "une interview" : "quelqu’un donne son avis, l’animateur le relance en quelques mots") : piece.what}. ${PLANNED(document)}`;
+    return piece.size === "short" ? { ...piece, size: "medium", questions: 4, least: 3, words: [95, 135], what } : { ...piece, words: own === "long" ? piece.words : [150, 200], what };
+  });
+}
 /** Fewer than this and the set isn't worth its slot; fewer audios than this and it isn't one. */
 export const LISTENING_LEAST = 16, AUDIOS_LEAST = 5;
 /** One made on demand gets a set only when the learner gave it time and asked for a conversation. */

@@ -35,8 +35,9 @@ export async function fewTexts(attemptId: string, activity: Activity): Promise<B
     return await writeFewTexts(
       {
         level: activity.cefrLevel || "B1", count, words: { min: Math.round(words.min * more), max: Math.round(words.max * more) },
-        day: brief ? { thème: brief.theme, sujet: brief.mission?.topic, document: brief.mission?.input, situation: brief.mission?.situation, objectif: activity.objective } : { sujet: activity.customTopic || activity.title, consigne: activity.guidance || activity.objective },
+        day: brief ? { thème: brief.theme, sujet: brief.mission?.topic, ...(brief.mission?.document ? {} : { document: brief.mission?.input }), situation: brief.mission?.situation, objectif: activity.objective } : { sujet: activity.customTopic || activity.title, consigne: activity.guidance || activity.objective },
         dayWords: brief?.targets.words.slice(0, 6) ?? [], avoid: await titlesRead(attemptId),
+        ...(brief?.mission?.document ? { document: brief.mission.document } : {}),
       },
       (prompt) => writeScript("reading", prompt, { deadlines: [turnDeadline(TURN_MS)] }),
     );
@@ -73,7 +74,8 @@ export async function generateReadingSet(input: {
   const set = await writeReadingSet(
     {
       level: activity.cefrLevel || "B1",
-      mission: JSON.stringify({ thème: brief.theme, sujet: brief.mission?.topic, document: brief.mission?.input, situation: brief.mission?.situation, objectif: activity.objective }),
+      mission: JSON.stringify({ thème: brief.theme, sujet: brief.mission?.topic, ...(brief.mission?.document ? {} : { document: brief.mission?.input }), situation: brief.mission?.situation, objectif: activity.objective }),
+      ...(brief.mission?.document ? { document: brief.mission.document } : {}),
       context: comprehensionFollowUp(input.errors),
       words: brief.targets.words.slice(0, 9),
       avoid: await titlesRead(attempt.id),

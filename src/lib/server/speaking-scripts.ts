@@ -13,8 +13,8 @@ export function speakingScriptRequest(input: SpeakingInput): SpeakingScriptReque
   // The day's subject alone: the plan's lesson notes and grammar pull a script back to a lesson.
   const mission = (() => {
     try {
-      const { title, brief } = JSON.parse(input.mission ?? "null") as { title?: string; brief?: { theme?: string; mission?: { topic?: string; situation?: string; task?: string } } };
-      return JSON.stringify({ title, theme: brief?.theme, topic: brief?.mission?.topic, situation: brief?.mission?.situation, task: brief?.mission?.task });
+      const { title, brief } = JSON.parse(input.mission ?? "null") as { title?: string; brief?: { theme?: string; mission?: { topic?: string; situation?: string; task?: string; twist?: string } } };
+      return JSON.stringify({ title, theme: brief?.theme, topic: brief?.mission?.topic, situation: brief?.mission?.situation, task: brief?.mission?.task, imprévu: brief?.mission?.twist });
     } catch { return input.mission?.slice(0, 2000); }
   })();
   return {

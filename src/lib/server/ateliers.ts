@@ -184,6 +184,7 @@ export async function generateAtelier(input: {
     title: activity.title,
     guidance: activity.guidance || activity.objective || "",
     theme: activity.customTopic || activity.brief?.theme || "",
+    ...(activity.brief?.mission?.document ? { day: { topic: activity.brief.mission.topic, situation: activity.brief.mission.situation } } : {}),
     topic,
     words: skill === "vocabulary" ? await wordsForAtelier(planned, words, { elsewhere: around?.shown, seen, exact: !!stage }) : { theme: [], saved: [], pick: 0, invent: 0 },
     size,

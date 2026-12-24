@@ -14,7 +14,7 @@ import s from "./ScriptWriterNotice.module.css";
 const md = { size: iconSize.md, "aria-hidden": true } as const;
 
 /** Said once, on the first listening or speaking activity: who writes the dialogues, what it took in our tests, and the choice. */
-export default function ScriptWriterNotice({ skill }: { skill: ScriptArea }) {
+export default function ScriptWriterNotice({ skill }: { skill: Exclude<ScriptArea, "plan"> }) {
   const { provider } = useAIProvider(), { state, busy, choose } = useScriptWriter(provider === "codex-cli");
   if (!state || state.told) return null;
   return (

@@ -11,6 +11,7 @@ import { writeFileAtomic } from "./atomic-file";
 const file = () => dataPath("script-writer.json");
 const writer = z.enum(["astra", "luna"]);
 export const scriptSettingsSchema = z.object({
+  plan: writer,
   listening: writer,
   speaking: writer,
   reading: writer,
@@ -19,7 +20,7 @@ export const scriptSettingsSchema = z.object({
   keep: z.number().int().min(KEEP_RANGE.min).max(KEEP_RANGE.max),
 });
 const storedSchema = z.object({
-  settings: z.object({ listening: writer.catch(RECOMMENDED.listening), speaking: writer.catch(RECOMMENDED.speaking), reading: writer.catch(RECOMMENDED.reading), writing: writer.catch(RECOMMENDED.writing), cap: scriptSettingsSchema.shape.cap.catch(RECOMMENDED.cap), keep: scriptSettingsSchema.shape.keep.catch(RECOMMENDED.keep) }).catch({ ...RECOMMENDED }),
+  settings: z.object({ plan: writer.catch(RECOMMENDED.plan), listening: writer.catch(RECOMMENDED.listening), speaking: writer.catch(RECOMMENDED.speaking), reading: writer.catch(RECOMMENDED.reading), writing: writer.catch(RECOMMENDED.writing), cap: scriptSettingsSchema.shape.cap.catch(RECOMMENDED.cap), keep: scriptSettingsSchema.shape.keep.catch(RECOMMENDED.keep) }).catch({ ...RECOMMENDED }),
   told: z.boolean().catch(false),
   uses: z.array(z.string()).catch([]),
   last: z.object({ reason: z.enum(["cap", "allowance", "refused"]), at: z.string() }).nullable().catch(null),

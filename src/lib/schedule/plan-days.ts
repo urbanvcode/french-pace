@@ -1,0 +1,47 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
+import { generateFullCurriculum, type CurriculumConfig, type GeneratedScheduleDay } from "../ai/curriculum-generator";
+import type { DayStory } from "./day-story";
+import type { DayFrame, EngineState } from "./engine";
+import { addDays, readJson, type Activity } from "./planner";
+import { writeDays, type DaysCall, type DaysRequest } from "./write-days";
+
+/** Two weeks are written at a time: far enough to link the days, near enough to still fit the learner. */
+export const WRITTEN_AHEAD = 14;
+export type DaysWishes = Pick<DaysRequest, "subjects" | "avoid" | "situations" | "wish">;
+
+/** A day whose own story was written, as opposed to one that waits with a situation of the bank. */
+export const isWritten = (activitiesJson: string) => readJson<Activity[]>(activitiesJson, []).some((activity) => activity.brief?.mission?.document);
+
+/**
+ * One way for a new programme, a recalculation, an extension and a single day: the engine lays out every
+ * session, the writer tells the next ones, and the engine builds its activities around them. Days the writer
+ * couldn't give keep a situation of the bank, so a programme is never without its days.
+ */
+export async function planWrittenDays(input: { config: CurriculumConfig; from: string; days?: number; learner: DaysWishes; call: DaysCall }): Promise<{ days: GeneratedScheduleDay[]; written: string[]; faults: string[] }> {
+  const { config, from } = input, until = addDays(from, input.days ?? WRITTEN_AHEAD);
+  const frames: DayFrame[] = [];
+  let words: string[] = [], known = new Set<string>();
+  const before: DaysRequest["before"] = [];
+  const onFrame = (frame: DayFrame, state: EngineState) => {
+    if (frame.date < from || frame.date >= until || config.stories?.[frame.date]) return;
+    if (!frames.length) {
+      known = new Set(state.words);
+      words = [...state.introductions.values()].filter(({ skill }) => skill === "vocabulary").flatMap(({ focusItems }) => focusItems);
+    }
+    frames.push(frame);
+  };
+  const outline = generateFullCurriculum({ ...config, onFrame });
+  if (!frames.length) return { days: outline, written: [], faults: [] };
+  // The points of the first day serve the whole stretch: what each still needs is counted from there.
+  const offered = frames[0].grammar;
+  for (const frame of frames) frame.grammar = [...offered, ...frame.grammar.filter(({ id }) => !offered.some((point) => point.id === id)).map((point) => ({ ...point, begun: false }))];
+  const told = new Set(frames.map(({ date }) => date));
+  for (const day of [...(config.earlier ?? []), ...outline.filter(({ dateKey }) => dateKey < from).map(({ dateKey, activitiesJson }) => ({ dateKey, activities: readJson<Activity[]>(activitiesJson, []) }))]) {
+    const mission = day.activities.find((activity) => activity.brief?.mission)?.brief?.mission;
+    if (mission && !told.has(day.dateKey)) before.push({ date: day.dateKey, topic: mission.topic, situation: mission.situation });
+  }
+  const request: DaysRequest = { frames, exam: config.track === "exam" ? ({ tcf: "TCF Canada", tef: "TEF Canada", delf_b1: "DELF B1", delf_b2: "DELF B2" }[config.examType || "tcf"] ?? "") : "", targetLevel: config.targetLevel, before, known, recentWords: words, ...input.learner };
+  const { stories, faults } = await writeDays(request, input.call);
+  const byDate: Record<string, DayStory> = { ...config.stories, ...Object.fromEntries(stories.map((story) => [story.date, story])) };
+  return { days: generateFullCurriculum({ ...config, stories: byDate }), written: stories.map(({ date }) => date), faults };
+}
