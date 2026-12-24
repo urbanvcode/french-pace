@@ -2,7 +2,7 @@
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { failure, jsonBody } from "@/lib/http";
-import { generate, providers } from "@/lib/ai/client";
+import { generate, providers, turnDeadline } from "@/lib/ai/client";
 import { withAIQueue } from "@/lib/ai/request-queue";
 import { parseJson, wordCount } from "@/lib/schemas";
 import {
@@ -70,11 +70,19 @@ async function evaluate(req: Request) {
       ? isJudgementReply(raw)
         ? freeFromReply(raw, b.userText)
         : validateFreeWriting(raw, b.userText)
-      : await judgeFree(b.userText, (p) =>
-          generate(b.provider, p, {
-            feature: "writing-correction",
-            task: "writing-correction",
-          }),
+      : await judgeFree(
+          b.userText,
+          (p) =>
+            generate(b.provider, p, {
+              feature: "writing-correction",
+              task: "writing-correction",
+            }),
+          (p) =>
+            generate(b.provider, p, {
+              feature: "writing-correction",
+              task: "writing-assistance",
+              deadlines: [turnDeadline(60_000)],
+            }),
         );
     const item = await db.writingSubmission.create({
       data: {

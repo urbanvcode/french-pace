@@ -9,18 +9,21 @@ import { countWords } from "@/lib/reading-set/shape";
  * Plainer is never easier: the learner aims for B2, others for A2 to C2.
  */
 export const PLAIN_QUESTIONS = `LA QUESTION EST FACILE À LIRE, comme au TCF et au TEF, ET RESTE AUSSI DIFFICILE À RÉUSSIR QUE LE NIVEAU LE DEMANDE. La difficulté est dans le document, dans ce qu’il faut comprendre ou déduire et dans des mauvaises réponses proches, jamais dans une phrase lourde.
-- Question : 3 à 12 mots, une idée, un verbe simple, comme à voix haute : « Pourquoi Manon appelle-t-elle ? », « Que pense Gilles du marché ? », « Que va faire Karim ? ». Ou un début à finir : « La personne appelle pour… », « Selon la gérante, la salle… ». On sait de qui on parle : « la cliente », « Benoît », pas « elle » tout seul.
-- Elle demande surtout un but, une raison, un avis (pour, contre, à condition que), ce que quelqu’un affirme ou va faire, ce qu’on comprend sans que ce soit dit. Un simple détail à repérer, une fois au plus. Pas de « que révèle », « que laisse entendre », « quel rôle joue ».
+- Question : 3 à 12 mots, une idée, un verbe simple, comme à voix haute : « Pourquoi Manon appelle-t-elle ? », « Que pense Gilles du marché ? », « Que va faire Karim ? ». Ou un début à finir : « La personne appelle pour… », « Selon la gérante, la salle… ». On sait de qui on parle : « la cliente », « Benoît », pas « elle » tout seul. Pas de « que révèle », « que laisse entendre », « quel rôle joue ».
 - Réponses : 2 à 10 mots, une seule idée, toutes de la même forme, et chacune répond vraiment à la question : « Elle a trop de bagages. », « Attendre une place. ». Si l’exercice demande des phrases entières, elles restent courtes.
-- La bonne réponse dit l’idée du document avec d’autres mots courants, sans en recopier une phrase. Les mauvaises restent sur le sujet et déforment le document : un détail vrai qui répond à autre chose, une condition oubliée, ce que croit quelqu’un qui a compris à moitié. Aucune ne s’écarte d’un coup d’œil.
-- À partir de B2, les mots peuvent être plus précis (« contre-productif », « un manque de moyens ») et les mauvaises réponses plus proches ; la phrase, elle, reste courte et naturelle.`;
+- La bonne réponse dit l’idée du document avec d’autres mots courants, sans en recopier une phrase. Aucune mauvaise réponse ne s’écarte d’un coup d’œil : elles restent sur le sujet et déforment le document.
+CE QUE LE NIVEAU CHANGE, c’est ce qu’il faut avoir compris pour répondre :
+- A2, B1 : un but, une raison, un avis, ce que quelqu’un va faire. Les mauvaises réponses reprennent un détail vrai qui répond à autre chose, ou un détail changé.
+- B2 : la réponse n’est écrite nulle part telle quelle. Il faut relier deux passages, voir une réserve ou une condition, comprendre un avis qui n’est pas annoncé. Au moins deux mauvaises réponses sont celles de quelqu’un qui a lu trop vite : trop absolue, vraie d’une autre personne, cause et conséquence inversées, vraie au début mais plus à la fin.
+- C1, C2 : l’ironie, une concession, ce que l’auteur pense sans l’écrire, la portée exacte d’une phrase. Les quatre réponses sont proches et presque vraies ; une nuance les sépare. Les mots sont précis et peuvent être abstraits (« une réserve sur la méthode », « un progrès en trompe-l’œil »), la question va jusqu’à 16 mots et les réponses jusqu’à 14, toujours comme quelqu’un de cultivé parlerait.
+Un simple détail à repérer, une fois au plus, et jamais à partir de B2.`;
 
 /** Grammar and vocabulary, which the exams don't test as such: everyday questions around a sentence that carries
  * the point. Asked for short sentences too, Luna dropped the details that left one right form (24 Dec 2026). */
 export const PLAIN_LANGUAGE_QUESTIONS = `LA QUESTION EST SIMPLE À LIRE, COMME ON LA POSERAIT À VOIX HAUTE ; LE POINT TRAVAILLÉ RESTE AUSSI DIFFICILE QUE LE NIVEAU LE DEMANDE. La difficulté est dans la phrase à comprendre et dans des choix qu’on confond vraiment à ce niveau, jamais dans la consigne.
 - Une phrase à compléter se présente simplement : « Complétez la phrase. », autant de fois qu’il le faut. Ce qui aide à choisir est dans la phrase ou dans la petite situation, pas dans la consigne. Quand le format demande la phrase à trou dans la question elle-même, elle y reste.
 - Une question de sens tient en 12 mots au plus et dit la chose sans employer la forme étudiée : « Quelle phrase dit que le travail était fini avant ? », « Que dit cette phrase ? », « Que répond Nadia ? ».
-- Les sens proposés sont courts et concrets, de la même forme : « Le train était déjà parti. », « Le train partait à ce moment-là. ». Les mauvais sont ceux que choisirait quelqu’un qui connaît le mot ou la règle à moitié.
+- Les sens proposés sont courts et concrets, de la même forme : « Le train était déjà parti. », « Le train partait à ce moment-là. ». Tous seraient possibles dans cette histoire : seule la forme ou le mot de la phrase dit lequel est vrai. Un sens que l’histoire suffit à écarter ne sert à rien.
 - Cette règle raccourcit la question, jamais la phrase à comprendre ou à compléter : elle garde sa longueur, son niveau et tous les détails qui rendent une seule réponse possible.`;
 
 /** What code can see of a question that is harder to read than its document. */

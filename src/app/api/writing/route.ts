@@ -6,7 +6,7 @@ import { writingRequest } from "@/lib/writing/requests";
 import { finalizeEvaluation, readEvaluation } from "@/lib/writing/evaluation";
 import { z } from "zod";
 import { db } from "@/lib/db";
-import { generate, providers } from "@/lib/ai/client";
+import { generate, providers, turnDeadline } from "@/lib/ai/client";
 import { evaluationSchema, parseJson, wordCount } from "@/lib/schemas";
 import { failure, jsonBody } from "@/lib/http";
 import {
@@ -110,6 +110,13 @@ async function queuedPOST(req: Request) {
             feature: "writing-correction",
             task: "writing-correction",
           });
+        // Said again in plain words, with nothing of the marking within its reach.
+        const reword = (p: string) =>
+          generate(b.provider, p, {
+            feature: "writing-correction",
+            task: "writing-assistance",
+            deadlines: [turnDeadline(60_000)],
+          });
         const raw = b.response ? parseJson(b.response) : null;
         // A manual reply made with an earlier rubric is still accepted, as before.
         const result = extension
@@ -127,6 +134,7 @@ async function queuedPOST(req: Request) {
                 practiceInstructions,
                 extension,
                 ask,
+                reword,
               )
           : raw
             ? isJudgementReply(raw)
@@ -134,7 +142,7 @@ async function queuedPOST(req: Request) {
               : (raw as { schemaVersion?: number }).schemaVersion === 2
                 ? finalizeEvaluation(raw, b.userText, task)
                 : evaluationSchema.parse(raw)
-            : await judgePractice(b.userText, task, ask);
+            : await judgePractice(b.userText, task, ask, reword);
         const {
           estimatedCefr,
           estimatedNclc,

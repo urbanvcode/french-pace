@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { plainWordsPrompt, sayPlainly, spokenTexts, withPlainWords } from "../src/lib/writing/judgement/plain-words";
+import type { Judgement } from "../src/lib/writing/judgement/types";
+import { judgementVersion } from "../src/lib/writing/judgement/version";
 import { PLAIN_LANGUAGE_QUESTIONS, PLAIN_QUESTIONS, heavyWording } from "../src/lib/quiz/plain-questions";
 import { languageQuizGuidance, quizQualityGuidance } from "../src/lib/quiz-quality";
 import { textFaults } from "../src/lib/reading-set/write";
@@ -75,4 +78,20 @@ test("a plain grammar question never repeats the form that only one of the two s
   const issues = (ask: string) => atelierIssues({ skill: "grammar", game: "pourquoi", points: [{ id: "a", label: "x", rule: "x", example: "x" }], discover: { steps: [{ id: "d1", point: "a", text: "Les collègues parlaient quand Lucien est entré.\nLes collègues ont parlé quand Lucien est entré.", result: "Les collègues parlaient quand Lucien est entré.", moves: [{ kind: "choice", ask, options: ["La phrase 1", "La phrase 2", "Les deux"], correct: 0, why: "Une raison." }] }] }, play: { steps: [] }, use: { steps: [] } } as unknown as Atelier, { discover: 0, play: 0, use: 0 }).issues.filter((issue) => /ask reprend/u.test(issue));
   assert.equal(issues("Quelle phrase dit qu’ils parlaient à son arrivée ?").length, 1);
   assert.equal(issues("Quelle phrase dit que Lucien les a interrompus ?").length, 0);
+});
+
+test("the plain words of a review can change sentences only, never what was marked", async () => {
+  const marked = {
+    judgementVersion, onTopic: { verdict: "on_topic", reason: "r" }, languageLevel: { cefr: "B1", evidence: "e" }, level: "B1", nclc: 6,
+    criteria: { coherence: { score: 14, band: "B1", explanation: "La progression est cohérente.", evidence: "« d’abord »" }, vocabulary: { score: 13, band: "B1", explanation: "Le lexique est restreint.", evidence: "« bien »" }, accuracy: { score: 12, band: "B1", explanation: "Une erreur d’accord.", evidence: "« les autre »" } },
+    requirements: [], corrections: [{ original: "les autre", corrected: "les autres", explanation: "Le déterminant impose la marque du pluriel.", kind: "error", category: "agreement", span: { start: 0, end: 9 } }],
+    connectorAudit: "Aucun connecteur.", taskAchievement: "Consigne respectée.", summary: "Message clair.", nextSteps: ["Vérifiez les accords."], rewrite: "les autres", offTopicNote: null, droppedQuotes: 0,
+  } as unknown as Judgement;
+  const plain = "« Les » veut dire plusieurs : « autres » prend un s.";
+  const reply = JSON.stringify({ texts: [{ id: "correction-0", text: plain, corrected: "X" }, { id: "summary", text: "mot ".repeat(80) }, { id: "criterion-accuracy", text: "", score: 20 }, { id: "correction-9", text: "Une autre faute." }] });
+  assert.deepEqual(withPlainWords(marked, reply), { ...marked, corrections: [{ ...marked.corrections[0], explanation: plain }] });
+  assert.ok(!plainWordsPrompt(spokenTexts(marked)).includes('"score"'), "the scores are never shown");
+  assert.equal(await sayPlainly(marked), marked);
+  assert.equal(await sayPlainly(marked, async () => "pas du JSON"), marked);
+  assert.equal(await sayPlainly(marked, async () => { throw new Error("hors ligne"); }), marked);
 });

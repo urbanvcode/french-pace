@@ -4,7 +4,7 @@ import { z } from "zod";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { db } from "@/lib/db";
-import { generate, providers } from "@/lib/ai/client";
+import { generate, providers, turnDeadline } from "@/lib/ai/client";
 import { failure, jsonBody } from "@/lib/http";
 import { examFailure } from "@/lib/exams/service-failure";
 import { parseJson } from "@/lib/schemas";
@@ -150,11 +150,21 @@ async function queuedPOST(req: Request) {
         for (const item of toJudge) {
           if (judged.some((task) => task.id === item.unit.id)) continue;
           judged.push(
-            await judgeExamTask(c.exam, item.unit, item.text, (p) =>
-              generate(b.provider, p, {
-                feature: "exam-marking",
-                task: "answer-grading",
-              }),
+            await judgeExamTask(
+              c.exam,
+              item.unit,
+              item.text,
+              (p) =>
+                generate(b.provider, p, {
+                  feature: "exam-marking",
+                  task: "answer-grading",
+                }),
+              (p) =>
+                generate(b.provider, p, {
+                  feature: "exam-marking",
+                  task: "writing-assistance",
+                  deadlines: [turnDeadline(60_000)],
+                }),
             ),
           );
           evaluated = judged.map((task) => task.id);
