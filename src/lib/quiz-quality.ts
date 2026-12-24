@@ -1,18 +1,21 @@
 // SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
+import { PLAIN_LANGUAGE_QUESTIONS, PLAIN_QUESTIONS } from "@/lib/quiz/plain-questions";
 import { isTruth } from "@/lib/quiz/truth";
-/** Shared pedagogical requirements for generated quizzes, independent of output schema. */
-export const quizQualityGuidance = `QUALITÉ PÉDAGOGIQUE OBLIGATOIRE
-- Teste une compétence précise par question : comprendre un sens en contexte, choisir une collocation, distinguer des intentions ou registres, appliquer une règle, interpréter une inférence ou reformuler fidèlement. Une question doit nécessiter de lire et comparer les réponses, pas de repérer un mot répété.
+/** What makes a question fair, whatever its wording and its output schema. */
+export const quizRules = `QUALITÉ PÉDAGOGIQUE OBLIGATOIRE
+- Teste une seule chose par question : un sens en contexte, une expression, une règle, une déduction. Il faut lire et comparer les réponses : repérer un mot répété ne suffit pas.
 - Pour une question demandant quelle phrase emploie correctement un mot ou une expression, toutes les options doivent contenir ce même mot (ou ses formes fléchies). Ne mets jamais le verbe ciblé uniquement dans la bonne réponse. Pour une phrase à compléter, propose des candidats de même catégorie et de forme compatible avec la syntaxe, sauf si cette distinction grammaticale est précisément la compétence évaluée.
 - Construis un à trois distracteurs plausibles à partir de confusions réelles : sens proche mais inadapté au contexte, collocation incorrecte, registre incompatible, interprétation trop large, détail inversé, confusion de temps ou d’accord ciblée. Évite les mots hors sujet, les phrases absurdes et les réponses éliminables sans la compétence visée.
 - Donne un contexte suffisamment précis pour qu’une seule option soit défendable. Si plusieurs formulations sont naturelles, précise l’intention, la chronologie ou la situation, ou réécris les options. Ne transforme pas une préférence stylistique en erreur absolue.
 - Garde des options parallèles : même type de réponse, longueur et niveau de détail comparables. La bonne réponse ne doit pas être signalée par sa longueur, une formulation plus soignée, un indice grammatical involontaire ou la reprise exclusive des mots de la question. Pas de toutes/aucune des réponses.
 - Si l’objectif grammatical est le choix du mode ou du temps, ne laisse pas l’accord sujet/verbe éliminer tous les distracteurs : propose des formes compatibles avec la personne pour que le mode ou la chronologie soit décisif. Si la question demande un message pratique, toutes les options doivent être de vrais messages pratiques; si elle demande une suite d’actions, toutes les suites doivent être réalistes.
-- Varie aussi la formulation des énoncés : pas plus de deux questions avec le même énoncé générique (« Complétez la phrase. », « Choisissez la forme qui convient. ») ; formule plutôt la question à partir de sa situation (ce que la personne veut dire, à qui, à quel moment).
-- Varie les opérations intellectuelles au fil de la série sans sortir de l’objectif : compréhension en situation, contrastes de sens, reformulation, décision pratique, correction justifiée. Ne recycle pas la même question avec un autre nom. Respecte le niveau CECR : augmente la profondeur de compréhension, pas la rareté artificielle du vocabulaire ni les pièges gratuits. La reconnaissance simple reste pertinente si elle est l’objectif explicite, mais doit demander une véritable distinction.
+- Varie ce que les questions demandent au fil de la série, sans sortir de l’objectif, et ne repose pas la même question avec un autre nom. Une question plus exigeante demande de mieux comprendre ; elle n’est ni plus longue, ni dite avec des mots plus rares.
 - Pour la lecture et l’écoute, fonde la réponse sur une preuve de la source; les distracteurs peuvent reprendre ses mots avec une relation, intention ou conséquence erronée. Ne laisse pas la seule correspondance lexicale révéler la réponse.
 - Dans l’explication, donne l’indice décisif et explique les erreurs des distracteurs, de façon concise et spécifique; ne te contente pas de “c’est correct” ou “cela ne convient pas”. Ne divulgue pas cette explication avant la réponse.
 - AVANT de retourner le JSON, résous chaque question sans consulter son corrigé. Vérifie une seule bonne réponse, un à trois distracteurs justifiables et l’absence d’indices de surface. Réécris toute question solvable par simple repérage du mot cible. Répartis les bonnes réponses entre les positions sans créer de motif prévisible. Conserve strictement le schéma JSON demandé; n’ajoute pas ce contrôle interne à la réponse.`;
+/** For a quiz about a document, or about the language itself. */
+export const quizQualityGuidance = `${PLAIN_QUESTIONS}\n${quizRules}`;
+export const languageQuizGuidance = `${PLAIN_LANGUAGE_QUESTIONS}\n${quizRules}`;
 
 type ChoiceQuestion = {
   id?: string;

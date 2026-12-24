@@ -165,7 +165,7 @@ export function atelierIssues(atelier: Atelier, size: { discover: number; play: 
       const [move] = step.moves;
       if (move.kind !== "choice" || (move.options.join() === SENTENCE_CHOICES.join() && !/qu[’']est-ce qui change/iu.test(move.ask))) continue;
       bad.add(step.id);
-      issues.push(`${step.id} : ask nomme un seul sens et demande dans quelle phrase il se trouve ; options = exactement ${SENTENCE_CHOICES.join(" / ")}`);
+      issues.push(`${step.id} : ask dit un seul sens, en mots simples : « Quelle phrase dit que … ? » ; options = exactement ${SENTENCE_CHOICES.join(" / ")}`);
     }
     const places = pairs.flatMap(({ moves: [move] }) => (move.kind === "choice" ? [move.correct] : []));
     const last = pairs.at(-1);

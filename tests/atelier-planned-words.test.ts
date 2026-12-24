@@ -251,8 +251,8 @@ test("a story game that can't be made fair gives way to another game", async () 
 
 test("two sentences side by side ask which one says it, never only what changes", () => {
   const pair = (ask: string, options: string[], correct = 0, id = "d1") => ({ id, point: "a", text: "Quand Sonia est entrée, Basile avait préparé les supports.\nQuand Sonia est entrée, Basile préparait les supports.", result: "Quand Sonia est entrée, Basile avait préparé les supports.", moves: [{ kind: "choice", ask, options, correct, why: "Une raison." }] });
-  const found = (...steps: object[]) => atelierIssues({ skill: "grammar", game: "pourquoi", points: [{ id: "a", label: "x", rule: "x", example: "x" }], discover: { steps }, play: { steps: [] }, use: { steps: [] } } as unknown as Atelier, { discover: 0, play: 0, use: 0 }).issues.filter((issue) => /dans quelle phrase|au même endroit/u.test(issue));
-  const which = "Dans quelle phrase les supports étaient-ils déjà prêts ?";
+  const found = (...steps: object[]) => atelierIssues({ skill: "grammar", game: "pourquoi", points: [{ id: "a", label: "x", rule: "x", example: "x" }], discover: { steps }, play: { steps: [] }, use: { steps: [] } } as unknown as Atelier, { discover: 0, play: 0, use: 0 }).issues.filter((issue) => /Quelle phrase dit que|au même endroit/u.test(issue));
+  const which = "Quelle phrase dit que Sonia a trouvé les supports prêts ?";
   assert.equal(found(pair("Qu’est-ce qui change dans le sens ?", ["Basile a préparé les supports après.", "Basile terminait les supports.", "Les supports étaient prêts."])).length, 1);
   assert.equal(found(pair(which, ["La phrase 1", "La phrase 2", "Les deux"]), pair(which, ["La phrase 1", "La phrase 2", "Les deux"], 1, "d2")).length, 0);
   assert.equal(found(pair(which, ["La phrase 1", "La phrase 2", "Les deux"]), pair(which, ["La phrase 1", "La phrase 2", "Les deux"], 0, "d2")).length, 1, "the same place each time could be guessed too");

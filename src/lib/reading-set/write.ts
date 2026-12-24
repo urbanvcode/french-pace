@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { z } from "zod";
 import { NonRetryableValidationError, generateValidatedJson, parseClosedJson } from "@/lib/ai/validated-json";
+import { heavyWording } from "@/lib/quiz/plain-questions";
 import { quoteInDocument, snapQuote } from "@/lib/quiz/quote";
 import { sentenceErrors } from "@/lib/schedule/french-checks";
 import { listeningSimilarity } from "@/lib/schedule/listening-quality";
@@ -61,11 +62,13 @@ export function textFaults(text: SetText, n: number, level: string, words: strin
   text.questions.forEach((question, index) => {
     const { options, correct } = question, key = options[correct], others = options.filter((_, at) => at !== correct);
     if (new Set(options.map((option) => normalize(option))).size < 4) flag(index, "deux options sont identiques");
+    const heavy = heavyWording(question.question, options);
+    if (heavy) flag(index, heavy);
     question.proof = snapQuote(question.proof, text.text);
     if (!quoteInDocument(question.proof, text.text)) flag(index, "proof n’est pas une citation exacte du texte");
     else if (proofs.some((proof) => listeningSimilarity(proof, question.proof) > 0.7)) flag(index, "la même preuve sert déjà à une autre question");
     proofs.push(question.proof);
-    if (countWords(key) >= 4 && normalize(text.text).includes(normalize(key).replace(/[.!?]$/u, ""))) flag(index, "la bonne option recopie le texte : reformule-la");
+    if (countWords(key) >= 4 && normalize(text.text).includes(normalize(key).replace(/[.!?]$/u, ""))) flag(index, "la bonne option recopie le texte : dis la même idée avec d’autres mots simples");
     const longest = Math.max(...others.map((option) => option.length));
     if (key.length > longest * 1.35 && key.length - longest > 12) flag(index, "la bonne option est nettement la plus longue");
     if (question.kind === "detail" && size !== "short" && text.questions.slice(0, index).filter((other) => other.kind === "detail").length) flag(index, "encore un simple repérage : demande une déduction, une attitude ou un but");

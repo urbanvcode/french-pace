@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
+import { PLAIN_QUESTIONS } from "@/lib/quiz/plain-questions";
 import { z } from "zod";
 import { parseGeneratedJson } from "@/lib/ai/parse-generated-json";
 import { lessonThemeInstruction } from "@/lib/lesson-theme";
@@ -344,7 +345,8 @@ export const examDocumentPart = (): RecipePart => ({
 const questionFormat = `{"questions":[{"id":"u1q1","questionFrench":"…","options":{"A":"…","B":"…","C":"…","D":"…"},"correctOption":"B","sourceIds":["u1-a"],"targetSkill":"detail","explanation":"…","distractorNotes":{"A":"…","B":"…","C":"…","D":"…"},"evidence":{"sourceId":"u1-a","quote":"…","reasoning":"…"}}]}
 Un blanc : ajoute "blank":1 (ou 2). targetSkill parmi main_idea, detail, inference, tone_opinion, author_purpose, paraphrase, reference, sequence, claim_evidence.`;
 
-const questionRules = `Chaque question a quatre options distinctes et UNE seule correcte, établie par le support pour un lecteur normal. Les distracteurs sont plausibles mais faux pour une raison précise que distractorNotes donne, pour chacune des quatre lettres (la bonne comprise). explanation donne l’indice décisif sans recopier la question. Les questions d’une même unité vérifient des compétences différentes, pas seulement l’idée principale ; aucun énoncé ne donne ni ne paraphrase la réponse d’une autre question.
+const questionRules = `${PLAIN_QUESTIONS}
+Chaque question a quatre options distinctes et UNE seule correcte, établie par le support pour un lecteur normal. Les distracteurs sont plausibles mais faux pour une raison précise que distractorNotes donne, pour chacune des quatre lettres (la bonne comprise). explanation donne l’indice décisif sans recopier la question. Les questions d’une même unité vérifient des compétences différentes, pas seulement l’idée principale ; aucun énoncé ne donne ni ne paraphrase la réponse d’une autre question.
 evidence.quote est copié EXACTEMENT, caractère pour caractère, d’un seul endroit continu du support evidence.sourceId ; sourceIds liste les supports utilisés et contient evidence.sourceId.
 Blancs : la question k porte "blank":k ; ses options sont les mots à insérer à cette place, et la citation garde le blanc tel quel ([1]).
 comparison : sourceIds contient les quatre documents ; la clé A-D est la position du document qui répond au besoin, evidence.sourceId est ce document ; l’énoncé décrit le besoin. Les options sont remplacées par l’application.

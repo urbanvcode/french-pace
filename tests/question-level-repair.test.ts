@@ -17,7 +17,7 @@ import { changeGenerationJob, enqueueGenerationJob } from "../src/lib/generation
 import { createGenerationWorker } from "../src/lib/generation/runner/worker";
 import { documentPart, questionsPart, questionsRecipe, type QuestionsInput, type QuestionsResult } from "../src/lib/generation/recipes/questions";
 import { checkChangedQuestionsFit } from "../src/lib/quiz/checks";
-import { documentText, lengthOptionsRule, questionRepairPrompt, questionsPrompt, questionWordingRule } from "../src/lib/quiz/question-prompt";
+import { documentText, lengthOptionsRule, questionRepairPrompt, qualityRules, questionsPrompt, questionWordingRule } from "../src/lib/quiz/question-prompt";
 import type { QuizItem } from "../src/lib/quiz/schema";
 
 // Chunk 5.7: repair one question, drop it if enough remain, re-check only what changed.
@@ -181,18 +181,18 @@ test("the first-try and whole-set prompts are byte for byte what they were", () 
   const sha = (text: string) => createHash("sha256").update(text).digest("hex");
   const repair = { defects: [{ code: "c", questionId: "q2", message: "m" }], previous: [{ id: "q2" }] };
   const spec = { min: 4, max: 8, allowedKinds: ["choice", "order", "classify"] as const };
-  // 6.5a and 6.5b each added one rule on purpose. Everything else stays pinned: take them out and the hashes still match.
+  // 6.5a and 6.5b each added one rule on purpose, and the quality rules were shortened on 24 Dec 2026. Everything else stays pinned: take them out and the hashes still match.
   const prompt = (input: QuestionsInput, extra: object = {}) => {
     const text = questionsPrompt({ document: input.document, level: "B1", ...extra });
     assert.ok(text.includes(`${lengthOptionsRule}\n`));
-    assert.ok(text.includes(`${questionWordingRule("B1")}\n`));
-    return text.replace(`${questionWordingRule("B1")}\n`, "").replace(`${lengthOptionsRule}\n`, "");
+    assert.ok(text.includes(`${questionWordingRule}\n`));
+    return text.replace(`${questionWordingRule}\n`, "").replace(`${lengthOptionsRule}\n`, "").replace(qualityRules, "");
   };
-  // Hashes taken from the code before this chunk.
-  assert.equal(sha(prompt(evalReadingInput, { mission: evalReadingInput.mission })), "67b36c3232fb8d168dc6c38ece99c37ef613891b39f5423a7549d72a4d7dd862");
-  assert.equal(sha(prompt(evalListeningInput, { mission: evalListeningInput.mission })), "8f38e142ae5ab58ca1ea8af7d2e2d851e3115ded55226ea452f5487aaff55841");
-  assert.equal(sha(prompt(evalReadingInput, { spec, repair })), "3b0f3dde2765c2b58b626c94f255b88bd48ef11abb25d4b7c638f9bd38c4f96d");
-  assert.equal(sha(prompt(evalListeningInput, { spec, repair })), "14442f80c763d9de72ae8e0fa33b8c0fd80f944d7fb28871c66a85e1eea3ae4e");
+  // Hashes taken from the code before these rules changed, with the rules left out.
+  assert.equal(sha(prompt(evalReadingInput, { mission: evalReadingInput.mission })), "3809b865a521c98048a5a3504062bbdc5987cb3c05f13b206c8fc2ee38427aab");
+  assert.equal(sha(prompt(evalListeningInput, { mission: evalListeningInput.mission })), "c2fec306209d0647bb74686437e465bd22045a48825bdea889b2637adcda35f5");
+  assert.equal(sha(prompt(evalReadingInput, { spec, repair })), "267f2c15028c6537c303a7c1ad58a7ca2fce0d1408d6dbbee91a7e570f297624");
+  assert.equal(sha(prompt(evalListeningInput, { spec, repair })), "c75f6e3a13761c348559f8171decad4f27c3ec417e4fadf9de796b5d3775a767");
 });
 
 test("a question still bad after the repair budget is dropped if enough remain", async (t) => {

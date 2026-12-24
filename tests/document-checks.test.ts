@@ -552,17 +552,15 @@ test("the TCF task 1 prompt removes the cause, and other tasks keep their wordin
 
 // ---------- the plainer-question rule and the schema version ----------
 
-test("each level has its own wording rule, in both question prompts, and it covers the extras", () => {
+test("one plain wording rule at every level, in both question prompts, and it covers the extras", () => {
   const document = { kind: "reading" as const, title: "Un texte", passages: [{ title: "T", text: "Un court texte." }] };
-  assert.match(questionWordingRule("A2"), /environ 10 mots/u);
-  assert.match(questionWordingRule("B1"), /environ 12 mots/u);
-  assert.match(questionWordingRule("B2"), /environ 16 mots/u);
-  assert.equal(questionWordingRule("C1"), "");
-  assert.match(questionWordingRule("B1"), /keyShort et spare/u);
-  assert.match(questionWordingRule("A2"), /reformulation/u);
-  assert.ok(questionsPrompt({ document, level: "B1" }).includes(questionWordingRule("B1")));
-  assert.ok(questionRepairPrompt({ document, level: "A2", rejected: [], keptStems: [] }).includes(questionWordingRule("A2")));
-  assert.notEqual(questionWordingRule("A2"), questionWordingRule("B2"));
+  assert.match(questionWordingRule, /keyShort et spare/u);
+  assert.match(questionWordingRule, /reformulation/u);
+  for (const level of ["A2", "B1", "B2", "C1"]) {
+    const first = questionsPrompt({ document, level }), repair = questionRepairPrompt({ document, level, rejected: [], keptStems: [] });
+    for (const prompt of [first, repair]) assert.equal(prompt.split(questionWordingRule).length, 2, "said once");
+    assert.doesNotMatch(first, /FORMULATION AU NIVEAU/u);
+  }
 });
 
 test("listening: a misnumbered or missing version is set by code and kept only as a trace", () => {

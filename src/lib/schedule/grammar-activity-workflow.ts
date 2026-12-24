@@ -7,7 +7,7 @@ import {
   type ActivityExercise,
 } from "./activity-content";
 import { grammarDecisionRules } from "./thread-context";
-import { quizQualityGuidance } from "../quiz-quality";
+import { languageQuizGuidance } from "../quiz-quality";
 import type { Activity } from "./planner";
 import {
   GAP_TEXT_KINDS,
@@ -290,7 +290,7 @@ export async function generateGrammarActivity(
 Tu es le professeur qui livre cette partie finale, pas un critique qui renvoie une liste de défauts. Préserve les questions valides. Corrige directement les questions ambiguës ou trop faciles : énoncé, options, clé et explication ensemble. Si une question résiste à une petite correction, remplace uniquement cette question par une autre qui teste la même notion avec une nouvelle phrase. Une phrase correcte sous un autre point de vue ne doit pas devenir un distracteur faux.
 ${grammarDecisionRules}
 ${design}
-${quizQualityGuidance}
+${languageQuizGuidance}
 ${contract}${extra}
 Ne déclare jamais incorrecte une formulation qui reste défendable. Pour chaque QCM final, résous les QUATRE options et fournis checks : id, correctIndex, answer (le texte exact de la bonne option, recopié), optionReasons (quatre explications françaises, dans l’ordre des options, justifiant exactement une bonne réponse) et optionReasonsEnglish (leurs traductions anglaises fidèles, dans le même ordre).${GAP_TEXT_KINDS.includes(kind) ? " Pour chaque trou du texte, fournis aussi gapChecks : id du trou, correctIndex, answer (la bonne forme, recopiée telle qu’elle figure dans les options), optionReasons (quatre explications dans l’ordre des options du trou). Vérifie d’abord que la seule forme correcte figure bien parmi les quatre options ; sinon remplace une option." : ""} Ces vérifications portent sur la partie corrigée, pas le brouillon.
 MISSION : ${JSON.stringify(activity)}

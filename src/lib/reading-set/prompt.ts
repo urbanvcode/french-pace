@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
+import { PLAIN_QUESTIONS } from "@/lib/quiz/plain-questions";
 import { SET_SHAPE, THINKING, wordRange, type TextSize } from "./shape";
 import type { SetPlan, SetText } from "./write";
 
@@ -37,11 +38,12 @@ const LEVELS: Record<TextSize, (level: string) => string> = {
 
 const EXAMPLE = `EXEMPLE DE QUALITÉ ATTENDUE (court, petite annonce) : « Vous aimez lire à voix haute ? La résidence Beausoleil cherche trois bénévoles pour lire la presse à ses résidents, une heure par semaine, de septembre à juin. Aucune expérience n’est demandée, mais nous tenons à la régularité : nos résidents s’attachent vite à leur lecteur. Une rencontre avec l’équipe aura lieu avant tout engagement. »
 Question faible, interdite : « Combien de bénévoles la résidence cherche-t-elle ? » (il suffit de repérer un chiffre).
-Bonne question : « Qui pourrait difficilement répondre à cette annonce ? » Réponse : « Une personne qui déménage en décembre. » Preuve : « de septembre à juin ». Distracteurs tirés du texte mais mal compris : « Une personne sans expérience. », « Une personne qui n’a qu’une heure par semaine. », « Une personne qui travaille le matin. »`;
+Bonne question : « Qui aura du mal à s’engager ? » Réponse : « Une personne qui déménage en décembre. » Preuve : « de septembre à juin ». Distracteurs tirés du texte mais mal compris : « Une personne sans expérience. », « Une personne qui a peu de temps. », « Une personne qui travaille le matin. »`;
 
-export const QUESTION_RULES = `RÈGLES DES QUESTIONS (contrôlées une par une par deux lecteurs qui n’ont pas le corrigé) :
+export const QUESTION_RULES = `${PLAIN_QUESTIONS}
+RÈGLES DES QUESTIONS (contrôlées une par une par deux lecteurs qui n’ont pas le corrigé) :
 1. Quatre options, UNE SEULE défendable avec ce texte. Relis chaque mauvaise option : si un lecteur attentif peut la soutenir, change-la.
-2. La bonne option REFORMULE le texte : jamais un groupe de mots recopié. Les mauvaises reprennent volontiers des mots du texte, mal compris.
+2. Repérer les mots du texte ne suffit pas à trouver la réponse : les mauvaises options en contiennent aussi, mal compris.
 3. Les quatre options ont la même forme et à peu près la même longueur. La bonne n’est ni la plus longue, ni la plus prudente, ni la plus précise. Aucune ne s’écarte sans lire le texte.
 4. Chaque question porte sur un AUTRE endroit et une AUTRE opération : but du texte, raison, condition, conséquence, déduction, attitude de l’auteur, sens d’une expression dans son contexte, rôle d’un exemple. Au plus une question de simple repérage par texte ; dans un texte moyen ou long, au moins deux déductions.
 5. La question ne contient pas la réponse et n’aide pas à répondre à une autre. Pas de question négative (« lequel n’est pas… »).

@@ -8,7 +8,7 @@ import { grammarQuestionSchema } from "@/lib/generated-content";
 import { practiceFormats } from "@/lib/interactive-practice";
 import type { Activity } from "./planner";
 import { grammarDecisionRules } from "./thread-context";
-import { quizQualityGuidance } from "@/lib/quiz-quality";
+import { languageQuizGuidance, quizQualityGuidance } from "@/lib/quiz-quality";
 import { quoteInDocument, snapQuote } from "@/lib/quiz/quote";
 import { TRUTH_OPTIONS, isTruth } from "@/lib/quiz/truth";
 import { listeningExerciseSchema, listeningGenerationPrompt, repairListeningLabels, validateListeningExercise } from "./listening-content";
@@ -322,7 +322,7 @@ Pour interactive: ${interactiveQuestionFloor(activity.minutes)} à 10 questions,
     .replace(',{"genre":"...","title":"Texte B — ...","text":"..."}', "")
     .replace('{"genre":"...","title":"Texte A — ...","text":"..."}', '{"genre":"...","title":"...","text":"..."}')
     + "\nLECTURE À TEXTE UNIQUE : fournis exactement UN passage original avec sa traduction anglaise complète. Toutes les questions portent exclusivement sur ce texte ; aucune comparaison avec un second document.";
-  return `${prompt}\n\n${quizQualityGuidance}\n\n${activity.skill === "grammar" ? grammarDecisionRules : ""}\n\n${activityEditorialGuidance}`;
+  return `${prompt}\n\n${activity.skill === "reading" ? quizQualityGuidance : languageQuizGuidance}\n\n${activity.skill === "grammar" ? grammarDecisionRules : ""}\n\n${activityEditorialGuidance}`;
 }
 function taskAnswerText(task: Record<string, unknown>) {
   const items = (Array.isArray(task.items) ? task.items : []).filter((entry): entry is Record<string, unknown> => !!entry && typeof entry === "object");
