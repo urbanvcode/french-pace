@@ -582,7 +582,7 @@ export async function writeRevanche(targets: RevancheTarget[], level: string, us
   return Array.from({ length: perPoint }, (_, turn) => ready.flatMap((target) => kept.filter((step) => step.point === target.id)[turn] ?? [])).flat();
 }
 
-const planSchema = z.object({ title: z.string().trim().min(3).max(180), instructions: z.string().trim().min(20).max(900), points: z.array(atelierPointSchema).min(2).max(7) });
+const planSchema = z.object({ title: z.string().trim().min(3).max(180), instructions: z.string().trim().min(20).max(900), points: z.array(atelierPointSchema).min(2).max(9) });
 /** The most a set may hold in its game and its gaps. */
 const MOST = { play: 18, use: 12 };
 /**

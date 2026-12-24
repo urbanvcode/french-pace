@@ -69,9 +69,9 @@ export const atelierSchema = z.object({
   activityMission: z.string().trim().min(20).max(400).optional(),
   /** The small story every round is set in. */
   instructions: z.string().trim().min(20).max(900),
-  points: z.array(atelierPointSchema).min(2).max(7),
+  points: z.array(atelierPointSchema).min(2).max(9),
   discover: z.object({
-    steps: z.array(atelierStepSchema).min(2).max(7),
+    steps: z.array(atelierStepSchema).min(2).max(9),
     summary: z.string().trim().max(400).default(""),
     trap: z.string().trim().max(400).default(""),
     /**

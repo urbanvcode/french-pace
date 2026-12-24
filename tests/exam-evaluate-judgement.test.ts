@@ -15,12 +15,19 @@ const codex = GENERATION_PROVIDERS["codex-cli"];
 const original = codex.complete;
 const savedBlock = process.env.FRENCHPREP_BLOCK_AI;
 let prompts: string[] = [];
+let reworded = 0;
 let replyTo: (prompt: string) => string = () => "{}";
 beforeEach(() => {
   prompts = [];
+  reworded = 0;
   process.env.FRENCHPREP_BLOCK_AI = "0";
   resetCallLimits();
   codex.complete = async (request: CompletionRequest) => {
+    // Saying the marking in plain words comes after it and is counted apart; an unreadable reply changes nothing.
+    if (request.prompt.startsWith("Un professeur a corrigé")) {
+      reworded++;
+      return { text: "{}", finish: "stop" as const, model: "stub-model", usage: null, timing: { totalMs: 1, attempts: 1, slow: false } };
+    }
     prompts.push(request.prompt);
     return {
       text: replyTo(request.prompt),
@@ -172,6 +179,7 @@ test("a written exam: one judgement per task, fixed labels, corrections and a st
   const { status, body } = await call({ sessionId: id, provider: "codex-cli" });
   assert.equal(status, 200, JSON.stringify(body));
   assert.equal(prompts.length, 3, "one call per task");
+  assert.equal(reworded, 3, "then its words, once per task");
   assert.ok(
     prompts.every((prompt) => !/Pas de niveau cible du candidat/.test(prompt)),
     "not the old exam prompt",

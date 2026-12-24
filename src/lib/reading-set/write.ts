@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { z } from "zod";
 import { NonRetryableValidationError, generateValidatedJson, parseClosedJson } from "@/lib/ai/validated-json";
-import { heavyWording } from "@/lib/quiz/plain-questions";
 import { quoteInDocument, snapQuote } from "@/lib/quiz/quote";
 import { sentenceErrors } from "@/lib/schedule/french-checks";
 import { listeningSimilarity } from "@/lib/schedule/listening-quality";

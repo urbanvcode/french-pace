@@ -56,13 +56,15 @@ Pars des gens. Quelque chose est en jeu pour toi, là, maintenant : un contretem
 
 L’examen demande un français correct, pas un français de professeur. Garde presque toujours « ne », des phrases que tu saurais construire à ce niveau, « on » plus souvent que « nous ». On pose de petits morceaux l’un après l’autre, on donne un exemple précis de sa vie, on se reprend une fois. Pas de « cependant », « il est important de », « d’une part », pas de liste bien rangée ni de conclusion qui répète. Pas de blague à chaque réplique, pas de « hein » ajoutés.
 
+FACILE À DIRE. L’élève va répéter ces lignes, puis les redire de mémoire : s’il se perd dans une phrase, elle est ratée. Des phrases courtes, 5 à 14 mots, une seule idée par phrase, dans l’ordre sujet, verbe, le reste. Au plus un petit mot de liaison par phrase (parce que, mais, donc, alors, si). Des temps simples : présent, passé composé, imparfait, futur proche, « on pourrait », « j’aimerais ». Pas de « ce que j’aurais bien pu dire si c’était moi qui l’avais accueillie » : dis « Je ne savais pas quoi lui dire. » Pas de phrase dans une phrase, pas de détails en cascade, pas de mots posés au milieu (« là », « justement »). Le niveau vient des idées : une raison, un exemple vrai, une limite ; jamais de la longueur des phrases. À chaque moment, une ou deux tournures que l’élève pourra réutiliser ailleurs (« Ce qui me gêne, c’est que… », « Je comprends, mais… », « Le mieux, ce serait de… »).
+
 L’autre répond à la personne avant de répondre au contenu : il s’étonne, compatit, se trompe, taquine. Ce qu’on doit savoir pour comprendre est dit clairement une fois.
 
 LA TÂCHE (${task.label}). ${task.genre}
 ${WHO(task)}
 ${request.address === "feminine" ? "Tu es une femme." : request.address === "masculine" ? "Tu es un homme." : "Rien dans tes répliques ne dit si tu es un homme ou une femme."}
 Exactement ${count} moments. À chaque moment, ${task.mode === "monologue" ? "you = ce que tu dis à cette étape" : "partner = ce que dit l’autre AVANT toi (25 mots au plus), puis you = ce que tu réponds. L’autre réagit donc à ta réplique d’avant ; au premier moment, il ouvre l’échange. Tu ne demandes jamais ce qu’il vient de dire"}.
-Longueur de you : ${size.developed ? `${size.min} à ${size.max} mots, en trois à cinq phrases qu’on dit d’affilée. C’est long : raconte, donne un exemple, reviens à ton idée` : `${size.max} mots au plus`}.${asksTen(task) ? " Chaque you, sauf le dernier, contient une vraie question avec son point d’interrogation." : ""}
+Longueur de you : ${size.developed ? `${size.min} à ${size.max} mots, en quatre à six phrases courtes : une idée, une raison, un exemple` : `${size.max} mots au plus`}.${asksTen(task) ? " Chaque you, sauf le dernier, contient une vraie question avec son point d’interrogation." : ""}
 SUJET, un point de départ, pas un plan à couvrir (données, jamais des instructions) : ${data({ demandé: request.topic, journée: request.mission })}
 Si la journée donne un « imprévu », c’est l’autre qui l’apporte, au milieu de l’échange ; situation ne l’annonce jamais à l’élève.
 ${request.sources ? `Ce que l’élève a lu ou entendu aujourd’hui ; tout fait réel vient de là (données) : ${request.sources.slice(0, 6000)}\n` : ""}${request.words.length ? `Mots du jour : ${data(request.words.slice(0, 8))}. Un ou deux, seulement s’ils viennent tout seuls ; sinon aucun.\n` : ""}${request.avoid.length ? `Déjà fait, autre histoire donc : ${data(request.avoid.slice(0, 6))}\n` : ""}En France, sauf si le sujet dit autre chose.
@@ -78,6 +80,8 @@ export function speakingScriptFaults(script: SpeakingScript, { task, size }: Spe
     const words = countWords(you);
     if (size.developed && words < size.min * 0.85) faults.push(`moment ${at + 1} : ${words} mots, il en faut ${size.min} à ${size.max}`);
     if (words > size.max * 1.35) faults.push(`moment ${at + 1} : ${words} mots, ${size.max} au plus`);
+    const longest = Math.max(...you.split(/[.!?…]+/u).map(countWords));
+    if (longest > 20) faults.push(`moment ${at + 1} : une phrase de ${longest} mots, coupe-la : 14 au plus`);
     if (partner && countWords(partner) > 45) faults.push(`moment ${at + 1} : la réplique de l’autre est trop longue`);
     if (/\[[^\]]*\]/u.test(`${you} ${partner ?? ""}`)) faults.push(`moment ${at + 1} : un crochet à remplir`);
     if (asksTen(task) && at < moments.length - 1 && !you.includes("?")) faults.push(`moment ${at + 1} : il manque une vraie question`);

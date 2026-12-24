@@ -87,8 +87,7 @@ test("generation guidance adapts to genre and avoids universal greeting requirem
     "registre",
     "récit, opinion, synthèse ou article",
     "sans salutations artificielles",
-    "universellement obligatoire",
-    "exigences explicites",
+    "obligatoire si la consigne ne la demande pas",
     "N'invente pas d'exigences officielles",
   ])
     assert.ok(formulaInstruction.includes(rule));

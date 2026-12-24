@@ -46,8 +46,9 @@ export async function judgePractice(
   text: string,
   task: PracticeTask,
   generate: Generate,
+  reword?: Generate,
 ) {
-  const { judgement } = await judgeWriting(practiceInput(text, task), generate);
+  const { judgement } = await judgeWriting(practiceInput(text, task), generate, undefined, reword);
   return practiceResult(judgement, text, task);
 }
 /** A reply pasted by the learner (manual mode): checked as a final round, so a bad quote drops, not the reply. */
@@ -70,8 +71,8 @@ export const freeInput = (text: string): JudgementInput => ({
   task: null,
 });
 export const freePrompt = (text: string) => judgementPrompt(freeInput(text));
-export async function judgeFree(text: string, generate: Generate) {
-  const { judgement } = await judgeWriting(freeInput(text), generate);
+export async function judgeFree(text: string, generate: Generate, reword?: Generate) {
+  const { judgement } = await judgeWriting(freeInput(text), generate, undefined, reword);
   return freeResult(judgement);
 }
 export const freeFromReply = (raw: unknown, text: string) =>
@@ -102,11 +103,13 @@ export async function judgeActivity<A>(
   instructions: string,
   extension: JudgementExtension<A>,
   generate: Generate,
+  reword?: Generate,
 ) {
   const judged = await judgeWriting(
     activityInput(text, instructions),
     generate,
     extension,
+    reword,
   );
   return activityResult(judged.judgement, judged.extension as A);
 }
@@ -155,10 +158,13 @@ export async function judgeExamTask(
   unit: ExamUnit,
   text: string,
   generate: Generate,
+  reword?: Generate,
 ) {
   const { judgement } = await judgeWriting(
     examInput(exam, unit, text),
     generate,
+    undefined,
+    reword,
   );
   return examTaskResult(judgement, unit, exam);
 }

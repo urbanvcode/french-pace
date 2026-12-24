@@ -70,9 +70,11 @@ const levelOf = (activity: Activity) => activity.cefrLevel || "B1";
  * As long as the plan's slot (the user, 24 Dec 2026: « very short for 34 mins »): short for a review, a
  * full session up to 27 minutes, then a second half with another game (`moreFor`).
  */
-export function atelierSize(activity: Pick<Activity, "minutes" | "skill">, game: Pick<AtelierGame, "steps">) {
+export function atelierSize(activity: Pick<Activity, "minutes" | "skill"> & Partial<Pick<Activity, "brief" | "learningStage">>, game: Pick<AtelierGame, "steps">) {
   const short = activity.minutes <= 12;
-  const words = short ? 4 : 6;
+  // A written day brings six expressions: they are all taught, and two of the learner's cards still come.
+  const own = activity.skill === "vocabulary" && activity.learningStage === "discovery" ? (activity.brief?.targets.words.length ?? 0) : 0;
+  const words = short ? 4 : own >= 5 && activity.minutes >= 25 ? own + 2 : 6;
   return activity.skill === "vocabulary"
     ? { words, size: { discover: words, play: Math.max(words, game.steps[short ? "short" : "full"]), use: words } }
     : { words: 0, size: { discover: short ? 2 : 3, play: game.steps[short ? "short" : "full"], use: short ? 3 : 6 } };

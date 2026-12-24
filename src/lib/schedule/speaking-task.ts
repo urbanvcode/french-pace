@@ -141,7 +141,8 @@ export function speakingLineLength(value: SpeakingTask, level = "B1") {
         : spec.exam === "tef" && spec.id === "sectionA"
           ? 0.45
           : 0.55;
-  const perMinute = /^A/iu.test(level) ? 90 : /^C/iu.test(level) ? 125 : 110;
+  // Slower than a fluent speaker: a model one can hold in mind, and time to breathe (the user, 25 Dec 2026).
+  const perMinute = /^A/iu.test(level) ? 70 : /^C/iu.test(level) ? 105 : 85;
   const total = Math.round((spec.timeSec / 60) * perMinute * share);
   // TEF A keeps its ten questions. Past 80 words a line stops being a turn one can learn, so a
   // long task gets more moments instead (the saved exercise allows ten).
