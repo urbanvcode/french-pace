@@ -153,7 +153,6 @@ export default function ExpressionExamPlayer({
   } | null>(null);
   const [reread, setReread] = useState(false);
   const [brief, setBrief] = useState(false);
-  const [handIns, setHandIns] = useState(0);
   const latest = useRef<Reply | null>(initial ?? null);
   const queue = useRef<Promise<unknown>>(Promise.resolve());
   const offset = useRef(0);
@@ -460,7 +459,6 @@ export default function ExpressionExamPlayer({
       "finish",
       skill === "writing" ? { draft: draftRef.current } : {},
     );
-    if (next) setHandIns((n) => n + 1);
   }
 
   function clearAttempt() {
@@ -727,7 +725,6 @@ export default function ExpressionExamPlayer({
           marks={`${units.length - (state!.result?.unanswered ?? 0)}/${units.length} tâches remises`}
           unanswered={state!.result?.unanswered}
           elapsedSeconds={state!.completedDurationSeconds}
-          moment={handIns}
           nextMode={mode}
           onNextModeChange={setMode}
           onRetry={() => void begin(true)}

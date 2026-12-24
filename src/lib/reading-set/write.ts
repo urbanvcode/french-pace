@@ -1,0 +1,179 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
+import { z } from "zod";
+import { NonRetryableValidationError, generateValidatedJson, parseClosedJson } from "@/lib/ai/validated-json";
+import { quoteInDocument, snapQuote } from "@/lib/quiz/quote";
+import { sentenceErrors } from "@/lib/schedule/french-checks";
+import { listeningSimilarity } from "@/lib/schedule/listening-quality";
+import { normalize, wordStem } from "@/lib/schedule/vocabulary-ladder";
+import { blindPrompt, planPrompt, repairPrompt, solvePrompt, textsPrompt, type SetRequest } from "./prompt";
+import { SET_LEAST, SET_SHAPE, THINKING, countWords, wordRange } from "./shape";
+
+export type SetCall = (prompt: string, phase: "writing" | "solving" | "repairing") => Promise<string>;
+
+const line = (max: number) => z.string().trim().min(1).max(max);
+const questionSchema = z.object({
+  question: line(400),
+  english: z.string().trim().max(400).default(""),
+  options: z.array(line(300)).length(4),
+  optionsEnglish: z.array(z.string().trim().max(300)).length(4).optional().catch(undefined),
+  correct: z.number().int().min(0).max(3),
+  why: z.array(line(400)).length(4),
+  proof: line(600),
+  kind: z.enum(["detail", "reason", "deduction", "attitude", "purpose", "meaning"]).catch("detail"),
+});
+const textSchema = z.object({ genre: line(40).pipe(z.string().min(3)), title: line(180).pipe(z.string().min(3)), text: line(5000), english: line(8000), questions: z.array(questionSchema).min(1).max(10) });
+export type SetQuestion = z.infer<typeof questionSchema>;
+export type SetText = z.infer<typeof textSchema>;
+const planSchema = z.object({
+  title: line(160).pipe(z.string().min(3)),
+  mission: z.string().trim().min(20).max(400),
+  texts: z.array(z.object({ genre: line(60), subject: line(500), tension: line(500) })).length(SET_SHAPE.length),
+});
+export type SetPlan = z.infer<typeof planSchema>;
+export type ReadingSet = { title: string; mission: string; texts: SetText[] };
+
+const solvedSchema = z.object({
+  texts: z.array(z.object({ n: z.number().int(), problem: z.string().default("") })).default([]),
+  questions: z.array(z.object({ id: z.string(), valid: z.array(z.number().int()).max(4), problem: z.string().default("") })),
+});
+const blindSchema = z.object({ questions: z.array(z.object({ id: z.string(), pick: z.number().int().min(-1).max(3), clue: z.string().default("") })) });
+
+const hash = (text: string) => [...text].reduce((sum, letter) => (sum * 31 + letter.charCodeAt(0)) >>> 0, 7);
+/** The model puts the right answer first too often: its place is chosen here, evenly, before anyone reads the question. */
+function seated(question: SetQuestion, target: number): SetQuestion {
+  const order = [0, 1, 2, 3].map((_, index) => (index - target + question.correct + 8) % 4);
+  const move = <T,>(items: T[]) => order.map((from) => items[from]);
+  return { ...question, options: move(question.options), why: move(question.why), ...(question.optionsEnglish ? { optionsEnglish: move(question.optionsEnglish) } : {}), correct: target };
+}
+
+type Faults = { text: string[]; questions: Map<number, string[]> };
+/** What code can prove, before anyone reads. */
+export function textFaults(text: SetText, n: number, level: string, words: string[]): Faults {
+  const { size } = SET_SHAPE[n - 1], { min, max } = wordRange(size, level), count = countWords(text.text);
+  const faults: Faults = { text: [], questions: new Map() };
+  const flag = (index: number, fault: string) => faults.questions.set(index, [...(faults.questions.get(index) ?? []), fault]);
+  if (count < min * 0.85 || count > max * 1.2 || text.text.length < 250) faults.text.push(`longueur : ${count} mots, il en faut ${min} à ${max}`);
+  if (text.english.length < text.text.length * 0.6) faults.text.push("english doit être la traduction complète du texte");
+  const said = normalize(text.text), missing = words.filter((word) => !said.includes(wordStem(word)));
+  if (missing.length) faults.text.push(`mots absents du texte : ${missing.join(", ")}`);
+  for (const error of sentenceErrors(text.text)) faults.text.push(error);
+  const proofs: string[] = [];
+  text.questions.forEach((question, index) => {
+    const { options, correct } = question, key = options[correct], others = options.filter((_, at) => at !== correct);
+    if (new Set(options.map((option) => normalize(option))).size < 4) flag(index, "deux options sont identiques");
+    question.proof = snapQuote(question.proof, text.text);
+    if (!quoteInDocument(question.proof, text.text)) flag(index, "proof n’est pas une citation exacte du texte");
+    else if (proofs.some((proof) => listeningSimilarity(proof, question.proof) > 0.7)) flag(index, "la même preuve sert déjà à une autre question");
+    proofs.push(question.proof);
+    if (countWords(key) >= 4 && normalize(text.text).includes(normalize(key).replace(/[.!?]$/u, ""))) flag(index, "la bonne option recopie le texte : reformule-la");
+    const longest = Math.max(...others.map((option) => option.length));
+    if (key.length > longest * 1.35 && key.length - longest > 12) flag(index, "la bonne option est nettement la plus longue");
+    if (question.kind === "detail" && size !== "short" && text.questions.slice(0, index).filter((other) => other.kind === "detail").length) flag(index, "encore un simple repérage : demande une déduction, une attitude ou un but");
+    if (text.questions.slice(0, index).some((other) => listeningSimilarity(other.question, question.question) > 0.75)) flag(index, "cette question ressemble à une autre du même texte");
+  });
+  // Finding a fact is too easy there: the plainest questions make room.
+  const thinking = text.questions.filter(({ kind }) => kind !== "detail" && kind !== "reason").length;
+  text.questions.map((question, index) => ({ question, index })).filter(({ question }) => question.kind === "reason").slice(0, Math.max(0, Math.min(THINKING[size], text.questions.length) - thinking - [...faults.questions.keys()].length)).forEach(({ index }) => flag(index, "trop peu de questions font réfléchir : demande une déduction, une attitude ou un but"));
+  return faults;
+}
+
+const loose = (reply: string) => parseClosedJson(reply) as { texts?: unknown; questions?: unknown } | null;
+/** The questions that read, out of a reply where one may be broken. */
+const readable = (value: unknown) => (Array.isArray(value) ? value : []).flatMap((item) => { const read = questionSchema.safeParse(item); return read.success ? [read.data] : []; });
+function readText(value: unknown): SetText | null {
+  if (!value || typeof value !== "object") return null;
+  const read = textSchema.safeParse({ ...value, questions: readable((value as { questions?: unknown }).questions) });
+  return read.success ? read.data : null;
+}
+
+/** Which texts go in one request: the short ones by two, the others alone. */
+const WRITTEN = [[1, 2], [3, 4], [5], [6], [7]];
+const READ = [[1, 2, 3, 4], [5, 6], [7]];
+export const READING_SET_ROUNDS = 5;
+
+export async function writeReadingSet(request: SetRequest, call: SetCall, seed: string): Promise<ReadingSet> {
+  const plan = await generateValidatedJson(planPrompt(request), (prompt) => call(prompt, "writing"), (value) => planSchema.parse(value));
+  // The day's words are met in the three longer texts, a few in each.
+  const wordsFor = (n: number) => request.words.filter((_, index) => 5 + (index % 3) === n);
+  const texts = new Map<number, SetText>();
+  const ok = new Set<string>();
+  const print = (n: number, question: SetQuestion) => `${n}|${texts.get(n)?.text}|${JSON.stringify([question.question, question.options])}`;
+  const seat = (n: number, list: SetQuestion[]) => list.map((question, index) => seated(question, (hash(`${seed}${n}`) + index * 3 + Math.floor(index / 4)) % 4));
+  const take = (n: number, text: SetText | null) => {
+    if (text) texts.set(n, { ...text, questions: seat(n, text.questions.slice(0, SET_SHAPE[n - 1].questions)) });
+  };
+  const write = async (numbers: number[]) => {
+    const reply = await call(textsPrompt(request, plan, numbers, wordsFor), "writing");
+    let list: unknown[] = [];
+    try {
+      const value = loose(reply);
+      list = Array.isArray(value?.texts) ? value.texts : value ? [value] : [];
+    } catch {
+      return;
+    }
+    numbers.forEach((n, index) => take(n, readText(list.find((item) => (item as { n?: unknown } | null)?.n === n) ?? list[index])));
+  };
+
+  const all = SET_SHAPE.map((_, index) => index + 1);
+  await Promise.all(WRITTEN.map(write));
+  let left: string[] = [];
+  for (let round = 0; ; round++) {
+    const lost = all.filter((n) => !texts.has(n));
+    if (lost.length && round) await Promise.all(lost.map((n) => write([n])));
+    const faults = new Map<number, Faults>();
+    for (const [n, text] of texts) faults.set(n, textFaults(text, n, request.level, wordsFor(n)));
+    // Two readers who never see the key: one with the texts, one without. Only what is new is read again.
+    const open = (n: number) => texts.has(n) && !faults.get(n)!.text.length && texts.get(n)!.questions.some((question, index) => !faults.get(n)!.questions.has(index) && !ok.has(print(n, question)));
+    const groups = READ.map((group) => group.filter(open)).filter((group) => group.length).map((group) => group.map((n) => ({ n, text: texts.get(n)! })));
+    if (groups.length) {
+      const read = <T,>(prompt: string, schema: z.ZodType<T>) => generateValidatedJson(prompt, (text) => call(text, "solving"), (value) => schema.parse(value), undefined, { maxAttempts: 2, closeMissing: true });
+      const [blind, ...solved] = await Promise.all([read(blindPrompt(groups.flat()), blindSchema).catch(() => ({ questions: [] })), ...groups.map((group) => read(solvePrompt(group), solvedSchema))]);
+      const answers = new Map(solved.flatMap(({ questions }) => questions.map((item) => [item.id, item] as const)));
+      const guesses = new Map(blind.questions.map((item) => [item.id, item] as const));
+      for (const { n, problem } of solved.flatMap((item) => item.texts)) if (problem.trim() && faults.has(n)) faults.get(n)!.text.push(problem.trim());
+      for (const { n, text } of groups.flat())
+        text.questions.forEach((question, index) => {
+          const own = faults.get(n)!.questions, key = print(n, question);
+          if (own.has(index) || ok.has(key)) return;
+          const flag = (fault: string) => own.set(index, [...(own.get(index) ?? []), fault]);
+          const found = answers.get(`${n}.${index}`), guess = guesses.get(`${n}.${index}`);
+          if (!found) flag("cette question n’a pas pu être relue");
+          else {
+            if ([...new Set(found.valid)].sort().join() !== String(question.correct))
+              flag(`un lecteur sans corrigé accepte ${found.valid.length ? found.valid.map((at) => `« ${question.options[at]} »`).join(" et ") : "aucune option"}, la clé dit « ${question.options[question.correct]} »`);
+            if (found.problem.trim()) flag(found.problem.trim());
+          }
+          if (guess && guess.pick === question.correct) flag(`se devine sans lire le texte (${guess.clue || "indice de forme"})`);
+          if (!own.has(index)) ok.add(key);
+        });
+    }
+    const good = (n: number) => { const text = texts.get(n), own = faults.get(n); return !text || !own || own.text.length ? [] : text.questions.filter((_, index) => !own.questions.has(index)); };
+    const total = all.reduce((sum, n) => sum + good(n).length, 0);
+    const last = round >= READING_SET_ROUNDS - 1;
+    // Two rounds aim at the whole set; after that, enough good questions beat more waiting.
+    const full = all.every((n) => good(n).length >= SET_SHAPE[n - 1].questions);
+    const enough = total >= SET_LEAST && all.every((n) => good(n).length >= SET_SHAPE[n - 1].least);
+    if (full || (enough && round >= 2)) return { title: plan.title, mission: plan.mission, texts: all.map((n) => ({ ...texts.get(n)!, questions: good(n) })) };
+    left = [...faults].flatMap(([n, own]) => [...own.text, ...[...own.questions.values()].flat()].map((fault) => `texte ${n} : ${fault}`));
+    if (last) throw new NonRetryableValidationError(`La lecture n’a pas pu être validée : ${left.slice(0, 4).join(" ; ")}`);
+    await Promise.all(
+      all.filter((n) => texts.has(n)).map(async (n) => {
+        const text = texts.get(n)!, own = faults.get(n)!, missing = SET_SHAPE[n - 1].questions - text.questions.length;
+        const questions = [...own.questions].map(([index, list]) => ({ index, faults: list }));
+        // A text that lost a broken question in the reply is short of one: it is asked for with the others.
+        if (!own.text.length && !questions.length && missing <= 0) return;
+        if (!own.text.length && !questions.length) return write([n]);
+        const reply = await call(repairPrompt(request, text, n, { text: own.text, questions }, wordsFor(n)), "repairing");
+        try {
+          const value = loose(reply);
+          if (own.text.length) return take(n, readText(Array.isArray(value?.texts) ? value.texts[0] : value));
+          const fresh = readable(value?.questions);
+          const next = text.questions.map((question, index) => { const at = questions.findIndex((item) => item.index === index); return at < 0 || !fresh[at] ? question : seated(fresh[at], question.correct); });
+          texts.set(n, { ...text, questions: next });
+        } catch {
+          /* An unreadable repair changes nothing: the next round asks again. */
+        }
+      }),
+    );
+  }
+}

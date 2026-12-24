@@ -5,9 +5,10 @@ import { NonRetryableValidationError, generateValidatedJson, parseClosedJson } f
 import { listeningSimilarity } from "@/lib/schedule/listening-quality";
 import { atelierIssues, balanceIssues, explanationIssues, stepIssues } from "./check";
 import { gradeMove, moveOrder, withoutHints } from "./engine";
+import { cutFiner, giveaways, wholeForm } from "./giveaways";
 import { guessPrompt } from "./guess";
-import { atelierPrompt, atelierRepairPrompt, atelierRewritePrompt, revanchePrompt, solverPrompt, type AtelierRequest, type AtelierSize, type RevancheTarget } from "./prompt";
-import { ATELIER_ROUNDS, allSteps, atelierSchema, atelierStepSchema, type Atelier, type AtelierRound, type AtelierStep } from "./schema";
+import { SENTENCE_CHOICES, atelierPlanPrompt, atelierPrompt, atelierRepairPrompt, atelierRewritePrompt, revanchePrompt, solverPrompt, type AtelierRequest, type AtelierSize, type RevancheTarget } from "./prompt";
+import { ATELIER_ROUNDS, allSteps, atelierPointSchema, atelierSchema, atelierStepSchema, type Atelier, type AtelierRound, type AtelierStep } from "./schema";
 
 export type AtelierCall = (prompt: string, phase: "writing" | "solving" | "guessing" | "repairing") => Promise<string>;
 
@@ -142,6 +143,15 @@ export function mixOptions(step: AtelierStep, fixed: string[], seed: string): At
 }
 
 const repeats = (step: AtelierStep, used: string[]) => used.some((sentence) => listeningSimilarity(step.result, sentence) > 0.85);
+/** Turns that say again, almost word for word, what the game before them said. */
+export function repeatedSteps(atelier: Pick<Atelier, "play" | "use">) {
+  const first = atelier.play.steps.filter((step) => !step.game), second = atelier.play.steps.filter((step) => step.game);
+  const again = (steps: AtelierStep[], before: AtelierStep[]) => steps.filter((step) => before.some((old) => listeningSimilarity(step.result, old.result) > 0.7));
+  return [...again(second, first), ...again(atelier.use.steps, atelier.play.steps)];
+}
+/** The schema asks every set for a first round: these two stand in for it while a second half is read, and never leave. */
+const noFirstRound = (point: string): AtelierStep[] =>
+  ["x1", "x2"].map((id) => ({ id, point, text: "", result: "—", moves: [{ kind: "choice", ask: "—", options: ["—", "–"], correct: 0, why: "—" }] }));
 /** What a round may fall to once its unfair steps are out. */
 const floors = (size: AtelierSize): AtelierSize => ({ discover: Math.max(2, size.discover - 1), play: Math.max(3, Math.ceil(size.play * 0.7)), use: Math.max(2, Math.ceil(size.use * 0.7)) });
 /** Rounds told as one story break if a step leaves; there it is always written again. */
@@ -151,7 +161,7 @@ export const ATELIER_MAX_ROUNDS = 4;
 export async function writeAtelier(request: AtelierRequest, call: AtelierCall, seed: string, maxRounds = ATELIER_MAX_ROUNDS): Promise<Atelier> {
   const prompt = atelierPrompt(request);
   const least = floors(request.size);
-  if (request.skill === "vocabulary") least.discover = request.size.discover;
+  if (request.skill === "vocabulary" || request.extra) least.discover = request.size.discover;
   // After two repairs, a shorter atelier whose questions are all fair beats more waiting, or none.
   const last = { discover: least.discover, play: Math.max(3, Math.ceil(request.size.play / 2)), use: Math.max(2, Math.ceil(request.size.use / 2)) };
   let draft: Atelier | null = null;
@@ -169,7 +179,9 @@ export async function writeAtelier(request: AtelierRequest, call: AtelierCall, s
       if (!draft) issues = ["le JSON était incomplet ou invalide"];
       continue;
     }
-    const whole = draft ? mergeRepair(draft, value, explainOnly) : value && typeof value === "object" ? { ...value, format: "atelier", skill: request.skill, game: request.game.id } : value;
+    const written = draft ? mergeRepair(draft, value, explainOnly) : value && typeof value === "object" ? { ...value, format: "atelier", skill: request.skill, game: request.game.id } : value;
+    // What the two halves of a long set share was decided before them.
+    const whole = request.plan && isObject(written) ? { ...written, ...request.plan, ...(request.extra ? { discover: { steps: noFirstRound(request.plan.points[0].id) } } : {}) } : written;
     let parsed = atelierSchema.safeParse(whole);
     // One bad piece doesn't cost the rest: it leaves, and is asked for again by name.
     let missing: string[] = [];
@@ -189,6 +201,12 @@ export async function writeAtelier(request: AtelierRequest, call: AtelierCall, s
       continue;
     }
     const atelier = parsed.data;
+    // The app says what the set is for, never the writer.
+    if (request.stage) atelier.stage = request.stage;
+    else delete atelier.stage;
+    for (const step of allSteps(atelier)) delete step.game;
+    // The first half presents the points: a second one has no first round.
+    if (request.extra) atelier.discover = { steps: [], summary: "", trap: "" };
     // The cheat sheet's self-check: never counted, so a doubtful one is dropped, not written again.
     const checks = atelier.discover.checks || [];
     checks.forEach((step, index) => (step.id = `c${index + 1}`));
@@ -200,6 +218,19 @@ export async function writeAtelier(request: AtelierRequest, call: AtelierCall, s
         // A card named after its rule would give its answer away.
         if (request.skill === "grammar" && (round !== "play" || atelier.points.some((point) => point.label === step.label))) delete step.label;
       });
+    for (const step of allSteps(atelier)) for (const move of step.moves) if (move.kind === "type") {
+      move.choices = move.choices.map(wholeForm);
+      move.answer = wholeForm(move.answer);
+    }
+    // A mistake to find among three pieces is always the middle one: every piece is cut as small.
+    for (const step of atelier.play.steps) for (const move of step.moves) if (move.kind === "spot" && move.correct < move.parts.length) {
+      // Asked for twice and still offered: the mistake itself leaves the choices.
+      const mistake = move.parts[move.correct].trim().toLocaleLowerCase("fr");
+      if (round >= 2) for (const fix of step.moves) if (fix.kind === "type" && fix.choices.length > 2) fix.choices = fix.choices.filter((choice) => choice.trim().toLocaleLowerCase("fr") !== mistake);
+      const finer = cutFiner(move.parts, move.correct);
+      move.parts = finer.parts;
+      move.correct = finer.wrong;
+    }
     // A gap of « Utiliser » written as a plain choice is the same question under another name.
     for (const step of atelier.use.steps) {
       const [move] = step.moves;
@@ -219,7 +250,7 @@ export async function writeAtelier(request: AtelierRequest, call: AtelierCall, s
     checked.issues.push(...missing);
     // « avait acheté / avait achetés » under a rule about tenses asks nothing about the rule.
     if (request.skill === "grammar" && !/accord/iu.test(request.topic))
-      for (const step of atelier.use.steps)
+      for (const step of [...atelier.use.steps, ...(request.game.id === "dictee" ? atelier.play.steps : [])])
         if (step.moves.some((move) => move.kind === "type" && onlyAgreementDiffers(move.choices))) {
           checked.bad.add(step.id);
           checked.issues.push(`${step.id} : les choix ne diffèrent que par l’accord ; propose les formes des emplois RIVAUX (un autre temps, un autre mode), dans une phrase où une seule convient`);
@@ -229,9 +260,14 @@ export async function writeAtelier(request: AtelierRequest, call: AtelierCall, s
         checked.bad.add(step.id);
         checked.issues.push(`${step.id} : cette phrase a déjà été vue, écris-en une autre`);
       }
+    // The same sentence in the game and in « De mémoire » only asks to remember it (a real recall, 24 Dec 2026).
+    for (const step of repeatedSteps(atelier)) {
+      checked.bad.add(step.id);
+      checked.issues.push(`${step.id} : cette phrase reprend celle d’une manche précédente ; garde le même point dans une tout autre situation`);
+    }
     if (request.skill === "vocabulary") {
       const labels = new Set(atelier.points.map((point) => point.label.toLocaleLowerCase("fr")));
-      const lost = request.words.theme.filter((word) => !labels.has(word.toLocaleLowerCase("fr")));
+      const lost = [...request.words.theme, ...(request.words.cards ?? [])].filter((word) => !labels.has(word.toLocaleLowerCase("fr")));
       if (lost.length) checked.issues.push(`points : il manque ${lost.join(", ")}`);
     }
     // Only steps that are new or rewritten are read again.
@@ -266,6 +302,12 @@ export async function writeAtelier(request: AtelierRequest, call: AtelierCall, s
       atelier.discover.checks = checks.filter(
         (step) => step.moves.length === 1 && step.moves[0].kind === "choice" && !stepIssues(step, atelier.points).length && !(solved.get(fingerprint(step)) || []).length,
       );
+    // A question that can be guessed is written again twice at most: past that a small clue costs nobody the whole set.
+    if (request.skill === "grammar" && round < 2)
+      for (const { id, text } of giveaways(atelier)) {
+        checked.bad.add(id);
+        checked.issues.push(text);
+      }
     // An explanation that explains nothing is written again, but never costs a fair question.
     explainOnly = new Set();
     if (round < 2)
@@ -278,22 +320,23 @@ export async function writeAtelier(request: AtelierRequest, call: AtelierCall, s
       }
     const kept = withoutSteps(atelier, checked.bad);
     const enough = (["discover", "play", "use"] as AtelierRound[]).every((id) => kept[id].steps.length >= (round >= 2 ? last[id] : round === 1 ? least[id] : request.size[id]));
-    const chainBroken = CHAINED.has(request.game.board) && atelier.play.steps.some((step) => checked.bad.has(step.id));
+    const chainBroken = CHAINED.has(request.game.board) && atelier.play.steps.some((step) => !step.game && checked.bad.has(step.id));
     const structural = checked.issues.filter((issue) => /^(?:chaque|points|play\.(?:lanes|start))/u.test(issue));
     // A cheat sheet that came out wrong is asked for again, and only the last round goes without it.
     const sheetMissing = round < maxRounds - 1 && missing.some((issue) => SHEET.test(issue));
     if (enough && !chainBroken && !structural.length && !sheetMissing && !balanceIssues(kept).length) {
       const fixed = kept.play.lanes || (request.game.board === "witnesses" ? (kept.play.start || "").split("|").map((name) => name.trim()) : []);
       const mix = (steps: AtelierStep[]) => steps.map((step) => mixOptions(step, fixed, seed));
-      return atelierSchema.parse({
+      const ready = {
         ...kept,
-        explains: true,
-        discover: { ...kept.discover, steps: mix(kept.discover.steps), ...(kept.discover.checks ? { checks: mix(kept.discover.checks) } : {}) },
+        explains: true as const,
+        discover: { ...kept.discover, steps: kept.discover.steps.map((step) => mixOptions(step, SENTENCE_CHOICES, seed)), ...(kept.discover.checks ? { checks: mix(kept.discover.checks) } : {}) },
         play: { ...kept.play, steps: mix(kept.play.steps) },
         // The shared bank keeps one order for every gap.
         // Vocabulary gaps come in a mixed order, never the order of the words (the user, 11 Dec 2026).
         use: { ...kept.use, steps: request.skill === "vocabulary" ? [...kept.use.steps].sort((a, b) => hash(`${seed}${a.id}`) - hash(`${seed}${b.id}`)) : mix(kept.use.steps) },
-      });
+      };
+      return request.extra ? (ready as Atelier) : atelierSchema.parse(ready);
     }
     // A story can't lose a step, so one or two left to fix get one more short repair, not a failure.
     if (round === maxRounds - 1 && rounds === maxRounds && chainBroken && checked.bad.size <= 2) rounds++;
@@ -451,7 +494,7 @@ export function withNewExplanation(old: AtelierStep, reply: unknown): AtelierSte
 
 /** A step sent back with only the fields that change: the rest of it stays. A step sent whole replaces it. */
 export function laidOver(old: AtelierStep, given: Loose): Loose {
-  if (typeof given.text === "string" && typeof given.result === "string" && Array.isArray(given.moves)) return { point: old.point, ...given };
+  if (typeof given.text === "string" && typeof given.result === "string" && Array.isArray(given.moves)) return { point: old.point, ...(old.game ? { game: old.game } : {}), ...given };
   const moves = Array.isArray(given.moves) ? given.moves : [];
   return { ...old, ...given, moves: old.moves.map((move, index) => (isObject(moves[index]) && (moves[index].kind ?? move.kind) === move.kind ? { ...move, ...moves[index] } : move)) };
 }
@@ -537,4 +580,42 @@ export async function writeRevanche(targets: RevancheTarget[], level: string, us
   if (!ready.length) throw new NonRetryableValidationError("Les nouvelles phrases n’ont pas pu être validées. Réessayez dans un instant.");
   // One sentence of each point in turn, so nothing announces the answer.
   return Array.from({ length: perPoint }, (_, turn) => ready.flatMap((target) => kept.filter((step) => step.point === target.id)[turn] ?? [])).flat();
+}
+
+const planSchema = z.object({ title: z.string().trim().min(3).max(180), instructions: z.string().trim().min(20).max(900), points: z.array(atelierPointSchema).min(2).max(7) });
+/** The most a set may hold in its game and its gaps. */
+const MOST = { play: 18, use: 12 };
+/**
+ * A long set, in two halves written side by side (the user, 24 Dec 2026: « very short for 34 mins »): a whole
+ * set, then another game and more gaps on the same points. One request for both lost up to half its turns,
+ * and they were not replaced. A second half that can't be made fair costs nothing but itself.
+ */
+export async function writeLongAtelier(request: AtelierRequest, more: { game: AtelierRequest["game"]; play: number; use: number }, call: AtelierCall, seed: string): Promise<Atelier> {
+  const labels = [...request.words.theme, ...(request.words.cards ?? [])].map((word) => word.toLocaleLowerCase("fr"));
+  const plan = await generateValidatedJson(atelierPlanPrompt(request), (prompt) => call(prompt, "writing"), (value) => {
+    const read = planSchema.parse(value);
+    if (new Set(read.points.map(({ id }) => id)).size !== read.points.length) throw new Error("Chaque point a un id différent.");
+    const lost = request.skill === "vocabulary" ? labels.filter((word) => !read.points.some(({ label }) => label.toLocaleLowerCase("fr") === word)) : [];
+    if (lost.length) throw new Error(`Il manque des mots, à recopier exactement : ${lost.join(", ")}`);
+    for (const point of read.points) if (point.highlight && !point.example.includes(point.highlight)) delete point.highlight;
+    return read;
+  });
+  const [first, second] = await Promise.allSettled([
+    writeAtelier({ ...request, plan }, call, seed),
+    writeAtelier({ ...request, plan, extra: true, game: more.game, size: { discover: 0, play: more.play, use: more.use } }, call, `${seed}+`),
+  ]);
+  if (first.status === "rejected") throw first.reason;
+  if (second.status === "rejected") {
+    if (!(second.reason instanceof NonRetryableValidationError)) throw second.reason;
+    return first.value;
+  }
+  return joinHalves(first.value, second.value, more.game.id);
+}
+export function joinHalves(first: Atelier, second: Atelier, game: string): Atelier {
+  const play = [...first.play.steps, ...second.play.steps.map((step, index) => ({ ...step, id: `q${index + 1}`, game }))];
+  const use = [...first.use.steps, ...second.use.steps.map((step, index) => ({ ...step, id: `v${index + 1}` }))];
+  // Written apart, the halves may have had the same idea: the later one goes.
+  const again = new Set(repeatedSteps({ play: { steps: play }, use: { steps: use } } as Pick<Atelier, "play" | "use">).map(({ id }) => id));
+  const kept = (steps: AtelierStep[], most: number) => steps.filter(({ id }, index) => !again.has(id) && !steps.slice(0, index).some((old) => listeningSimilarity(old.result, steps[index].result) > 0.85)).slice(0, most);
+  return atelierSchema.parse({ ...first, play: { ...first.play, steps: kept(play, MOST.play) }, use: { ...first.use, steps: kept(use, MOST.use) } });
 }

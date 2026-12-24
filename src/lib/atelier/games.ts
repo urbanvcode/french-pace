@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
+import { loneAuxiliary } from "./giveaways";
+import type { AtelierStage } from "./planned-words";
 import type { Atelier, AtelierMove, AtelierStep } from "./schema";
 
 /**
@@ -52,12 +54,14 @@ export const ATELIER_GAMES: AtelierGame[] = [
   {
     id: "reparer", skill: "grammar", label: "Réparer mon texte", board: "message", moves: ["spot", "type"], steps: { full: 6, short: 4 },
     how: "Un message écrit trop vite. Touchez les mots qui ne vont pas, puis choisissez ce qui les remplace.",
-    contract: `RÉPARER MON TEXTE. Les steps mis bout à bout forment UN message naturel (courriel, message à une amie…). Chaque step = une phrase de ce message qui contient UNE faute, celle que ferait un élève B1 sur la notion. text = la phrase fautive entière. move 1 = spot : parts découpe text en 4 à 6 morceaux dont la concaténation redonne exactement text (espaces compris dans les morceaux) ; correct = le seul morceau fautif, et ce morceau ne contient que la forme à changer. move 2 = type : answer = ce morceau corrigé ; choices = la forme corrigée et deux autres formes plausibles, jamais la forme fautive de text : l’élève sait déjà qu’elle est fausse. result = la phrase corrigée. Le reste de la phrase est irréprochable. Une faute est une vraie faute dans ce contexte, pas une préférence de style.`,
+    contract: `RÉPARER MON TEXTE. Les steps mis bout à bout forment UN message naturel (courriel, message à une amie…). Chaque step = une phrase de ce message qui contient UNE faute, celle que ferait un élève B1 sur la notion. text = la phrase fautive entière. move 1 = spot : parts découpe text en 5 à 9 morceaux de deux ou trois mots, dont chaque AUTRE verbe conjugué forme son propre morceau, et dont la concaténation redonne exactement text (espaces compris dans les morceaux) ; correct = le seul morceau fautif, et ce morceau ne contient que la forme à changer. move 2 = type : answer = ce morceau corrigé ; choices = la forme corrigée et deux autres formes plausibles, jamais la forme fautive de text : l’élève sait déjà qu’elle est fausse. La phrase a au moins DEUX verbes conjugués, et la faute change de place d’un step à l’autre. result = la phrase corrigée. Le reste de la phrase est irréprochable. Une faute est une vraie faute dans ce contexte, pas une préférence de style.`,
     check: (atelier) =>
       atelier.play.steps.flatMap((step) => {
         const [spot, fix] = step.moves;
         if (spot?.kind !== "spot" || fix?.kind !== "type") return [];
         const squash = (value: string) => value.replace(/\s+/gu, " ").trim();
+        if (fix.choices.some((choice) => squash(choice).toLocaleLowerCase("fr") === squash(spot.parts[spot.correct] ?? "").toLocaleLowerCase("fr"))) return [`play.steps[${step.id}] : les choix proposent encore la forme fautive ; mets-y une autre forme rivale`];
+        if (loneAuxiliary(spot.parts[spot.correct] ?? "")) return [`play.steps[${step.id}] : le morceau fautif doit garder l’auxiliaire ET le participe (« a imprimé », « a déjà imprimé »), et answer comme choices donnent la forme entière`];
         if (squash(spot.parts.join("")) !== squash(step.text)) return [`play.steps[${step.id}] : parts mis bout à bout doit redonner exactement text`];
         const repaired = spot.parts.map((part, index) => (index === spot.correct ? part.replace(part.trim(), fix.answer) : part)).join("");
         const letters = (value: string) => squash(value).toLocaleLowerCase("fr").replace(/[’']\s*/gu, "'").replace(/\s+([.,!?;:])/gu, "$1");
@@ -73,7 +77,7 @@ export const ATELIER_GAMES: AtelierGame[] = [
   {
     id: "dictee", skill: "grammar", label: "La dictée à trous", board: "audio", moves: ["type"], steps: { full: 8, short: 4 },
     how: "Écoutez la phrase et écrivez ce qui manque. À l’oreille, plusieurs formes se ressemblent : la phrase décide.",
-    contract: `LA DICTÉE À TROUS. Chaque step : audio = la phrase entière, naturelle, 7 à 16 mots ; text = la même phrase avec la forme étudiée remplacée par ___ ; move unique = type : answer = exactement ce qui manque. choices = des formes qui se PRONONCENT de façon identique ou voisine (regardait / regardaient / regardé ; avait noté / avaient noté / avait notés), jamais trois temps qu’on distingue tout de suite à l’oreille (avait noté / a noté / notait) ; le contexte n’en admet qu’une à l’écrit, et why nomme aussi ce qui la distingue à l’écrit (le sujet, l’accord). result = audio. Cette règle des choices ne vaut QUE pour cette manche.`,
+    contract: `LA DICTÉE À TROUS. Chaque step : audio = la phrase entière, naturelle, 7 à 16 mots ; text = la même phrase avec la forme étudiée remplacée par ___ ; move unique = type : answer = exactement ce qui manque. choices = la bonne forme, une forme du MÊME verbe à un autre temps ou emploi étudié qui ressemble à l’oreille (posait / a posé ; avait noté / a noté), et une forme qui s’écrit autrement mais s’entend presque pareil (posait / posaient) ; toutes se conjuguent, jamais un participe seul. La phrase entière fait comprendre POURQUOI ce temps, et why donne cette raison d’abord, puis ce qui distingue l’écrit. result = audio. Cette règle des choices ne vaut QUE pour cette manche.`,
     check: (atelier) => [
       ...needGap(atelier),
       ...atelier.play.steps.filter((step) => !step.audio).map((step) => `play.steps[${step.id}].audio manque`),
@@ -87,13 +91,14 @@ export const ATELIER_GAMES: AtelierGame[] = [
   {
     id: "temoins", skill: "grammar", label: "Les deux témoins", board: "witnesses", moves: ["choice", "choice"], steps: { full: 6, short: 4 }, timeOnly: true,
     how: "Deux personnes racontent le même moment. Trouvez qui parle, puis complétez son récit.",
-    contract: `LES DEUX TÉMOINS. Deux personnes ont vécu le même moment mais pas de la même façon (l’une est arrivée au milieu, l’autre était là depuis le début ; l’une raconte une habitude, l’autre un événement unique). play.start = leurs deux prénoms séparés par « | ». instructions dit clairement ce que chacune a vécu. Chaque step : text = une phrase SANS trou qu’une seule des deux peut dire ; move 1 = choice « Qui peut dire cela ? » avec exactement les deux prénoms ; move 2 = choice : ce que dirait L’AUTRE sur le même moment (trois phrases, une seule possible). result = la phrase de l’autre.`,
+    contract: `LES DEUX TÉMOINS. Deux personnes ont vécu le même moment mais pas de la même façon (l’une est arrivée au milieu, l’autre était là depuis le début ; l’une raconte une habitude, l’autre un événement unique). play.start = leurs deux prénoms séparés par « | ». instructions dit clairement ce que chacune a vécu. Chaque step : text = une phrase SANS trou qu’une seule des deux peut dire, d’après ce que chacune a VÉCU ; elle ne nomme JAMAIS l’une des deux et aucun accord ne trahit qui parle ; move 1 = choice « Qui peut dire cela ? » avec exactement les deux prénoms ; move 2 = choice : ce que dirait L’AUTRE sur le même moment (trois phrases, une seule possible). result = la phrase de l’autre.`,
     check: (atelier) => {
       const names = (atelier.play.start || "").split("|").map((name) => name.trim()).filter(Boolean);
       if (names.length !== 2) return ["play.start doit contenir deux prénoms séparés par |"];
-      return atelier.play.steps
+      const named = atelier.play.steps.filter((step) => names.some((name) => step.text.includes(name))).map((step) => `play.steps[${step.id}].text nomme un des deux témoins : on sait donc qui parle sans réfléchir`);
+      return [...named, ...atelier.play.steps
         .filter((step) => step.moves[0].kind !== "choice" || [...step.moves[0].options].sort().join() !== [...names].sort().join())
-        .map((step) => `play.steps[${step.id}].moves[0].options doit être les deux prénoms`);
+        .map((step) => `play.steps[${step.id}].moves[0].options doit être les deux prénoms`)];
     },
   },
   // ---------- vocabulaire ----------
@@ -153,15 +158,23 @@ Exemple : « Marc cherche un logement. » → « Marc cherche un logement ___. �
   },
 ];
 
+/** A recall's games. « Expliquer sans le mot » is left out: it asks what the recall's first round just asked. */
+const RECALL_GAMES = new Set(["ensemble", "traduire", "phrase-grandit", "mission"]);
+/** Games about a mistake: they belong to the plan's correction sets. */
+const CORRECTION_GAMES = new Set(["reparer", "pourquoi"]);
+const suits = (game: AtelierGame, stage?: AtelierStage) =>
+  !stage || (game.skill === "vocabulary" ? RECALL_GAMES.has(game.id) === (stage === "recall") : CORRECTION_GAMES.has(game.id) === (stage === "correction"));
+
 export const gameById = (id: string) => ATELIER_GAMES.find((game) => game.id === id);
 const TIME = /pass[ée]|imparfait|futur|plus-que|ant[ée]rieur|conditionnel|pr[ée]sent|temps|concordance|chronolog|dur[ée]e|depuis|pendant/iu;
 
 /**
  * The next game: the one played longest ago, never one this activity already used while another is
- * left, and never the last one played. `played` is newest first. New games come in the order above.
+ * left, and never the last one played. The two vocabulary sets of a day draw from different games, so they
+ * can't meet even when both are prepared at once. `played` is newest first. New games come in the order above.
  */
-export function pickGame(input: { skill: "grammar" | "vocabulary"; topic: string; played: { game: string; activityId: string }[]; activityId: string }) {
-  const fitting = ATELIER_GAMES.filter((game) => game.skill === input.skill && (!game.timeOnly || TIME.test(input.topic)));
+export function pickGame(input: { skill: "grammar" | "vocabulary"; topic: string; played: { game: string; activityId: string }[]; activityId: string; stage?: AtelierStage }) {
+  const fitting = ATELIER_GAMES.filter((game) => game.skill === input.skill && (!game.timeOnly || TIME.test(input.topic)) && suits(game, input.stage));
   const mine = new Set(input.played.filter((row) => row.activityId === input.activityId).map((row) => row.game));
   const last = input.played.find((row) => fitting.some((game) => game.id === row.game))?.game;
   const fresh = fitting.filter((game) => !mine.has(game.id));
@@ -172,3 +185,17 @@ export function pickGame(input: { skill: "grammar" | "vocabulary"; topic: string
   };
   return pool.reduce((best, game) => (age(game) > age(best) ? game : best));
 }
+
+/** Boards whose turns stand alone: a second game can't bring its own start, lanes or story. */
+const ALONE = new Set<GameBoard>(["cards", "twins", "audio", "message"]);
+/** The other game of a long set (the user, 24 Dec 2026): of the same kind of set, the one played longest ago. */
+export function secondGame(input: { first: AtelierGame; stage?: AtelierStage; played: { game: string }[] }) {
+  const age = (game: AtelierGame) => {
+    const index = input.played.findIndex((row) => row.game === game.id);
+    return index < 0 ? Infinity : index;
+  };
+  const pool = ATELIER_GAMES.filter((game) => game.skill === input.first.skill && game.id !== input.first.id && ALONE.has(game.board) && suits(game, input.stage));
+  return pool.length ? pool.reduce((best, game) => (age(game) > age(best) ? game : best)) : undefined;
+}
+/** The game a step belongs to. */
+export const gameOf = (atelier: { game: string }, step: { game?: string }) => gameById(step.game ?? atelier.game) ?? gameById(atelier.game)!;

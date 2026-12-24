@@ -238,7 +238,8 @@ test("a reading activity: its texts, saving, a reload, the correction and reopen
   // The text stays, for the corrections to point into.
   await expect(page.locator("[data-reading-page]")).toBeVisible();
   await expect((await db.scheduledActivityAttempt.findUniqueOrThrow({ where: { id } })).status).toBe("completed");
-  await expect(results.locator("[data-results-analysis] a")).toHaveAttribute("href", new RegExp(`/analyser\\?source=activity&id=${id}`));
+  // The analysis is an icon of the result's capsule now.
+  await expect(results.getByRole("button", { name: "Analyser mes réponses" })).toBeVisible();
   // Coming back later opens on the same results.
   await page.reload();
   await expect(results.locator("[data-results-score]")).toContainText(`${questions.length - 1} sur ${questions.length}`);
@@ -248,6 +249,17 @@ test("a reading activity: its texts, saving, a reload, the correction and reopen
   await expect(results.locator("[data-review-kind] ol li")).toHaveCount(questions[0].options.length);
   await expect(results.locator('[data-review-cell="Bonne réponse"]')).toHaveCount(1);
   await expect(results.locator('[data-review-cell="Votre réponse"]')).toHaveCount(1);
+  // « Analyser » and back: the same correction, in view, not the top of the page.
+  const shown = results.locator("[data-quiz-result-question]"), left = await shown.getAttribute("data-quiz-result-question");
+  await results.locator("[data-results-question-analyse]").click();
+  await expect(page).toHaveURL(/\/analyser\?/u);
+  await page.getByRole("button", { name: "Retour" }).click();
+  await expect(shown).toHaveAttribute("data-quiz-result-question", left!);
+  await expect(shown).toBeInViewport({ ratio: 0.3 });
+  // An ordinary visit still opens on the result.
+  await page.reload();
+  await expect(results.locator("[data-results-score]")).toBeVisible();
+  await openCorrection(page, 1);
   await page.locator("[data-quiz-back-to-results]").click();
   await expect(results.locator("[data-results-score]")).toBeVisible();
 });

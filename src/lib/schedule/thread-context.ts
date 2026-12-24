@@ -202,7 +202,7 @@ export function documentOf(generated: unknown, limit = 2400) {
   const textOf = (value: unknown) => typeof value === "string" ? value : "";
   const passages = entries(g.passages), turns = entries(g.turns);
   const text = passages.length
-    ? passages.map((p) => `${textOf(p.title)}\n${textOf(p.text)}`).join("\n\n")
+    ? (passages.length > 2 ? [...passages].sort((a, b) => textOf(b.text).length - textOf(a.text).length) : passages).map((p) => `${textOf(p.title)}\n${textOf(p.text)}`).join("\n\n")
     : turns.length
       ? turns.map((t) => textOf(t.text)).join("\n")
       : entries(g.questions).map((q) => textOf(q.question)).join("\n");

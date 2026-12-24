@@ -55,7 +55,6 @@ export type ExamBilanProps = {
   unanswered?: number;
   elapsedSeconds?: number;
   /** Plays the shared « results » mark once when the attempt has just been handed in. */
-  moment?: number;
   /** The next attempt's mode, kept by the player that starts it. */
   nextMode: Mode;
   onNextModeChange: (mode: Mode) => void;
@@ -124,7 +123,6 @@ export default function ExamBilan(props: ExamBilanProps) {
       exam={exam}
       skill={skill}
       elapsedSeconds={props.elapsedSeconds}
-      moment={props.moment}
     />
   ) : null;
   const summary = (

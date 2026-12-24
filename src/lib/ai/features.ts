@@ -10,6 +10,8 @@ export const AI_FEATURES = {
   "activity-review": "Relecture d’une activité",
   "activity-marking": "Correction des réponses",
   "grammar-activity": "Rédaction d’une activité de grammaire",
+  "reading-set-writing": "Rédaction des textes d’une lecture",
+  "reading-set-check": "Relecture des questions d’une lecture",
   "atelier-writing": "Rédaction d’un atelier",
   "atelier-check": "Vérification des réponses d’un atelier",
   "atelier-marking": "Correction d’un petit texte",
@@ -33,6 +35,8 @@ export const AI_FEATURES = {
   "text-analysis": "Analyse de texte",
   "text-analysis-curate": "Sélection du vocabulaire d’un texte",
   "text-analysis-word": "Analyse d’un mot du texte",
+  // One question's answers, explained under its correction (24 Dec 2026).
+  "explain-answer": "Explication détaillée d’une réponse",
   "sentence-explanation": "Explication d’une phrase",
   explain: "Explication",
   // Grammar

@@ -16,7 +16,7 @@ import WritingEditor, { type Attempt } from "@/components/writing/WritingEditor"
 import type { WritingPrompt } from "@prisma/client-frenchprep-v4";
 import { markedCorrection } from "@/lib/answer-diff";
 import type { PointResult, PublicAtelier } from "@/lib/atelier/engine";
-import type { AtelierGame } from "@/lib/atelier/games";
+import { gameOf, type AtelierGame } from "@/lib/atelier/games";
 import { tenseForm, withoutForm, writtenForm, type TenseForm } from "@/lib/atelier/tense-forms";
 import q from "./WorkshopQuestion.module.css";
 import s from "./WorkshopScreens.module.css";
@@ -34,13 +34,17 @@ function Reference({ reference }: { reference?: AtelierReference }) {
   return <ControlButton size="row" title={reference.title} icon={reference.title ? <LessonIcon {...md} /> : <AddIcon {...md} />} onClick={reference.onOpen}>{name}</ControlButton>;
 }
 
+/** The first round is named after what it asks: the rule, the words' meaning, their use, or the words themselves. */
+export const firstRoundName = ({ skill, stage }: Pick<PublicAtelier, "skill" | "stage">) => (skill === "grammar" ? (stage === "practice" ? "La bonne phrase" : stage === "correction" ? "Repérer la faute" : stage === "recall" ? "Pourquoi cette forme ?" : "Trouvez la règle") : stage === "recall" ? "Retrouver le mot" : stage === "practice" ? "Le mot en situation" : "Le tour des mots");
+
 /** The way in: the story large, and the three rounds as three tall cards. */
 type Give = { exercise: PublicAtelier; game: AtelierGame; reference?: AtelierReference; onGo: () => void };
 export function Start({ exercise, game, reference, onGo }: Give) {
   const words = exercise.skill === "vocabulary";
+  const other = exercise.play.steps.find((step) => step.game), second = other && gameOf(exercise, other);
   const rounds = [
-    { id: "discover", name: words ? "Le tour des mots" : "Trouvez la règle", how: words ? "Les mots que vous connaissez déjà laissent la place aux autres." : "Observez, puis trouvez la règle vous-même. Sans score.", count: exercise.discover.steps.length },
-    { id: "play", name: game.label, how: game.how, count: exercise.play.steps.length },
+    { id: "discover", name: firstRoundName(exercise), how: words ? "Les mots que vous connaissez déjà laissent la place aux autres." : exercise.stage === "practice" ? "Une situation : choisissez la phrase qui la dit. Sans score." : exercise.stage === "correction" ? "Trois versions d’une phrase : trouvez la juste. Sans score." : exercise.stage === "recall" ? "Retrouvez la raison avant de revoir la règle. Sans score." : "Observez, puis trouvez la règle vous-même. Sans score.", count: exercise.discover.steps.length },
+    { id: "play", name: second ? `${game.label}, puis ${second.label}` : game.label, how: second ? "Deux jeux différents avec les mêmes " + (words ? "mots." : "formes.") : game.how, count: exercise.play.steps.length },
     { id: "use", name: "De mémoire", how: words ? "Les mots reviennent dans de nouvelles phrases, puis dans les vôtres." : "Les formes reviennent dans de nouvelles phrases, puis dans les vôtres.", count: exercise.use.steps.length },
   ];
   return (
@@ -109,7 +113,7 @@ function Check({ steps }: { steps: NonNullable<PublicAtelier["discover"]["checks
 export function Words({ exercise, game, reference, onGo }: Give) {
   return (
     <div className={s.words}>
-      <h2>Vos mots du jour</h2>
+      <h2>{exercise.stage === "recall" ? "Les mots à garder" : "Vos mots du jour"}</h2>
       <ul>
         {exercise.points.map((point, order) => (
           <li key={point.id} className="motion-enter" style={{ "--motion-order": order, "--longest": Math.max(1, ...point.label.split(/[\s-]+/u).map((part) => part.length)) } as CSSProperties}>
@@ -128,7 +132,7 @@ export function Words({ exercise, game, reference, onGo }: Give) {
 
 /** Before the last round: what the game built, whole, and what comes. */
 export function Memory({ exercise, game, onGo }: { exercise: PublicAtelier; game: AtelierGame; onGo: () => void }) {
-  const steps = exercise.play.steps, made = game.board === "grow" ? steps.at(-1)?.result : ["film", "message"].includes(game.board) ? steps.map((item) => item.result).join(" ") : "";
+  const steps = exercise.play.steps.filter((step) => !step.game), made = game.board === "grow" ? steps.at(-1)?.result : ["film", "message"].includes(game.board) ? steps.map((item) => item.result).join(" ") : "";
   return (
     <div className={s.memory} data-alone={!made || undefined}>
       <div><h2>De mémoire</h2><p className={s.story}>{exercise.use.steps.length} phrases nouvelles, sans la règle sous les yeux. Puis quelques phrases à vous.</p><div className={s.row}><Go icon={ContinueIcon} onClick={onGo}>C’est parti</Go></div></div>
@@ -210,7 +214,7 @@ export function End({ game, results, text, written, spare, onReview, onNew }: { 
         )}
         {known.length > 0 && <section><h3>Acquis</h3><ul className={s.known}>{known.map((one) => <li key={one.point.id}><CorrectIcon {...md} /><span><b><French text={one.point.label} /></b><small>{RECALL[one.recall]}</small></span></li>)}</ul></section>}
       </div>
-      <small className={s.foot}>Score sans aide, dans {game.label} et de mémoire.</small>
+      <small className={s.foot}>Score sans aide, dans les jeux et de mémoire.</small>
     </div>
   );
 }

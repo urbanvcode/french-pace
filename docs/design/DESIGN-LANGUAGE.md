@@ -178,7 +178,7 @@ The user: "can make the icons like the side bar compact ones and animaate them, 
 | The selected item in a group moves | `SelectionGlide`: one outline glides from the old choice to the new (`src/components/ui/SelectionGlide.tsx`) |
 | Work marked done | `TickBloom`: two rings in flag colours, once |
 | A right answer | `LottieMark name="correct"`, the green Éclosion. **Right answers only** |
-| A moment finished | `MomentMark`, any Lottie from `animations.ts`, played once and removed. `results` (Éclat) when a day is done |
+| Something finished | `PieceRing`: one piece for each question or activity, closing in turn, with the score or the tick inside. Nothing floats over a result (the ball was removed on 24 Dec 2026) |
 | A word | `AnimatedWord`: letters rise, and light in turn as it's spoken |
 | Sound playing | `SoundBars` |
 | The page reacts | `swellWash()` in `src/lib/page-wash.ts`. Use it rarely |
@@ -239,6 +239,12 @@ Activities use the `stage` look of the quiz system (`QuizShell look="stage"`). R
 - **A correction never moves an answer.** `Seats` in `StageBody.tsx`: the right one is a large raised card with a small tick on its letter, the learner's own is crossed out in its place, the others are quiet. No red or green boxes. `Mended` corrects inside the conversation, `Couples` joins two by colour, `Sentence` shows the whole sentence.
 - **Result, mistakes and corrections share the card** (`StageResults`); a stop opens its question, and a second press closes it.
 - **A reading starts with its text** (`ReadingDesk`): one text in two columns, two side by side with a colour each, a dialogue never cut in two but scrolling in its box. The question is under the text, never beside or inside it.
+- **A long reading shows one text at a time** (`ReadingSetPlayer`): a stop for each text, as wide as its questions, then its own `ReadingDesk` and corrections.
+- **The score is inside a ring** (`PieceRing`), one piece per question in its verdict's colour. It closes once; nothing floats beside a score.
+- **The reason has a card of its own** across the question (`ExplainAnswer`): why the right answer is, why yours isn't, each under its sign, and the buttons on a tinted strip at its foot, never loose beside text.
+- **Buttons under a card**: when an action belongs to one card, the card’s foot is the button: a strip in equal parts, each an icon on a circle with its word. Under it, one row: quiet ways as icons in one capsule, one main button, all as tall as the capsule. Never loose buttons of several sizes.
+- **Analyser mes réponses** (`components/answer-analysis`) is the whole copy on one page: the ring and the title, the text on the left, the mistakes as rows on the right, the first one open. « Retour » lands on the correction left (`lib/quiz/correction-return.ts`).
+- **A fuller reason is drawn, not written**: a path of three stops (the words, their meaning, the answer), then a small card for each other option with the sign of its fault. It is asked for once, kept, and found open again.
 - **A proof is the text's own words**, lit like a highlighter once corrected, both ways: from the text to its question and back. When a question has no proof, show nothing; « Le texte n’en dit rien » is only for an answer that says so.
 
 ## Nothing hardcoded

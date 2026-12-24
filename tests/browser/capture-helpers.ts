@@ -100,3 +100,11 @@ export async function settle(page: Page, theme: string) {
   await page.waitForLoadState("networkidle").catch(() => {});
   await page.waitForTimeout(900);
 }
+
+/** « Analyser mes réponses » opens on the first mistake: this shows the whole copy, every question unfolded. */
+export async function unfoldCopy(page: Page) {
+  const whole = page.getByRole("tab", { name: /Toute ma copie/ });
+  if (await whole.count()) await whole.click();
+  const folded = page.locator('[data-question] > button[aria-expanded="false"]');
+  while (await folded.count()) await folded.first().click();
+}

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
+import { cardShare, leastSeen } from "@/lib/atelier/planned-words";
 import type { Prisma } from "@prisma/client-frenchprep-v4";
 import { db } from "@/lib/db";
 import { recallSchedule } from "@/lib/ai/srs";
@@ -104,31 +105,44 @@ export async function rememberWords(client: Client, results: Pick<PointResult, "
   }
 }
 
+/** Planned words without those the learner already knows. */
+export async function stillToLearn(words: string[]) {
+  const left: string[] = [];
+  for (const word of [...new Set(words.map((item) => item.trim()).filter(Boolean))]) {
+    const item = await findWord(db, word);
+    if (!item || !isKnown(item)) left.push(word);
+  }
+  return left;
+}
+
 const isKnown = (word: { learnedAt: Date | null; status: string; intervalDays: number; nextReviewDate: Date }) =>
   !!word.learnedAt || word.status === "mastered" || (word.intervalDays >= 21 && word.nextReviewDate > new Date());
 
-/**
- * The words of a vocabulary atelier: the plan's words still to learn, and saved or missed words that
- * are due, missed ones first. The writer takes those that suit the situation.
- */
-export async function wordsForAtelier(planned: string[], count: number) {
-  const theme: string[] = [];
-  for (const word of [...new Set(planned.map((item) => item.trim()).filter(Boolean))]) {
-    const item = await findWord(db, word);
-    if (!item || !isKnown(item)) theme.push(word);
-  }
-  const taken = new Set(planned.map(normalizeWord));
-  const usable = { learnedAt: null, status: { not: "mastered" }, nextReviewDate: { lte: new Date() } };
-  const select = { french: true } as const;
-  const [met, fresh] = await Promise.all([
-    db.vocabularyItem.findMany({ where: { ...usable, lastReviewedAt: { not: null } }, orderBy: [{ repetitions: "asc" }, { nextReviewDate: "asc" }], select, take: 12 }),
-    db.vocabularyItem.findMany({ where: { ...usable, saved: true, lastReviewedAt: null, cefrLevel: { in: ["B1", "B2", "C1"] } }, orderBy: { createdAt: "desc" }, select, take: 60 }),
+/** Cards the learner made one by one: series the app wrote are not theirs. */
+async function ownCards() {
+  const [cards, packs, daily] = await Promise.all([
+    db.vocabularyItem.findMany({ where: { saved: true, learnedAt: null, status: { not: "mastered" }, cefrLevel: { in: ["B1", "B2", "C1"] } }, select: { id: true, french: true, learnedAt: true, status: true, intervalDays: true, nextReviewDate: true } }),
+    db.vocabularyPack.findMany({ select: { wordIdsJson: true } }),
+    db.dailyWordSet.findMany({ select: { wordIdsJson: true } }),
   ]);
-  const saved = [...met, ...fresh].map((item) => item.french.trim()).filter((word) => word && word.split(/\s+/u).length <= 5 && !taken.has(normalizeWord(word)));
-  const kept = theme.slice(0, count);
-  const room = count - kept.length;
-  // Saved words fill what the plan leaves, with at least one new word when the plan's are all known.
-  const invent = kept.length ? Math.max(0, room - 3) : Math.ceil(count / 2);
-  const pick = Math.min(room - invent, new Set(saved).size);
-  return { theme: kept, saved: [...new Set(saved)].slice(0, 40), pick, invent: room - pick };
+  const made = new Set([...packs, ...daily].flatMap((set) => JSON.parse(set.wordIdsJson) as string[]));
+  return cards.filter((card) => !made.has(card.id) && !isKnown(card)).map((card) => card.french.trim()).filter((word) => word && word.split(/\s+/u).length <= 5);
+}
+
+/**
+ * The words of a vocabulary atelier: those already chosen, then a few of the learner's own cards. The cards
+ * offered are those that came up least, drawn at random among equals so each gets its turn. « une compétence »
+ * was in 11 sets of 18 while 382 cards waited (the user, 24 Dec 2026). `elsewhere` holds the words of the
+ * day's other set, and `seen` those of earlier sets, one entry per time.
+ */
+export async function wordsForAtelier(chosen: string[], count: number, { elsewhere = [], seen = [], exact = false }: { elsewhere?: string[]; seen?: string[]; /** A set of the plan: the app takes the cards itself. One made on demand has its own topic, so the writer picks those that suit it. */ exact?: boolean } = {}) {
+  const theme = chosen.slice(0, count);
+  const taken = new Set([...theme, ...elsewhere].map(normalizeWord));
+  const cards = [...new Set(await ownCards())].filter((word) => !taken.has(normalizeWord(word)));
+  const mixed = cards.map((word) => ({ word, at: Math.random() })).sort((a, b) => a.at - b.at).map(({ word }) => word);
+  const saved = leastSeen(mixed, seen).slice(0, 40);
+  const room = count - theme.length;
+  const pick = Math.min(exact ? room : cardShare(count), room, saved.length);
+  if (exact) return { theme, cards: saved.slice(0, pick), saved: [], pick: 0, invent: room - pick, seen: [...new Set(seen)].slice(0, 120) };
+  return { theme, saved, pick, invent: room - pick, seen: [...new Set(seen)].slice(0, 120) };
 }

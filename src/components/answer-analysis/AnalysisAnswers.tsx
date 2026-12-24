@@ -6,6 +6,7 @@ import { CorrectIcon, NotRecordedIcon, WrongIcon, iconSize } from "@/components/
 import InteractiveText from "@/components/vocabulary/InteractiveText";
 import { answerWordDiff } from "@/lib/answer-diff";
 import type { AnalysisBody, AnalysisCompareRow, AnalysisOption } from "@/lib/quiz/answer-analysis";
+import { answerSign } from "@/lib/quiz/truth";
 import { splitAtRanges } from "@/lib/text-ranges";
 import { MarkedField } from "./AnalysisEvidenceMarks";
 import s from "./AnswerAnalysis.module.css";
@@ -28,17 +29,27 @@ function Tag({ tone, children }: { tone: Tone; children: ReactNode }) {
   );
 }
 
+/** What was chosen, then what was right, then the others, quieter. Each keeps the letter it was asked with. */
 function AnswerMap({ options, answered }: { options: AnalysisOption[]; answered: boolean }) {
+  const rank = (option: AnalysisOption) => (option.yours && answered ? 0 : option.correct ? 1 : 2);
+  const order = options.map((_, index) => index).sort((a, b) => rank(options[a]) - rank(options[b]));
   return (
     <ul className={s.map} aria-label="Les réponses proposées">
-      {options.map((option, index) => {
+      {order.map((index) => {
+        const option = options[index];
         const tone: Tone = option.correct ? "right" : option.yours ? "wrong" : "plain";
         return (
           <li key={index} className={s.mapRow} data-tone={tone} data-yours={option.yours || undefined}>
             <span className={s.mapKey} aria-hidden="true">
-              {toneIcon(tone) ?? index + 1}
+              {answerSign(options.map(({ text }) => text), index)}
             </span>
             <div className={s.mapText}>
+            {(option.yours || option.correct) && (
+              <span className={s.mapTags}>
+                {option.yours && answered && <Tag tone={option.correct ? "right" : "wrong"}>Votre choix</Tag>}
+                {option.correct && <Tag tone="right">Bonne réponse</Tag>}
+              </span>
+            )}
               <MarkedField text={option.text} match={(location) => location.target === "option" && location.index === index} />
               {option.reason && (
                 <p className={s.mapReason}>
@@ -46,12 +57,6 @@ function AnswerMap({ options, answered }: { options: AnalysisOption[]; answered:
                 </p>
               )}
             </div>
-            {(option.yours || option.correct) && (
-              <span className={s.mapTags}>
-                {option.yours && answered && <Tag tone={option.correct ? "right" : "wrong"}>Votre choix</Tag>}
-                {option.correct && <Tag tone="right">Bonne réponse</Tag>}
-              </span>
-            )}
           </li>
         );
       })}

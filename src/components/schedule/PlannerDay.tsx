@@ -5,7 +5,6 @@ import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 
 import { French } from "@/components/quiz-system/ChoiceQuestion";
 import InteractiveText from "@/components/vocabulary/InteractiveText";
 import ControlButton from "@/components/ui/ControlButton";
-import MomentMark from "@/components/ui/MomentMark";
 import SurfaceButton from "@/components/ui/SurfaceButton";
 import TickBloom from "@/components/ui/TickBloom";
 import { ContinueIcon, CorrectIcon, DurationIcon, InfoIcon, NoteIcon, PlayIcon, RestDayIcon, RestartIcon, iconSize } from "@/components/ui/icons";
@@ -64,8 +63,7 @@ export default function PlannerDay({ planner, day, edge, children, onNotes }: { 
   const [notes, setNotes] = useState(false);
   const goal = dailyGoal(day.data);
   const full = day.data.completed;
-  // The day finished here plays its moment once.
-  const [finishes, setFinishes] = useState(0);
+  // The day finished here plays its moment once: its tiles hop in turn.
   const [cheering, setCheering] = useState(false);
   useEffect(() => {
     if (!cheering) return;
@@ -75,7 +73,6 @@ export default function PlannerDay({ planner, day, edge, children, onNotes }: { 
   const was = useRef({ key: day.key, full });
   useEffect(() => {
     if (was.current.key === day.key && full && !was.current.full) {
-      setFinishes((count) => count + 1);
       setCheering(true);
       swellWash();
     }
@@ -153,8 +150,6 @@ export default function PlannerDay({ planner, day, edge, children, onNotes }: { 
               {day.activities.map((activity, index) => (
                 <Tile key={activity.id} order={index} planner={planner} dateKey={day.key} activity={activity} next={activity.id === next} />
               ))}
-              {/* The finish plays over the work it celebrates: the tiles hop in turn under it. */}
-              <MomentMark name="results" trigger={finishes} size="lg" />
             </div>
             {!day.activities.length && <p className={s.quiet}>Aucune activité ce jour-là.</p>}
             <footer className={s.panelFoot}>

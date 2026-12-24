@@ -325,6 +325,8 @@ test("soft green means a right answer, so only right-answer styles may read it",
     "src/components/tutor/parts/parts.module.css",
     "src/components/ui/AnswerRow.module.css",
     "src/components/ui/Badge.module.css",
+    // A piece of the ring for each question answered right (24 Dec 2026).
+    "src/components/ui/PieceRing.module.css",
     // The word card: a sentence mended in place, the right answer of its question.
     "src/components/vocabulary/words/FichePages.module.css",
     // An example copied without a mistake (21 Dec 2026).

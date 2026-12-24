@@ -79,7 +79,6 @@ export default function ReadingExamPlayer({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [generation, setGeneration] = useState(0);
-  const [handIns, setHandIns] = useState(0);
   // The bilan has a rail beside the answers: the page widens while it shows, not while reading a question.
   const [phase, setPhase] = useState("");
   const onView = useCallback((view: { phase: string }) => setPhase(view.phase), []);
@@ -285,7 +284,6 @@ export default function ReadingExamPlayer({
           });
           latest.current = next;
           setReply(next);
-          setHandIns((n) => n + 1);
           return outcomeOf(next);
         } catch (e) {
           throw conflict(e);
@@ -314,7 +312,6 @@ export default function ReadingExamPlayer({
       .then((next) => {
         if (next.result) {
           adopt(next);
-          setHandIns((n) => n + 1);
           setGeneration((n) => n + 1);
         }
       })
@@ -357,7 +354,6 @@ export default function ReadingExamPlayer({
         ...(snapshot ? { answers: toLetters(snapshot.answers), flags: snapshot.flags, index: snapshot.index } : {}),
       });
       adopt(next);
-      setHandIns((n) => n + 1);
       setGeneration((n) => n + 1);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Impossible de terminer.");
@@ -480,7 +476,6 @@ export default function ReadingExamPlayer({
             outcome={context.result}
             skill="reading"
             exam={exam.config.exam}
-            moment={handIns}
             title={exam.title}
             attempt={{ source: "reading_exam", id: reply!.sessionId, reference: lessonId, family: "reading" }}
             attemptMode={reply!.meta.mode}

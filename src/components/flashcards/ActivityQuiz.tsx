@@ -18,6 +18,7 @@ import {
   type QuizAdapter,
   type QuizQuestionContext,
   type QuizSnapshot,
+  type Onward,
   type QuizViewChange,
 } from "@/components/quiz-system";
 import { post } from "@/components/ui";
@@ -68,10 +69,13 @@ function createAdapter(
   live: RefObject<{
     onNotice: (message: string) => void;
     onCorrect: () => Promise<ActivityQuizAttempt>;
+    onSaved?: (responses: Record<string, string>, revision: number) => void;
   }>,
+  part?: string,
 ) {
-  const draftKey = activityDraftKey(attempt.id);
-  const viewKey = activityViewKey(attempt.id);
+  const own = part === undefined ? attempt.id : `${attempt.id}:${part}`;
+  const draftKey = activityDraftKey(own);
+  const viewKey = activityViewKey(own);
   let stored = attempt.responses;
   let revision = attempt.revision;
   let saved = JSON.stringify(stored);
@@ -86,6 +90,7 @@ function createAdapter(
       revision = reply.revision;
       saved = json;
       stored = responses;
+      live.current.onSaved?.(responses, revision);
       lastFailed = false;
       try {
         localStorage.removeItem(draftKey);
@@ -194,10 +199,23 @@ export default function ActivityQuiz({
   onNotice,
   onView,
   proofFor,
+  textFor,
+  onClue,
   open,
   onOpen,
   onReviewed,
+  part,
+  onSaved,
+  onward,
+  finishLabel = "Corriger mon quiz",
 }: {
+  /** This quiz is one part of its attempt, such as one text of a long reading: it keeps its own place and draft. */
+  part?: string;
+  /** What the server now holds, for a screen with several quizzes on one attempt. */
+  onSaved?: (responses: Record<string, string>, revision: number) => void;
+  /** The way on from the results, such as the next text. */
+  onward?: Onward;
+  finishLabel?: string;
   /** Which correction is open, when the screen follows it: a reading lights its proof in the text. */
   open?: string | null;
   onOpen?: (id: string | null) => void;
@@ -205,6 +223,10 @@ export default function ActivityQuiz({
   onReviewed?: (review: ReviewItem[]) => void;
   /** What proves an answer: who said it in a listening, the words of the text in a reading. */
   proofFor?: (evidence: ReviewItem["evidence"]) => ReactNode;
+  /** The one text a question is about, for its detailed explanation. */
+  textFor?: (item: ReviewItem) => string | undefined;
+  /** The words that settle a question saved without its proof, once an explanation has found them. */
+  onClue?: (id: string, clue: string) => void;
   attempt: ActivityQuizAttempt;
   skill: SkillId;
   /** Grammar answers can be two rules in one line. */
@@ -215,11 +237,11 @@ export default function ActivityQuiz({
   onNotice: (message: string) => void;
   onView: (view: QuizViewChange) => void;
 }) {
-  const live = useRef({ onCorrect, onNotice });
+  const live = useRef({ onCorrect, onNotice, onSaved });
   // The corrected questions, for the proof beside a question opened again from the results.
   const reviewed = useRef<ReviewItem[]>(attempt.results?.review ?? []);
   useEffect(() => {
-    live.current = { onCorrect, onNotice };
+    live.current = { onCorrect, onNotice, onSaved };
   });
   const [{ adapter, flush: flushSaves }, questions] = useMemo(() => {
     const stored = (attempt.exercise as { questions: PublicActivityQuestion[] }).questions;
@@ -232,10 +254,10 @@ export default function ActivityQuiz({
         { parallelOptions },
       ),
     );
-    return [createAdapter(attempt, list, live), list] as const;
+    return [createAdapter(attempt, list, live, part), list] as const;
     // One attempt, one adapter: the shell's `key` changes when it should start over.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [attempt.id]);
+  }, [attempt.id, part]);
   useEffect(() => {
     flush.current = flushSaves;
     return () => {
@@ -250,7 +272,7 @@ export default function ActivityQuiz({
       label="Votre pratique"
       look="stage"
       skill={skill}
-      finishLabel="Corriger mon quiz"
+      finishLabel={finishLabel}
       isAnswered={(question, answer) =>
         question.kind === "build"
           ? Array.isArray(answer) && answer.length > 0
@@ -291,14 +313,16 @@ export default function ActivityQuiz({
           controls={context}
           nextStep={context.result.nextStep}
           proofFor={proofFor && ((item) => proofFor(item.evidence))}
+          textFor={textFor}
+          onClue={onClue}
           englishFor={(item) => context.result.results?.grades[item.id]?.whyEnglish}
           analysisAttempt={analysis ? { source: "activity", id: attempt.id } : undefined}
           open={open}
           onOpen={onOpen}
+          onward={onward}
+          footNote={missed > 0 && (missed === 1 ? "Votre erreur revient demain." : `Vos ${missed} erreurs reviennent demain.`)}
           actions={missed > 0 && (
-          <ControlLink size="row" href="/mes-erreurs" icon={<TrainTaskIcon size={iconSize.md} aria-hidden="true" />}>
-            {missed === 1 ? "Mon erreur revient demain" : `Mes ${missed} erreurs reviennent demain`}
-          </ControlLink>
+            <ControlLink variant="icon" size="row" tooltip="Mes erreurs" href="/mes-erreurs"><TrainTaskIcon size={iconSize.md} aria-hidden="true" /></ControlLink>
           )}
         />
         </>

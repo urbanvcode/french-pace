@@ -52,8 +52,9 @@ async function play(page: Page, atelier: Atelier, round: "discover" | "play" | "
   const shown = shop(page).locator("[data-atelier-step]");
   for (;;) {
     const id = await shown.getAttribute("data-atelier-step"), step = atelier[round].steps.find((one) => one.id === id)!;
+    if (id === "q1") await expect(shop(page).getByRole("list", { name: "Les questions" }).getByRole("listitem")).toHaveCount(atelier.play.steps.filter((one) => one.game).length);
     for (const index of moveOrder(step)) {
-      await answer(page, step.moves[index], !wrong.includes(moveKey(step.id, index)), round === "play" ? atelier.game : "cards", index);
+      await answer(page, step.moves[index], !wrong.includes(moveKey(step.id, index)), round === "play" ? (step.game ?? atelier.game) : "cards", index);
       await expect.poll(async () => !!(await stored(page, step.id, index))).toBe(true);
     }
     // Marked at once, in place, with its reason.
@@ -66,7 +67,7 @@ async function play(page: Page, atelier: Atelier, round: "discover" | "play" | "
 let attempt = "";
 const stored = async (_page: Page, step: string, index: number) => readProgress((await db.scheduledActivityAttempt.findUniqueOrThrow({ where: { id: attempt } })).responseJson).answers[moveKey(step, index)];
 
-for (const game of ["film", "ensemble", "reparer"] as const)
+for (const game of ["film", "ensemble", "reparer", "long"] as const)
   test(`the workshop « ${game} », from its first press to its results`, async ({ page }) => {
     test.setTimeout(150_000);
     const { atelier, id, url } = await seed(games[game]);
@@ -77,6 +78,9 @@ for (const game of ["film", "ensemble", "reparer"] as const)
     await expect(shop(page).getByRole("list", { name: "Les trois manches" })).toContainText("De mémoire");
     // Nothing ahead can be opened.
     await expect(shop(page).getByRole("button", { name: /^Utiliser/ })).toBeDisabled();
+    if (game === "long") {
+      await expect(main(page)).toContainText("Le film, puis Réparer mon texte");
+    }
     await go(page, "Commencer");
     await play(page, atelier, "discover", []);
     await main(page).getByRole("button", { name: /^Jouer/ }).click();

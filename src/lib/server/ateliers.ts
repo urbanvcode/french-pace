@@ -4,7 +4,7 @@ import { z } from "zod";
 import { db } from "@/lib/db";
 import { generate, turnDeadline, type Provider } from "@/lib/ai/client";
 import { describeActivityJob, reportPreparation } from "./activity-job";
-import { generateValidatedJson } from "@/lib/ai/validated-json";
+import { generateValidatedJson, NonRetryableValidationError } from "@/lib/ai/validated-json";
 import {
   answerText,
   atelierFinished,
@@ -22,19 +22,19 @@ import {
   validAnswer,
   type AtelierProgress,
 } from "@/lib/atelier/engine";
-import { pickGame } from "@/lib/atelier/games";
+import { pickGame, secondGame, type AtelierGame } from "@/lib/atelier/games";
 import { anotherExamplePrompt, reviewProductionPrompt } from "@/lib/atelier/prompt";
 import { allSteps } from "@/lib/atelier/schema";
 import { assistResultSchema } from "@/lib/writing/assistance";
-import { writeAtelier, type AtelierCall } from "@/lib/atelier/write";
+import { writeAtelier, writeLongAtelier, type AtelierCall } from "@/lib/atelier/write";
 import { answerKeyErrors } from "@/lib/schedule/grammar-sections";
 import { GRAMMAR_TOPICS } from "@/lib/grammar-topics";
-import type { Activity } from "@/lib/schedule/planner";
-import { plannedWords } from "@/lib/atelier/planned-words";
+import { activitiesFor, type Activity } from "@/lib/schedule/planner";
+import { grammarStage, plannedWords, setWords, troubleWords, vocabularyStage } from "@/lib/atelier/planned-words";
 import { readExercise } from "@/lib/schedule/read-exercise";
 import { wordStem } from "@/lib/schedule/vocabulary-ladder";
 import { saveGeneratedExercise } from "./activity-attempt-save";
-import { readExamples, recordWeakPoints, rememberWords, wordsForAtelier, type NewWeakPoint } from "./weak-points";
+import { readExamples, recordWeakPoints, rememberWords, stillToLearn, wordsForAtelier, type NewWeakPoint } from "./weak-points";
 
 /** Grammar and vocabulary made by the app itself are ateliers; a pasted reply keeps the old quiz. */
 export const atelierOn = (activity: Pick<Activity, "skill" | "requestedFormat">, provider: string, response?: string, generator?: unknown) =>
@@ -57,6 +57,8 @@ export function atelierCall(provider: Provider, writing: "atelier-writing" | "re
   };
 }
 
+/** Planned minutes from which a set plays two games. */
+const LONG = 28;
 const topicOf = (activity: Activity) => {
   const topic = GRAMMAR_TOPICS.find((item) => item.id === activity.grammarTopicId);
   return [topic?.title, topic?.concept, ...(activity.focusItems || []), activity.customTopic].filter((item, index, all) => item && all.indexOf(item) === index).join(" · ") || activity.title;
@@ -64,13 +66,78 @@ const topicOf = (activity: Activity) => {
 const topicKey = (activity: Activity) => (activity.skill === "grammar" ? activity.grammarTopicId || activity.conceptId || "" : "");
 const levelOf = (activity: Activity) => activity.cefrLevel || "B1";
 
-/** Short for a review, one full session for the rest, whatever the plan's minutes say. */
-export function atelierSize(activity: Pick<Activity, "minutes" | "skill">, game: { steps: { full: number; short: number } }) {
+/**
+ * As long as the plan's slot (the user, 24 Dec 2026: « very short for 34 mins »): short for a review, a
+ * full session up to 27 minutes, then a second half with another game (`moreFor`).
+ */
+export function atelierSize(activity: Pick<Activity, "minutes" | "skill">, game: Pick<AtelierGame, "steps">) {
   const short = activity.minutes <= 12;
   const words = short ? 4 : 6;
   return activity.skill === "vocabulary"
     ? { words, size: { discover: words, play: Math.max(words, game.steps[short ? "short" : "full"]), use: words } }
     : { words: 0, size: { discover: short ? 2 : 3, play: game.steps[short ? "short" : "full"], use: short ? 3 : 6 } };
+}
+
+/** What one vocabulary set showed, asked and got wrong, finished or not; nothing when it was never opened. */
+function wordsOf(row: StoredAttempt & { status: string }) {
+  if (!row.generatedJson || (row.status !== "completed" && row.responseJson === "{}")) return [];
+  const reading = readExercise(row);
+  if (reading.status !== "readable" || reading.exercise.format !== "atelier" || reading.exercise.skill !== "vocabulary") return [];
+  const atelier = reading.exercise, progress = fairProgress(atelier, readProgress(row.responseJson));
+  // The first round of a first meeting is for finding out; in the other sets it already counts.
+  const results = atelierResults(atelier, atelier.stage ? allSteps(atelier) : scoredSteps(atelier, progress), progress);
+  return [{ shown: atelier.points.map((point) => point.label), asked: results.map((item) => item.point.label), missed: results.filter((item) => item.missed.length).map((item) => item.point.label) }];
+}
+/** Sets that were erased keep their words here, beside the games played; no game is ever picked from it. */
+const ERASED = "words";
+/** Earlier vocabulary sets, newest first, with those erased since. */
+async function setsDone(attemptId: string) {
+  const [rows, erased] = await Promise.all([
+    db.scheduledActivityAttempt.findMany({ where: { format: "atelier", id: { not: attemptId }, generatedJson: { not: "" }, OR: [{ status: "completed" }, { responseJson: { not: "{}" } }] }, orderBy: { createdAt: "desc" }, take: 200 }),
+    db.atelierPlay.findMany({ where: { skill: ERASED }, orderBy: { createdAt: "desc" }, take: 200 }),
+  ]);
+  return [
+    ...rows.flatMap((row) => wordsOf(row).map((words) => ({ ...words, at: row.createdAt }))),
+    ...erased.map((row) => {
+      const asked = JSON.parse(row.missedJson) as { label: string; missed: boolean }[];
+      return { shown: JSON.parse(row.usedJson) as string[], asked: asked.map(({ label }) => label), missed: asked.filter(({ missed }) => missed).map(({ label }) => label), at: row.createdAt };
+    }),
+  ].sort((a, b) => b.at.getTime() - a.at.getTime());
+}
+/** Before a set is erased: its words still count for the balance, and its mistakes still come back. */
+export async function keepWords(rows: (StoredAttempt & { status: string; scheduleId: string; activityId: string; createdAt: Date })[]) {
+  const data = rows.flatMap((row) =>
+    wordsOf(row).map(({ shown, asked, missed }) => ({ scheduleId: row.scheduleId, activityId: row.activityId, skill: ERASED, game: ERASED, createdAt: row.createdAt, usedJson: JSON.stringify(shown), missedJson: JSON.stringify(asked.map((label) => ({ label, missed: missed.includes(label) }))) })),
+  );
+  if (data.length) await db.atelierPlay.createMany({ data });
+}
+
+/** The second half of a long set, none for a shorter slot. */
+export function moreFor(activity: Pick<Activity, "minutes">, game?: AtelierGame) {
+  if (!game || activity.minutes < LONG) return undefined;
+  return { game, play: activity.minutes >= 38 ? 9 : 6, use: 6 };
+}
+
+/** The words around a plan's vocabulary set: the day's other sets, and earlier days. */
+async function wordsAround(scheduleId: string, activityId: string) {
+  const days = (await db.scheduleDay.findMany({ where: { scheduleId }, orderBy: { dateKey: "desc" } })).map((day) => ({ key: day.dateKey, sets: activitiesFor(day).filter((item) => item.skill === "vocabulary") }));
+  const day = days.find(({ sets }) => sets.some((item) => item.id === activityId));
+  if (!day) return { today: [], shown: [], made: [], earlier: [] };
+  const others = day.sets.filter((item) => item.id !== activityId);
+  // What the other sets teach, and every word they really showed, saved ones included.
+  const rows = await db.scheduledActivityAttempt.findMany({ where: { scheduleId, activityId: { in: others.map((item) => item.id) }, generatedJson: { not: "" } } });
+  const shown = rows.flatMap((row) => {
+    const reading = readExercise(row);
+    return reading.status === "readable" && reading.exercise.format === "atelier" ? reading.exercise.points.map((point) => point.label) : [];
+  });
+  return {
+    today: others.filter((item) => vocabularyStage(item) !== "recall").flatMap(plannedWords),
+    shown: [...others.flatMap(plannedWords), ...shown],
+    /** What the day's other set really holds, once it is written. */
+    made: shown,
+    // The first set of a day introduces its words; a recall only repeats older ones.
+    earlier: days.filter(({ key }) => key < day.key).slice(0, 14).flatMap(({ sets }) => sets.filter((item) => vocabularyStage(item) !== "recall").flatMap(plannedWords)),
+  };
 }
 
 export async function generateAtelier(input: {
@@ -85,7 +152,8 @@ export async function generateAtelier(input: {
   const skill = activity.skill as "grammar" | "vocabulary";
   const played = await db.atelierPlay.findMany({ where: { skill }, orderBy: { createdAt: "desc" }, take: 40 });
   const topic = skill === "grammar" ? topicOf(activity) : activity.brief?.theme || activity.title;
-  const game = pickGame({ skill, topic, played, activityId: attempt.activityId });
+  const stage = vocabularyStage(activity) ?? grammarStage(activity);
+  const game = pickGame({ skill, topic, played, activityId: attempt.activityId, stage });
   const mine = played.filter((row) => row.scheduleId === attempt.scheduleId && row.activityId === attempt.activityId);
   // What this activity's last version missed, then what is open in La Revanche on the same topic.
   const last: { label: string; sentence?: string; given?: string; answer?: string }[] = mine[0] ? JSON.parse(mine[0].missedJson) : [];
@@ -98,32 +166,50 @@ export async function generateAtelier(input: {
     .filter((item, index, all) => all.findIndex((other) => other.label === item.label && other.sentence === item.sentence) === index)
     .map(({ label, sentence, given, answer }) => ({ label, sentence, given, answer }))
     .slice(0, 6);
-  const { words, size } = atelierSize(activity, game);
-  const planned = skill === "vocabulary" ? plannedWords(activity) : [];
-  const atelier = await writeAtelier(
-    {
-      skill,
-      game,
-      level: levelOf(activity),
-      title: activity.title,
-      guidance: activity.guidance || activity.objective || "",
-      theme: activity.customTopic || activity.brief?.theme || "",
-      topic,
-      words: skill === "vocabulary" ? await wordsForAtelier(planned, words) : { theme: [], saved: [], pick: 0, invent: 0 },
-      size,
-      recall: activity.learningStage === "recall" || ["review", "exit"].includes(activity.brief?.dayRole || ""),
-      weak,
-      used: [...mine, ...played.filter((row) => !mine.includes(row)).slice(0, 4)].flatMap((row) => JSON.parse(row.usedJson) as string[]),
-      cast: input.cast,
-    },
-    input.call,
-    attempt.id,
-  );
+  const other = secondGame({ first: game, stage, played });
+  const { words, size } = atelierSize(activity, game), more = moreFor(activity, other);
+  // A game told as one story keeps its own length.
+  if (more && !["grow", "locks", "case"].includes(game.board)) size.play = Math.max(size.play, more.play);
+  const around = stage && skill === "vocabulary" ? await wordsAround(attempt.scheduleId, attempt.activityId) : undefined;
+  const done = skill === "vocabulary" ? await setsDone(attempt.id) : [];
+  const seen = done.flatMap((set) => set.shown);
+  const own = skill === "vocabulary" ? await stillToLearn(plannedWords(activity)) : [];
+  const planned = around && stage
+    ? setWords({ stage, planned: own, today: await stillToLearn([...around.today, ...(stage === "recall" ? around.made : [])]), earlier: await stillToLearn(around.earlier), trouble: troubleWords(done), seen, count: words })
+    : own;
+  const request = {
+    skill,
+    game,
+    level: levelOf(activity),
+    title: activity.title,
+    guidance: activity.guidance || activity.objective || "",
+    theme: activity.customTopic || activity.brief?.theme || "",
+    topic,
+    words: skill === "vocabulary" ? await wordsForAtelier(planned, words, { elsewhere: around?.shown, seen, exact: !!stage }) : { theme: [], saved: [], pick: 0, invent: 0 },
+    size,
+    recall: activity.learningStage === "recall" || ["review", "exit"].includes(activity.brief?.dayRole || ""),
+    ...(stage && stage !== "discovery" ? { stage } : {}),
+    weak,
+    used: [...mine, ...played.filter((row) => !mine.includes(row)).slice(0, 4)].flatMap((row) => JSON.parse(row.usedJson) as string[]),
+    cast: input.cast,
+  };
+  let used = { game, more };
+  const write = () => (used.more ? writeLongAtelier({ ...request, game: used.game }, used.more, input.call, attempt.id) : writeAtelier({ ...request, game: used.game }, input.call, attempt.id));
+  const atelier = await write().catch((error) => {
+    // A game told as one story falls with a single unfair turn (live runs, 24 Dec 2026): one whose turns stand alone takes its place.
+    if (!(error instanceof NonRetryableValidationError) || !other || !["case", "grow", "locks"].includes(game.board)) throw error;
+    const next = more && secondGame({ first: other, stage, played });
+    used = { game: other, more: next && next.id !== game.id ? { ...more, game: next } : undefined };
+    return write();
+  });
+  const second = atelier.play.steps.find((step) => step.game)?.game;
   if (activity.customTopic !== undefined) atelier.activityMission = atelier.instructions.slice(0, 400);
   await reportPreparation(attempt.requestId, { stage: "saving" });
   await saveGeneratedExercise({ attemptId: attempt.id, claim: { leaseToken: input.token }, activity, exercise: atelier });
+  // Its turn has come too; noted just before, so the set's own game stays its last one.
+  if (second) await db.atelierPlay.create({ data: { scheduleId: attempt.scheduleId, activityId: attempt.activityId, skill, game: second, createdAt: new Date(Date.now() - 1000) } });
   await db.atelierPlay.create({
-    data: { scheduleId: attempt.scheduleId, activityId: attempt.activityId, skill, game: game.id, usedJson: JSON.stringify(allSteps(atelier).map((step) => step.result)) },
+    data: { scheduleId: attempt.scheduleId, activityId: attempt.activityId, skill, game: used.game.id, usedJson: JSON.stringify(allSteps(atelier).map((step) => step.result)) },
   });
 }
 

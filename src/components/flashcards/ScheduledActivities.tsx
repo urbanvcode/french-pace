@@ -34,8 +34,10 @@ import ListeningProof from "./ListeningProof";
 import ListeningDesk from "./ListeningDesk";
 import { ActivitySeriesMaker } from "@/components/vocabulary/words/SeriesMaker";
 import { vocabularyDraftFor } from "@/lib/schedule/vocabulary-draft";
+import { leaveAt, takeReturn } from "@/lib/quiz/correction-return";
 import { normalizeWord } from "@/lib/vocabulary";
-import ReadingDesk, { ReadingProof } from "./ReadingDesk";
+import ReadingSetPlayer from "./ReadingSetPlayer";
+import ReadingDesk, { ReadingProof, textOfItem } from "./ReadingDesk";
 import type { ReviewItem } from "@/components/quiz-system/results";
 import { readingPassageTitle } from "@/lib/schedule/reading-passage-title";
 import TooltipButton from "@/components/ui/TooltipButton";
@@ -156,6 +158,7 @@ export default function ScheduledActivities({
     // The corrected questions, and the one whose correction is open: a reading lights its proof.
     [reviewed, setReviewed] = useState<ReviewItem[]>([]),
     [openQuestion, setOpenQuestion] = useState<string | null>(null),
+    [back, setBack] = useState<ReturnType<typeof takeReturn>>(null),
     [quizView, setQuizView] = useState<QuizViewChange>({ phase: "loading", index: 0 }),
     // A new number starts the quiz again from the attempt; a correction made in the quiz keeps it.
     [quizStart, setQuizStart] = useState(0),
@@ -174,6 +177,8 @@ export default function ScheduledActivities({
     onSkill?.(openSkill);
   }, [openSkill, onSkill]);
   useEffect(() => () => onSkill?.(undefined), [onSkill]);
+  /** An older reading saved no proofs: an explanation's own quote lights the text in their place. */
+  const lightClue = useCallback((id: string, quote: string) => setReviewed((review) => (review.some((item) => item.id === id && !item.evidence?.length) ? review.map((item) => (item.id === id ? ({ ...item, evidence: [{ documentId: "", blockId: null, quote }] } as unknown as ReviewItem) : item)) : review)), []);
   const quizFormat =
     attempt?.exercise?.format === "interactive" || attempt?.exercise?.format === "reading" || attempt?.exercise?.format === "listening";
   const resultsOpen = !!attempt?.feedback && quizFormat && quizView.phase === "finished";
@@ -181,6 +186,21 @@ export default function ScheduledActivities({
     if (initialReport && resultsOpen)
       requestAnimationFrame(() => studioRef.current?.querySelector("[data-quiz-results]")?.scrollIntoView({ block: "start" }));
   }, [initialReport, attempt?.id, resultsOpen]);
+  // Back from « Analyser mes réponses »: the same correction, where it was, with no trip to the top.
+  useEffect(() => {
+    if (resultsOpen && attempt?.id) leaveAt(attempt.id, openQuestion);
+  }, [attempt?.id, openQuestion, resultsOpen]);
+  useEffect(() => {
+    if (!back) return;
+    let frame = 0, tries = 0;
+    const land = () => {
+      const card = studioRef.current?.querySelector("[data-quiz-results]");
+      if (card) card.scrollIntoView({ block: "center", behavior: "instant" });
+      else if (tries++ < 180) frame = requestAnimationFrame(land);
+    };
+    frame = requestAnimationFrame(land);
+    return () => cancelAnimationFrame(frame);
+  }, [back]);
   const recall = currentActivity ? activityNeedsRecall(currentActivity) : false;
   const helpVisible = !recall || help || !!attempt?.helpUsed;
   const registerWritingSave = useCallback(
@@ -234,7 +254,12 @@ export default function ScheduledActivities({
             (value.scheduleId !== scheduleId || value.activityId !== activityId)
           )
             throw new Error("Cette pratique appartient à une autre activité.");
+          const returned = value ? takeReturn(value.id) : null;
           install(value);
+          if (returned) {
+            setBack(returned);
+            setOpenQuestion(returned.open);
+          }
           if (value) requestId.current = value.requestId;
         } else {
           const result = await get<{ tasks: Task[] }>(endpoint);
@@ -645,6 +670,8 @@ export default function ScheduledActivities({
               : exercise.format === "reading" ? (evidence) => <ReadingProof evidence={evidence} passages={exercise.passages} />
                 : undefined
           }
+          textFor={exercise.format === "reading" ? (item) => textOfItem(item, exercise.passages) : undefined}
+          onClue={exercise.format === "reading" ? lightClue : undefined}
           open={openQuestion}
           onOpen={setOpenQuestion}
           onReviewed={setReviewed}
@@ -921,7 +948,27 @@ export default function ScheduledActivities({
           }}>Passer les questions à rédiger en QCM</ControlButton>
         </div>
       )}
-      {exercise?.format === "reading" && (
+      {exercise?.format === "reading" && attempt?.doneTexts && (
+        <ReadingSetPlayer
+          key={attempt.id}
+          back={back}
+          attempt={attempt}
+          provider={provider}
+          flush={quizFlush}
+          onAttempt={(next) => {
+            attemptRef.current = next;
+            setAttempt(next);
+          }}
+          onFinished={(next) => {
+            attemptRef.current = next;
+            setAttempt(next);
+            void refreshHistory().catch((cause) => setError((cause as Error).message));
+          }}
+          onNotice={setSaveStatus}
+          onNew={detail?.task && ready && !busy ? () => void generateAttempt(true) : undefined}
+        />
+      )}
+      {exercise?.format === "reading" && !attempt?.doneTexts && (
         // The quiz keeps its place when the results open: moving it remounts it, and closes them.
         <ReadingDesk key={attempt?.id} passages={exercise.passages} review={showQuizResults ? reviewed : []} open={openQuestion} onOpen={setOpenQuestion}>
           {quizNode}

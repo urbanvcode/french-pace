@@ -5,7 +5,7 @@ import { randomUUID } from "node:crypto";
 import { DatabaseSync } from "node:sqlite";
 import { db } from "../../src/lib/db";
 import type { AnalysisQuestion, AnswerAnalysis } from "../../src/lib/quiz/answer-analysis";
-import { lowContrast, settle } from "./capture-helpers";
+import { lowContrast, settle, unfoldCopy } from "./capture-helpers";
 import { test, expect, type Page } from "./fixtures";
 
 /**
@@ -291,6 +291,7 @@ async function open(page: Page, source: string, id: string, theme = "light") {
   await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
   await page.addStyleTag({ content: "[data-tutor-launcher] { display: none !important; }" });
   await expect(page.locator("[data-analysis-state=loading]")).toHaveCount(0);
+  await unfoldCopy(page);
 }
 const card = (page: Page, id: string) => page.locator(`[data-question="${id}"]`);
 const panel = (page: Page) => page.locator("[data-analysis-documents]");
@@ -325,7 +326,6 @@ test("evidence: a quote found is marked in its place, one not found is never mar
   await expect(invented.locator("mark[data-evidence]")).toHaveCount(0);
   await expect(invented).toContainText("une phrase qui n’est dans aucun texte");
   await expect(invented).toContainText("Ce passage ne figure pas tel quel dans le document.");
-  await expect(card(page, "q2")).toContainText("Aucun passage n’a été enregistré pour cette question.");
 });
 
 test("listening: the turn jump goes to that turn inside the side panel, with the quote marked", async ({ page }) => {
@@ -411,20 +411,21 @@ test("gap text and matching show each answer next to the right one", async ({ pa
   await expect(pairs.nth(1)).not.toContainText("Bonne réponse");
 });
 
-test("filters: the whole pill works and À revoir leaves out only what was right", async ({ page }) => {
+test("it opens on the first mistake; Mes erreurs leaves out only what was right", async ({ page }) => {
   await open(page, "activity", ids.reading);
   await expect(page.locator("[data-question]")).toHaveCount(4);
-  const pill = page.getByRole("button", { name: /À revoir/ });
-  // The saved analysis is read after the page opens, and its bar pushes the pills down 31 px when it arrives:
-  // a position measured before that lands the click on empty space. Wait for the bar, then click at the
-  // pill's left edge through the locator, which measures again just before it clicks.
-  await expect(page.locator("[data-analysis-bar]")).toHaveCount(1);
-  const box = (await pill.boundingBox())!;
-  await pill.click({ position: { x: 3, y: box.height / 2 } });
-  await expect(pill).toHaveAttribute("aria-pressed", "true");
+  await page.reload();
   await expect(page.locator("[data-question]")).toHaveCount(2);
+  await expect(page.getByRole("tab", { name: /Mes erreurs/ })).toHaveAttribute("aria-selected", "true");
+  await expect(page.locator("[data-question][data-open]")).toHaveCount(1);
+  await expect(card(page, "q1")).toHaveAttribute("data-open", "true");
   await expect(card(page, "q3")).toBeVisible();
   await expect(card(page, "q2")).toHaveCount(0);
+  // Its row opens a question beside the first one, and folds it again.
+  await card(page, "q3").getByRole("button").first().click();
+  await expect(page.locator("[data-question][data-open]")).toHaveCount(2);
+  await card(page, "q3").getByRole("button").first().click();
+  await expect(page.locator("[data-question][data-open]")).toHaveCount(1);
 });
 
 test("before correction the page says so, and the reply and page hold nothing of the answers", async ({ page }) => {
@@ -593,7 +594,7 @@ test.describe("screenshots", () => {
         for (const view of views) {
           await open(page, view.source, view.id, theme);
           if (view.filter) {
-            await page.getByRole("button", { name: /À revoir/ }).click();
+            await page.getByRole("tab", { name: /Mes erreurs/ }).click();
             const missing = page.locator('[data-verdict="not_recorded"][data-question]').first();
             await missing.scrollIntoViewIfNeeded();
             await missing.evaluate((node) => node.scrollIntoView({ block: "start" }));

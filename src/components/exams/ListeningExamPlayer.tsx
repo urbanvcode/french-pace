@@ -104,7 +104,6 @@ export default function ListeningExamPlayer({
   const [audioLoaded, setAudioLoaded] = useState(0);
   const [heard, setHeard] = useState(0);
   const [generation, setGeneration] = useState(0);
-  const [handIns, setHandIns] = useState(0);
   // The bilan has a rail beside the answers: the page widens while it shows, not while reading a question.
   const [shellPhase, setShellPhase] = useState("");
   const onView = useCallback((view: { phase: string }) => setShellPhase(view.phase), []);
@@ -367,7 +366,6 @@ export default function ListeningExamPlayer({
       async finish() {
         try {
           const next = await request("finish");
-          setHandIns((n) => n + 1);
           return outcomeOf(next);
         } catch (e) {
           throw conflict(e);
@@ -556,7 +554,6 @@ export default function ListeningExamPlayer({
           outcome={context.result}
           skill="listening"
           exam={config.exam}
-          moment={handIns}
           title={title}
           attempt={{ source: "competency_exam", id: reply.sessionId, reference: setId, family: "competency" }}
           attemptMode={state!.mode}

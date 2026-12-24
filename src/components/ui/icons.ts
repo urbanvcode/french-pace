@@ -6,6 +6,8 @@
  */
 import {
   ShieldCheck,
+  ArrowRightFromLine,
+  SearchX,
   Bug,
   Map as MapGlyph,
   Bookmark,
@@ -793,3 +795,10 @@ export const FreeSpeakIcon = MessagesSquare;
 /** Révision: where a session's words come from (4 Dec 2026). */
 export const ThemesIcon = Tags;
 export const RandomPickIcon = Shuffle;
+
+/** Why an answer doesn't fit (24 Dec 2026): nothing says it, it is true of something else, the opposite is said, it goes too far, or its form is wrong. */
+export const NowhereIcon = SearchX;
+export const ElsewhereIcon = Signpost;
+export const OppositeIcon = ArrowLeftRight;
+export const FarIcon = ArrowRightFromLine;
+export const FormFaultIcon = SpellCheck;

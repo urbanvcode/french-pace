@@ -453,6 +453,25 @@ html[data-reduced-motion="true"] .motion-lift:focus-within {
   animation-delay: calc(var(--motion-order, 0) * var(--motion-stagger));
 }
 /* The pen's dot leads a drawn line: give it the line's path as offset-path. Same length as motion-draw. */
+/* One piece of a score's ring closing, over its own length in --long; then the score settling inside. */
+@keyframes motion-piece {
+  from {
+    opacity: 0;
+    stroke-dashoffset: var(--long);
+  }
+}
+@keyframes motion-settle-in {
+  from {
+    opacity: 0;
+    transform: scale(0.8);
+  }
+}
+.motion-piece {
+  animation: motion-piece var(--motion-slow) var(--motion-ease-out) calc(var(--at, 0) * var(--motion-base)) both;
+}
+.motion-settle-in {
+  animation: motion-settle-in var(--motion-slow) var(--motion-ease-out) calc(var(--count, 0) * var(--motion-base)) both;
+}
 @keyframes motion-pen {
   from {
     offset-distance: 0%;

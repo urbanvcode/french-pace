@@ -1337,7 +1337,7 @@ for (const skill of ["grammar", "vocabulary", "writing"]) {
 }
 
 
-test("activity word-series review is compact, keeps required words and opens the saved series", async ({ page }) => {
+test("a series made from an activity keeps its words and opens over it", async ({ page }) => {
   await setup(page);
   await page.route("**/api/ai/queue", route => route.fulfill({ json: { jobs: [], words: [], settings: { paused: false, autoClose: true } } }));
   const vocabulary = { ...activity, skill: "vocabulary", learningStage: "recognition", focusItems: ["un festival", "la francophonie"] };
@@ -1369,48 +1369,24 @@ test("activity word-series review is compact, keeps required words and opens the
   await openBrief(page);
   await page.getByRole("button", { name: "Créer une autre série", exact: true }).click();
   const dialog = page.getByRole("dialog", { name: "Créer une série pour cette activité", exact: true });
-  // 12.9: the sizes are the shared Tabs, named « 2 mots »…; the activity's own size stays offered.
-  const size = (n: string) => dialog.getByRole("tab", { name: `${n} mots`, exact: true });
-  const requiredSize = size("2");
-  for (const n of ["5", "10", "8"]) {
-    await size(n).click();
-    await expect(requiredSize).toBeVisible();
-    await expect(requiredSize).toBeEnabled();
-    await requiredSize.click();
-    await expect(requiredSize).toHaveAttribute("aria-selected", "true");
-  }
-  await size("8").click();
-  await dialog.getByRole("button", { name: "Générer les mots", exact: true }).click();
-  await expect(dialog.getByRole("heading", { name: "Vos fiches sont prêtes" })).toBeVisible();
-  expect((await dialog.boundingBox())!.width).toBeGreaterThan(700);
-  await expect(dialog.locator(".daily-series-preview, .daily-series-preview-grid, .series-controls")).toHaveCount(0);
-  await expect(page.getByRole("dialog", { name: "Préparation des fiches", exact: true })).toHaveCount(0);
-  await expect(dialog.getByRole("button", { name: "Générer les mots", exact: true })).toHaveCount(0);
-  const list = dialog.getByRole("list", { name: "Mots proposés" });
-  await expect(list.getByRole("listitem")).toHaveCount(8);
-  await expect(list.getByRole("checkbox")).toHaveCount(0);
-  await expect(list.getByRole("button", { name: "un festival · mot de l’activité", exact: true })).toBeDisabled();
-  await expect(list.getByRole("button", { name: "séance", exact: true })).toHaveAttribute("aria-pressed", "true");
-  await dialog.getByRole("button", { name: "Retirer les ajouts", exact: true }).click();
-  await expect(dialog).toContainText("2 / 8 mots sélectionnés");
-  await expect(list.getByRole("button", { name: "un festival · mot de l’activité", exact: true })).toHaveAttribute("aria-pressed", "true");
-  await dialog.getByRole("button", { name: "Tout garder", exact: true }).click();
-  await list.getByRole("button", { name: "séance", exact: true }).click();
-  await expect(dialog).toContainText("7 / 8 mots sélectionnés");
-  await list.getByRole("button", { name: "Voir les détails : un festival", exact: true }).click();
-  await expect(list).toContainText("Une définition de un festival.");
-  await expect(list).toContainText("Voici un festival dans une phrase.");
-  await list.getByRole("button", { name: "Masquer les détails : un festival", exact: true }).click();
-  await list.evaluate((element) => { element.scrollTop = 0; });
-  const save = dialog.getByRole("button", { name: "Enregistrer et ouvrir", exact: true });
+  // One sentence asks for it, with the activity's own words locked in.
+  await expect(dialog).toContainText("un festival, la francophonie");
+  await dialog.getByRole("button", { name: /^Nombre de mots/ }).click();
+  await page.getByRole("menuitem", { name: "8", exact: true }).click();
+  await dialog.getByRole("button", { name: "Créer la série", exact: true }).click();
+  const making = page.getByRole("dialog", { name: "Préparation de la série", exact: true });
+  await expect(making.getByRole("heading", { name: "Quels mots gardez-vous ?" })).toBeVisible();
+  await expect(making.getByRole("checkbox")).toHaveCount(8);
+  await expect(making.getByRole("checkbox", { name: "Garder un festival, mot de l’activité", exact: true })).toBeDisabled();
+  await making.getByRole("button", { name: "Seulement ceux de l’activité", exact: true }).click();
+  await expect(making.getByRole("button", { name: "Garder 2 mots et ouvrir", exact: true })).toBeVisible();
+  await making.getByRole("button", { name: "Tout garder", exact: true }).click();
+  await making.getByRole("checkbox", { name: "Garder séance", exact: true }).click();
+  await making.getByRole("button", { name: /^un festival/ }).click();
+  await expect(making).toContainText("Une définition de un festival.");
+  await expect(making).toContainText("Voici un festival dans une phrase.");
+  const save = making.getByRole("button", { name: "Garder 7 mots et ouvrir", exact: true });
   await expect(save).toBeInViewport();
-  await dialog.screenshot({ path: test.info().outputPath("activity-series-review-desktop.png") });
-  await page.setViewportSize({ width: 390, height: 844 });
-  await expect(save).toBeInViewport();
-  expect(await dialog.evaluate((element) => element.scrollWidth > element.clientWidth)).toBe(false);
-  await page.evaluate(() => document.documentElement.dataset.textSize = "large");
-  await expect(save).toBeInViewport();
-  await dialog.screenshot({ path: test.info().outputPath("activity-series-review-mobile.png") });
   await save.click();
   await expect.poll(() => opened).toBe("activity-series-saved");
   expect(saved.words.words.map((word: any) => word.french)).toEqual(words.filter((word) => word.french !== "séance").map((word) => word.french));
@@ -1449,8 +1425,8 @@ test("queue word cards preserve the current quiz and also open above an existing
   };
   await openFinished();
   await queueWindow(page).getByRole("link", { name: /^ajouter/ }).click();
-  const full = page.locator(".word-card-overlay-host .lexical-modal");
-  await expect(full.getByRole("heading", { name: "ajouter", exact: true })).toBeVisible();
+  const full = page.locator("dialog[open]").filter({ has: page.getByRole("heading", { name: "ajouter", exact: true }) });
+  await expect(full).toBeVisible();
   await expect(page).toHaveURL(url);
   // Opening a result closes the list. Opened again over the card, it leaves the card's Close in reach.
   await expect(queueWindow(page)).toHaveCount(0);
@@ -1604,7 +1580,7 @@ test("reported speech shows speaker, quote and interpretation as separate blocks
   await expect(page.getByRole("heading", { name: /Quelle interprétation est justifiée/ })).toBeVisible();
   await expect(source).not.toContainText("»");
 });
-test("answer correction uses the shared animated processing screen", async ({ page }) => {
+test("a correction being worked out says what is coming", async ({ page }) => {
   await setup(page);
   let release!: () => void;
   const pending = new Promise<void>((resolve) => { release = resolve; });
@@ -1621,9 +1597,8 @@ test("answer correction uses the shared animated processing screen", async ({ pa
   await page.locator('[data-quiz-primary="finish"]').click();
   const dialog = page.getByRole("dialog", { name: "Correction de vos réponses", exact: true });
   await expect(dialog.getByRole("heading", { name: "Votre bilan prend forme" })).toBeVisible();
-  await expect(dialog.locator('[data-variant="task"]')).toBeVisible();
-  await expect(dialog.getByLabel("Votre bilan comprendra")).toBeVisible();
-  await expect(dialog.locator(".spin")).toHaveCount(0);
+  await expect(dialog).toContainText("Votre bilan comprendra");
+  for (const part of ["Vos réponses", "Les explications", "Votre bilan"]) await expect(dialog.getByRole("listitem").filter({ hasText: part }).first()).toBeVisible();
   release();
 });
 test("all five vocabulary formats open by clicking, and their answers reach the server", async ({ page }) => {

@@ -362,9 +362,9 @@ test.describe("home animations", () => {
     // Finishing work is not a right answer, so green stays out of it.
     await expect(plan.locator('[data-moment="correct"]')).toHaveCount(0);
     await plan.getByRole("button", { name: "Terminer : Révision 2" }).click();
-    await expect(plan.locator('[data-moment="results"]')).toHaveCount(1);
+    // Its ring closes, one piece for each activity.
+    await expect(plan.locator('[data-piece-ring="play"] .motion-piece')).toHaveCount(2);
     await expect(page.locator(".home-dashboard")).toContainText("Votre journée est faite.");
-    await expect(plan.locator('[data-moment="results"]')).toHaveCount(0, { timeout: 5000 });
     // One wash is left: its colours only drift.
     const wash = page.locator(".page-wash");
     await expect(wash).toHaveCount(1, { timeout: 6000 });

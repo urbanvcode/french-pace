@@ -234,7 +234,7 @@
   --motion-loop: 1600ms;
   --motion-spin: 900ms;
   --motion-ambient: 9s;
-  /* How long a one-shot moment (MomentMark) stays over what it celebrates. */
+  /* How long a one-shot moment lasts, such as a finished day's tiles hopping in turn. */
   --motion-moment: 2200ms;
   /* A wash of colour drifting apart and fading, once (the tutor's start screen on the first message). */
   --motion-disperse: 900ms;

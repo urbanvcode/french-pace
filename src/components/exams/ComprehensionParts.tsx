@@ -173,7 +173,6 @@ export function ComprehensionResults({
   outcome,
   skill,
   exam,
-  moment,
   title,
   attempt,
   mode,
@@ -189,7 +188,6 @@ export function ComprehensionResults({
   outcome: ExamOutcome;
   skill: "reading" | "listening";
   exam: ExamName;
-  moment: number;
   title: string;
   /** The stored attempt and its series. */
   attempt: { source: "reading_exam" | "competency_exam"; id: string; reference: string; family: "reading" | "competency" };
@@ -222,7 +220,6 @@ export function ComprehensionResults({
         marks={`${outcome.score}/${outcome.total}`}
         unanswered={outcome.unanswered}
         elapsedSeconds={outcome.elapsedSeconds}
-        moment={moment}
         nextMode={mode}
         onNextModeChange={onMode}
         onRetry={onRestart}

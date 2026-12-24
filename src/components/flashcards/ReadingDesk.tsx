@@ -117,6 +117,10 @@ const Tools = ({ passage, name }: { passage: Passage; name: string }) => (
   </div>
 );
 
+/** The one text a question is about: where its proof is, or the only one there is. */
+export const textOfItem = (item: Pick<ReviewItem, "evidence">, passages: Passage[]) =>
+  (passages.length === 1 ? passages[0] : passages.find(({ text }) => (item.evidence ?? []).some(({ quote }) => find(text, quote) >= 0)))?.text;
+
 /** The words of the text that prove an answer, with what stands around them, the proof drawn in; a press goes to them. */
 export function ReadingProof({ evidence, passages }: { evidence: ReviewItem["evidence"]; passages: Passage[] }) {
   const quotes = (evidence ?? []).flatMap(({ quote }) => {

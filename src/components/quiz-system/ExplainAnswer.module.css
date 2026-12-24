@@ -1,0 +1,329 @@
+/* SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0 */
+/* One card across the whole question: the short reason, and what unfolds from it. */
+.card {
+  container: explain / inline-size;
+  display: grid;
+  gap: var(--space-6);
+  grid-column: 1 / -1;
+  padding: var(--space-5) var(--space-6) var(--space-6);
+  overflow: hidden;
+  border-radius: var(--r-xl);
+  background: var(--surface-card);
+  color: var(--ink);
+}
+.card :where(p, ol, ul, h4) {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.card i {
+  font-style: normal;
+}
+/* The short reason in two parts, each under its sign. */
+.short {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(18rem, 100%), 1fr));
+  gap: var(--space-4) var(--space-6);
+}
+.short > div {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--space-3);
+}
+.short i {
+  display: grid;
+  place-items: center;
+  width: 2.6rem;
+  aspect-ratio: 1;
+  border-radius: var(--r-circle);
+  background: color-mix(in srgb, var(--screen-tint) 16%, var(--surface-card));
+  color: var(--screen-tint);
+}
+.short p {
+  font-size: var(--type-lg);
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+.short b {
+  display: block;
+  color: color-mix(in srgb, var(--screen-tint) 78%, var(--ink));
+  font-size: var(--type-lg);
+  font-weight: 700;
+}
+.short [data-review-why] > [data-review-comment] {
+  display: block;
+  margin-top: var(--space-2);
+}
+.short [data-mine] i {
+  background: color-mix(in srgb, var(--state-incorrect) 14%, var(--surface-card));
+  color: var(--state-incorrect-ink);
+}
+.short [data-mine] b {
+  color: var(--state-incorrect-ink);
+}
+/* What to do with it: the card's whole foot is the button. */
+.open {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin: 0 calc(-1 * var(--space-6)) calc(-1 * var(--space-6));
+  padding: var(--space-4) var(--space-6);
+  background: color-mix(in srgb, var(--screen-tint) 9%, var(--surface-card));
+  color: color-mix(in srgb, var(--screen-tint) 78%, var(--ink));
+  text-align: left;
+  transition: background var(--motion-slow);
+}
+.open:hover {
+  background: color-mix(in srgb, var(--screen-tint) 17%, var(--surface-card));
+}
+.open:focus-visible {
+  outline-offset: -4px;
+}
+.open i {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2.6rem;
+  aspect-ratio: 1;
+  border-radius: var(--r-circle);
+  background: var(--surface-card);
+  color: var(--screen-tint);
+}
+.open span {
+  flex: 1;
+}
+.open b {
+  display: block;
+  font-size: var(--type-lg);
+  font-weight: 700;
+}
+.open small {
+  font-size: var(--type-base);
+}
+/* Open, the same strip in equal parts. */
+.modes {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin: 0 calc(-1 * var(--space-6)) calc(-1 * var(--space-6));
+  background: color-mix(in srgb, var(--screen-tint) 9%, var(--surface-card));
+}
+.modes button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-2);
+  color: color-mix(in srgb, var(--screen-tint) 78%, var(--ink));
+  font-size: var(--type-lg);
+  opacity: 1;
+  transition: background var(--motion-slow);
+}
+.modes button:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--screen-tint) 14%, var(--surface-card));
+}
+.modes button:focus-visible {
+  outline-offset: -4px;
+}
+.modes i {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2.6rem;
+  aspect-ratio: 1;
+  border-radius: var(--r-circle);
+  background: var(--surface-card);
+  color: var(--screen-tint);
+}
+.modes b {
+  font-weight: 650;
+}
+.modes [aria-pressed="true"] {
+  background: color-mix(in srgb, var(--screen-tint) 20%, var(--surface-card));
+}
+.modes [aria-pressed="true"] i {
+  background: var(--screen-tint);
+  color: var(--surface-card);
+}
+@container explain (max-width: 34rem) {
+  .modes button {
+    flex-direction: column;
+    font-size: var(--type-base);
+  }
+}
+.wait {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--ink-muted);
+  font-size: var(--type-lg);
+}
+.error {
+  color: var(--state-incorrect-ink);
+}
+.told {
+  display: grid;
+  gap: var(--space-5);
+}
+
+/* From the words of the text to the answer: three stops on one line. */
+.way {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.way li {
+  position: relative;
+  display: grid;
+  align-content: start;
+  gap: var(--space-2);
+  padding-right: var(--space-6);
+}
+.way li:not(:last-child)::before {
+  position: absolute;
+  top: 1.55rem;
+  right: var(--space-2);
+  left: 4rem;
+  height: 3px;
+  border-radius: var(--r-pill);
+  background: color-mix(in srgb, var(--screen-tint) 28%, var(--surface-card));
+  content: "";
+}
+.way li > i,
+.tip i {
+  display: grid;
+  place-items: center;
+  width: 3.1rem;
+  aspect-ratio: 1;
+  border-radius: var(--r-circle);
+  background: color-mix(in srgb, var(--screen-tint) 16%, var(--surface-card));
+  color: var(--screen-tint);
+}
+.way li[data-last] > i {
+  background: var(--screen-tint);
+  color: var(--surface-card);
+}
+.way b,
+.tip b {
+  color: color-mix(in srgb, var(--screen-tint) 78%, var(--ink));
+  font-size: var(--type-md);
+  font-weight: 700;
+}
+.way p {
+  font-size: var(--type-xl);
+  font-weight: 550;
+  line-height: 1.4;
+  text-wrap: pretty;
+}
+.way mark {
+  padding: 0.1em 0.2em;
+  border-radius: var(--r-xs);
+  background: color-mix(in srgb, var(--screen-tint) 24%, var(--surface-card));
+  box-decoration-break: clone;
+  color: var(--ink);
+}
+.way strong {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-1);
+  font-size: var(--type-lg);
+}
+.way strong > i:first-child {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2rem;
+  aspect-ratio: 1;
+  border-radius: var(--r-circle);
+  background: color-mix(in srgb, var(--screen-tint) 20%, var(--surface-card));
+  color: color-mix(in srgb, var(--screen-tint) 82%, var(--ink));
+}
+.title {
+  font-size: var(--type-2xl);
+  font-weight: 750;
+  letter-spacing: -0.025em;
+}
+
+/* Why the others don't fit: a sign, then the answer, then a line. */
+.told h4 {
+  font-size: var(--type-lg);
+  font-weight: 700;
+}
+.others {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(15rem, 100%), 1fr));
+  gap: var(--space-3);
+}
+.others li {
+  display: grid;
+  align-content: start;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  border-radius: var(--r-lg);
+  background: color-mix(in srgb, var(--screen-tint) 7%, var(--surface-card));
+  font-size: var(--type-base);
+  line-height: 1.45;
+}
+.others [data-mine] {
+  background: color-mix(in srgb, var(--state-incorrect) 11%, var(--surface-card));
+}
+.sign {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: color-mix(in srgb, var(--screen-tint) 78%, var(--ink));
+  font-size: var(--type-lg);
+}
+[data-mine] .sign {
+  color: var(--state-incorrect-ink);
+}
+.sign > span {
+  margin-left: auto;
+  font-size: var(--type-xl);
+  font-weight: 750;
+  opacity: 0.55;
+}
+.said {
+  color: var(--ink-muted);
+}
+.said small {
+  display: block;
+  color: var(--state-incorrect-ink);
+  font-size: var(--type-sm);
+  font-weight: 700;
+}
+.tip {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  font-size: var(--type-lg);
+}
+.tip b {
+  display: block;
+}
+
+/* Too narrow for three stops: the path goes down the page. */
+@container explain (max-width: 46rem) {
+  .way {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-5);
+  }
+  .way li {
+    grid-template-columns: 3.1rem minmax(0, 1fr);
+    column-gap: var(--space-4);
+    padding: 0;
+  }
+  .way li > i {
+    grid-row: 1 / span 3;
+  }
+  .way li > :not(i) {
+    grid-column: 2;
+  }
+  .way li:not(:last-child)::before {
+    top: 3.4rem;
+    right: auto;
+    bottom: calc(-1 * var(--space-5) + 6px);
+    left: calc(1.55rem - 1.5px);
+    width: 3px;
+    height: auto;
+  }
+}

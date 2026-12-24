@@ -11,6 +11,7 @@ import {
   activityHistory,
   activityResources,
   chooseActivityResource,
+  correctActivityText,
   evaluateActivityAttempt,
   findScheduledActivity,
   generateActivityAttempt,
@@ -20,7 +21,7 @@ import {
   saveActivityResponses,
 } from "@/lib/server/scheduled-activities";
 
-import { anotherAtelierExample, atelierExample, atelierPromptId, atelierWriting, finishAtelier, keepWeakPoints, playAtelierMove, retryAtelierMove, reviewAtelierProduction, saveAtelierProduction } from "@/lib/server/ateliers";
+import { anotherAtelierExample, atelierExample, atelierPromptId, atelierWriting, finishAtelier, keepWeakPoints, keepWords, playAtelierMove, retryAtelierMove, reviewAtelierProduction, saveAtelierProduction } from "@/lib/server/ateliers";
 
 export const runtime = "nodejs";
 // Background preparations use "prep-<uuid>"; a learner may open or resume one.
@@ -83,7 +84,7 @@ async function queuedPOST(request: Request) {
   try {
     const body = await jsonBody(request);
     const action = z
-      .enum(["generate", "repeat", "evaluate", "save", "help", "resource", "play", "retry", "production", "writing", "finish"])
+      .enum(["generate", "repeat", "evaluate", "save", "help", "resource", "play", "retry", "production", "writing", "finish", "text"])
       .parse(body.action);
     if (action === "repeat") {
       const input = z
@@ -153,6 +154,10 @@ async function queuedPOST(request: Request) {
       });
       return Response.json({ ok: true });
     }
+    if (action === "text") {
+      const input = z.object({ passage: z.number().int().min(0).max(8), responses: z.record(z.string(), z.string().max(2000)), revision: z.number().int().min(0) }).parse(body);
+      return Response.json(await correctActivityText(id, input.passage, input.responses, input.revision));
+    }
     if (action === "save") {
       const input = z
         .object({
@@ -202,6 +207,7 @@ export async function DELETE(request: Request) {
         );
       // What the exercises showed outlives them: weak points go to La Revanche first.
       await keepWeakPoints(attempts);
+      await keepWords(attempts);
       await db.$transaction(async (tx) => {
         await tx.scheduledActivityAttempt.deleteMany({ where: { scheduleId, activityId } });
         const writingPromptIds = attempts.flatMap((a) => [atelierPromptId(a.id), ...(a.writingPromptId ? [a.writingPromptId] : [])]);
@@ -232,6 +238,7 @@ export async function DELETE(request: Request) {
         { status: 409 },
       );
     }
+    await keepWords([attempt]);
     await db.$transaction(async (tx) => {
       await tx.scheduledActivityAttempt.delete({ where: { id: attemptId } });
       // A workshop's own sentences, when it has some.

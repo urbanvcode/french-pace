@@ -3,7 +3,7 @@ import { fairProgress } from "@/lib/atelier/fair-gaps";
 import { castFor, castNamesIn, castPrompt } from "@/lib/schedule/cast-names";
 import { fromActivityQuestion, type ActivityQuestion } from "@/lib/quiz/activity-adapter";
 import { activityResultsFrom, stableMatchRights } from "@/lib/schedule/activity-results";
-import { loadAnswerAnalysis } from "@/lib/server/answer-analysis";
+import { analyseActivityQuestions, loadAnswerAnalysis } from "@/lib/server/answer-analysis";
 import { readExercise, requireExercise, unreadableExerciseMessage } from "@/lib/schedule/read-exercise";
 import {
   checkedSpeakingProgress,
@@ -93,6 +93,10 @@ import { attemptProgress } from "./attempt-progress";
 import { atelierResults, scoredSteps, publicAtelier, readProgress } from "@/lib/atelier/engine";
 import { allSteps } from "@/lib/atelier/schema";
 import { ATELIER_MAX_ROUNDS } from "@/lib/atelier/write";
+import { correctReadingText, finishReadingSet, generateReadingSet, readingSetCall } from "./reading-sets";
+import { DONE_KEY, doneTexts, isSet, questionsOf, setFeedback } from "@/lib/reading-set/progress";
+import { isReadingSet } from "@/lib/reading-set/shape";
+import type { SetCall } from "@/lib/reading-set/write";
 import { atelierCall, atelierOn, finishAtelier, generateAtelier, missedIn } from "./ateliers";
 import { recordMistakes } from "./mistakes";
 import { recordWeakPoints } from "./weak-points";
@@ -601,6 +605,15 @@ export async function speakingModelLines(id: string) {
   });
 }
 
+/** The corrections of a long reading's texts already read, numbered inside each text. */
+function setResults(attempt: { id: string; activityJson: string; feedbackJson: string }, exercise: Parameters<typeof setFeedback>[0], responses: Record<string, string>, done: number[]) {
+  const questions = exercise.questions.filter(({ passage }) => done.includes(passage));
+  const analysed = analyseActivityQuestions({ ...exercise, questions }, responses, setFeedback(exercise, responses).answers, attempt.activityJson);
+  const results = activityResultsFrom(questions as ActivityQuestion[], analysed);
+  const number = new Map(done.flatMap((passage) => questionsOf(questions, passage).map((question, index) => [question.id, index + 1] as const)));
+  return { ...results, review: results.review.map((item) => ({ ...item, number: number.get(item.id) ?? item.number })) };
+}
+
 /** The review and grades of a corrected attempt. A failure here must not stop the attempt opening. */
 async function activityQuizResults(id: string, questions: readonly unknown[]) {
   try {
@@ -631,6 +644,7 @@ export async function activityAttemptView(id: string) {
           ...displayExercise,
           questions: displayExercise.questions.map((q) => ({
             ...publicQuestion(q),
+            ...("passage" in q ? { passage: q.passage } : {}),
             // The mix stays the same each time the attempt opens.
             ...("pairs" in q && q.pairs ? { matchRight: stableMatchRights(q.pairs, `${attempt.id}:${q.id}`) } : {}),
             ...(displayExercise.format === "listening" && "task" in q && q.task
@@ -644,10 +658,15 @@ export async function activityAttemptView(id: string) {
           })),
         }
       : displayExercise;
-  const results =
-    attempt.status === "completed" && attempt.feedbackJson && displayExercise && displayExercise.format !== "writing" && displayExercise.format !== "speaking" && displayExercise.format !== "atelier"
+  // A long reading shows the corrections of the texts already read, finished or not, and nothing of the others.
+  const set = isSet(exercise) ? exercise : null, setAnswers = set ? (JSON.parse(attempt.responseJson) as Record<string, string>) : {};
+  const setDone = set ? doneTexts(setAnswers) : [];
+  const results = set
+    ? setDone.length ? setResults(attempt, set, setAnswers, setDone) : null
+    : attempt.status === "completed" && attempt.feedbackJson && displayExercise && displayExercise.format !== "writing" && displayExercise.format !== "speaking" && displayExercise.format !== "atelier"
       ? await activityQuizResults(id, displayExercise.questions)
       : null;
+  if (set) delete setAnswers[DONE_KEY];
   const writingPrompt = attempt.writingPromptId
     ? await db.writingPrompt.findUnique({
         where: { id: attempt.writingPromptId },
@@ -676,7 +695,9 @@ export async function activityAttemptView(id: string) {
     provider: attempt.provider,
     exercise: publicExercise,
     unreadable,
-    responses: unreadable || exercise?.format === "speaking" || exercise?.format === "atelier" ? {} as Record<string, string> : JSON.parse(attempt.responseJson) as Record<string, string>,
+    responses: unreadable || exercise?.format === "speaking" || exercise?.format === "atelier" ? {} as Record<string, string> : set ? setAnswers : JSON.parse(attempt.responseJson) as Record<string, string>,
+    /** The texts of a long reading already corrected; null for any other activity. */
+    doneTexts: set ? setDone : null,
     speakingProgress: exercise?.format === "speaking" ? checkedSpeakingProgress(exercise, attempt.responseJson === "{}" ? emptySpeakingProgress(exercise) : JSON.parse(attempt.responseJson)) : null,
     atelierProgress: exercise?.format === "atelier" ? { ...fairProgress(exercise, readProgress(attempt.responseJson)), ...(ownWords ? { production: ownWords.text.slice(0, 2000) } : {}) } : null,
     atelierResults:
@@ -794,6 +815,8 @@ export async function generateActivityAttempt(
     response?: string;
     /** An injected writer for an atelier, for tests and trials. */
     atelier?: import("@/lib/atelier/write").AtelierCall;
+  /** Test seam: the writer of a long reading. */
+  readingSet?: SetCall;
   },
   generator?: Generator,
   prepareAudio?: (
@@ -861,6 +884,30 @@ export async function generateActivityAttempt(
     orderBy: { createdAt: "desc" },
     take: 5,
   });
+  const planned: Activity = JSON.parse(attempt.activityJson);
+  if (isReadingSet(planned) && input.provider !== "manual" && !input.response && !generator) {
+    updateActivityPreparation(input.requestId, { stage: "content", attemptId: attempt.id });
+    const token = await claimAttempt(attempt.id, "generating");
+    try {
+      const earlier = await db.scheduledActivityAttempt.findMany({ where: { scheduleId: input.scheduleId, status: "completed", format: "reading" }, orderBy: { completedAt: "desc" }, take: 4 });
+      await generateReadingSet({
+        attempt,
+        activity: planned,
+        token,
+        cast: await castPromptFor(attempt.id, input.activityId, recent),
+        errors: earlier.flatMap(learnerErrors).slice(0, 6),
+        call:
+          input.readingSet ||
+          readingSetCall(input.provider, (phase) => reportPreparation(input.requestId, { stage: phase === "writing" ? "content" : phase === "solving" ? "checking" : "repairing" })),
+      });
+      updateActivityPreparation(input.requestId, { stage: "ready" });
+      return { attempt: await activityAttemptView(attempt.id) };
+    } catch (error) {
+      updateActivityPreparation(input.requestId, { stage: "failed", error: error instanceof Error ? error.message : "Échec de la préparation" });
+      await attemptFailure(attempt.id, token, error, "failed");
+      throw error;
+    }
+  }
   if (atelierOn(JSON.parse(attempt.activityJson), input.provider, input.response, generator) || input.atelier) {
     updateActivityPreparation(input.requestId, { stage: "content", attemptId: attempt.id });
     const token = await claimAttempt(attempt.id, "generating");
@@ -878,7 +925,7 @@ export async function generateActivityAttempt(
             if (phase === "repairing") version++;
             return reportPreparation(input.requestId, {
               stage: phase === "writing" ? "content" : phase === "solving" || phase === "guessing" ? "checking" : "repairing",
-              round: version,
+              round: Math.min(version, ATELIER_MAX_ROUNDS),
               maxRounds: ATELIER_MAX_ROUNDS,
             });
           }),
@@ -1460,6 +1507,13 @@ export async function saveActivityResponses(
     if (Object.keys(parsed).some((key) => !ids.has(key)))
       throw new Error("Question inconnue.");
     stored = parsed;
+    if (isSet(exercise)) {
+      // A text already corrected keeps the answers it was corrected with.
+      const before = JSON.parse(row.responseJson) as Record<string, string>, closed = new Set(doneTexts(before));
+      const fixed = exercise.questions.filter(({ passage }) => closed.has(passage)).map(({ id }) => [id, before[id]] as const);
+      // Each text saves its own answers: the others stay.
+      stored = { ...before, ...parsed, ...Object.fromEntries(fixed), ...(before[DONE_KEY] ? { [DONE_KEY]: before[DONE_KEY] } : {}) };
+    }
   }
   const saved = await db.scheduledActivityAttempt.updateMany({
     where: { id, revision, status: "in_progress", leaseToken: null },
@@ -1489,6 +1543,10 @@ export async function evaluateActivityAttempt(
   await describeActivityJob(JSON.parse(row.activityJson), row.scheduleId, "marking");
   if (exercise.format === "atelier") {
     await finishAtelier(id);
+    return { attempt: await activityAttemptView(id) };
+  }
+  if (isSet(exercise)) {
+    await finishReadingSet(id);
     return { attempt: await activityAttemptView(id) };
   }
   if (exercise.format === "writing" || !row.practiceSessionId)
@@ -1742,4 +1800,9 @@ async function recentGrammarLayouts(activityId: string) {
       return [];
     }
   });
+}
+
+export async function correctActivityText(id: string, passage: number, responses: Record<string, string>, revision: number) {
+  await correctReadingText(id, passage, responses, revision);
+  return { attempt: await activityAttemptView(id) };
 }

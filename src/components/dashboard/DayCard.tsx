@@ -6,7 +6,7 @@ import { French } from "@/components/quiz-system/ChoiceQuestion";
 import { ActivityCards } from "@/components/schedule/PlannerPrimitives";
 import { useActivityLaunch } from "@/components/schedule/use-activity-launch";
 import ControlButton, { ControlLink } from "@/components/ui/ControlButton";
-import MomentMark from "@/components/ui/MomentMark";
+import PieceRing from "@/components/ui/PieceRing";
 import SkillDrawing from "@/components/ui/SkillDrawing";
 import SurfaceButton from "@/components/ui/SurfaceButton";
 import TickBloom from "@/components/ui/TickBloom";
@@ -178,10 +178,13 @@ export default function DayCard({
         </div>
       ) : (
         <div className={`${s.calm} motion-step-forward`}>
-          <span className={s.calmMark}>
-            {steps.length ? <CorrectIcon size={iconSize.xl} aria-hidden="true" /> : plan.state === "none" ? <PlannerIcon size={iconSize.xl} aria-hidden="true" /> : <RestDayIcon size={iconSize.xl} aria-hidden="true" />}
-            <MomentMark name="results" trigger={finishes} size="lg" />
-          </span>
+          {steps.length > 0 && (
+            // The day just finished closes its ring, one piece for each activity; found finished, it is closed.
+            <PieceRing key={finishes} size="md" play={finishes > 0} pieces={steps.map(() => "done")}><CorrectIcon size={iconSize.xl} aria-hidden="true" /></PieceRing>
+          )}
+          {!steps.length && <span className={s.calmMark}>
+            {plan.state === "none" ? <PlannerIcon size={iconSize.xl} aria-hidden="true" /> : <RestDayIcon size={iconSize.xl} aria-hidden="true" />}
+          </span>}
           <div>
             <h2>{steps.length ? "Programme terminé. Bravo." : plan.title}</h2>
             <p>

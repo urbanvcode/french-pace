@@ -31,7 +31,7 @@ const grammar: Atelier = atelierSchema.parse({
   discover: {
     steps: [1, 2].map((n) => ({
       id: `d${n}`, point: "a", text: `Quand il est entré, elle chantait, ${n}.\nQuand il est entré, elle a chanté, ${n}.`, result: `Quand il est entré, elle chantait, ${n}.`,
-      moves: [{ kind: "choice", ask: "Que dit la première phrase ?", options: ["Elle chantait déjà.", "Elle a commencé ensuite."], correct: 0, why: "L’imparfait décrit une action déjà commencée.", wrong: ["", "Ce serait le passé composé."] }],
+      moves: [{ kind: "choice", ask: n === 1 ? "Dans quelle phrase chantait-elle déjà ?" : "Dans quelle phrase a-t-elle commencé ensuite ?", options: ["La phrase 1", "La phrase 2", "Les deux"], correct: n - 1, why: "L’imparfait décrit une action déjà commencée ; le passé composé, une action qui suit.", wrong: n === 1 ? ["", "Là, elle commence ensuite.", "Une seule le dit."] : ["Là, elle chantait déjà.", "", "Une seule le dit."] }],
     })),
   },
   play: {
@@ -658,4 +658,36 @@ test("« Les mots qui vont ensemble » asks for what its checks accept", () => {
   assert.equal(refused(step("négocier", "Hamza veut ___ son salaire.")).length, 1, "the companion word would give its pair away");
   assert.deepEqual(moveOrder(good), [1, 0], "the word first, then what goes with it");
   assert.match(gameById("ensemble")!.contract, /answer = le mot visé/u);
+});
+
+test("a long set is written in two halves on the same points; the second never tells them again, and may fail alone", async () => {
+  const { writeLongAtelier } = await import("../src/lib/atelier/write");
+  const heard = (id: string, point: string, text: string, answer: string, choices: string[]) => ({ ...gap(id, point, text, answer, choices), audio: text.replace("___", answer) });
+  const half = {
+    title: "x", instructions: "x", points: [],
+    play: { steps: [heard("p1", "a", "Le vent ___ dans les arbres depuis midi.", "soufflait", ["soufflait", "a soufflé"]), heard("p2", "b", "D’un coup, la porte ___ derrière nous.", "a claqué", ["a claqué", "claquait"]), heard("p3", "b", "Ensuite, mon frère ___ la fenêtre.", "a ouvert", ["a ouvert", "ouvrait"]), gap("p4", "a", "Dehors, il ___ très fort.", "pleuvait", ["pleuvait", "a plu"])] },
+    use: { steps: [gap("u1", "a", "À cette époque, nous ___ près du port.", "habitions", ["habitions", "avons habité", "habitâmes"]), gap("u2", "b", "Hier, Lina ___ son vélo en dix minutes.", "a réparé", ["a réparé", "réparait", "répara"])], production: grammar.use.production },
+  };
+  half.play.steps[3] = { ...half.play.steps[3], audio: "Dehors, il pleuvait très fort." };
+  const run = async (broken: boolean) => {
+    const prompts: string[] = [];
+    const atelier = await writeLongAtelier(request, { game: gameById("dictee")!, play: 4, use: 2 }, async (prompt, phase) => {
+      if (phase === "guessing") return JSON.stringify({ moves: [] });
+      if (phase === "solving") return solve(prompt, { steps: prompt.includes("soufflait") || prompt.includes("habitions") ? [...half.play.steps, ...half.use.steps] : allSteps(grammar) });
+      prompts.push(prompt);
+      if (prompt.includes("Tu n’écris AUCUNE question")) return JSON.stringify({ title: grammar.title, instructions: grammar.instructions, points: grammar.points });
+      if (prompt.includes("DEUXIÈME MOITIÉ")) return broken ? "{}" : JSON.stringify(half);
+      return JSON.stringify(grammar);
+    }, "seed");
+    return { atelier, prompts };
+  };
+  const { atelier, prompts } = await run(false);
+  const second = prompts.find((prompt) => prompt.includes("DEUXIÈME MOITIÉ"))!;
+  assert.match(second, /N’écris PAS discover/u);
+  assert.ok(second.includes("Le décor, l’action en cours"), "both halves are given the same points");
+  assert.equal(atelier.discover.steps.length, 2);
+  assert.deepEqual(atelier.play.steps.map(({ game }) => game ?? "own"), ["own", "own", "own", "dictee", "dictee", "dictee"], "a sentence the first half already had is left out");
+  assert.equal(atelier.use.steps.length, 4);
+  assert.equal(new Set(allSteps(atelier).map(({ id }) => id)).size, allSteps(atelier).length);
+  assert.equal((await run(true)).atelier.play.steps.length, 3, "a second half that can't be made leaves a whole set");
 });

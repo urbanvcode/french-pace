@@ -294,10 +294,9 @@ test("ticking an activity, validating the day and the notes are saved", async ({
   // The day.
   await page.getByRole("button", { name: "Valider la journée", exact: true }).click();
   await expect(page.getByRole("button", { name: "Rouvrir la journée", exact: true })).toBeVisible();
-  // Its finish plays over the activities it celebrates.
-  const cards = (await page.locator("[data-part=activity-cards]").boundingBox())!;
-  const moment = (await page.locator("[data-part=session] [data-moment=results]").boundingBox())!;
-  expect(Math.abs(moment.x + moment.width / 2 - cards.x - cards.width / 2)).toBeLessThan(3);
+  // The activities themselves celebrate it: nothing is drawn over them.
+  await expect(page.locator("[data-part=activity-cards][data-cheer]")).toHaveCount(1);
+  await expect(page.locator("[data-part=session] [data-moment]")).toHaveCount(0);
   // The notes wait behind their button, and save when the field is left.
   await page.getByRole("button", { name: "Notes", exact: true }).click();
   const notes = page.getByLabel("Notes personnelles");

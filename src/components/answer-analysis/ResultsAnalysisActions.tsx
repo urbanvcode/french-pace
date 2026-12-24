@@ -18,10 +18,29 @@ type Attempt = { source: AnalysisSource; id: string };
  * link to the page. With it on, the click starts the analysis and then opens the page, which shows it.
  * A refused start still opens the page: the answers are there and it says what went wrong when asked again.
  */
-export function ResultsAnalyseAction({ attempt, saved }: { attempt: Attempt; saved: AttemptAnalysis | null }) {
+export function ResultsAnalyseAction({ attempt, saved, compact = false }: { attempt: Attempt; saved: AttemptAnalysis | null; /** An icon in a capsule of icons, its name on hover. */ compact?: boolean }) {
   const router = useRouter();
   const { provider } = useAIProvider();
   const [starting, setStarting] = useState(false);
+  if (compact) {
+    const pays = !!saved?.engineOn && unanalysed(saved).length > 0;
+    return (
+      <ControlButton
+        variant="icon"
+        size="row"
+        tooltip="Analyser mes réponses"
+        disabled={starting}
+        data-results-analyse
+        onClick={async () => {
+          setStarting(true);
+          if (pays) await requestAnalysis(attempt, provider).catch(() => undefined);
+          router.push(analysisHref(attempt));
+        }}
+      >
+        {starting ? <LoadingIcon size={iconSize.md} className="motion-turn" /> : pays ? <AiIcon size={iconSize.md} /> : <AnalyseIcon size={iconSize.md} />}
+      </ControlButton>
+    );
+  }
   if (!saved?.engineOn || !unanalysed(saved).length)
     return <ControlLink href={analysisHref(attempt)} icon={<AnalyseIcon size={iconSize.md} aria-hidden="true" />}>Analyser mes réponses</ControlLink>;
   return (

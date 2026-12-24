@@ -29,6 +29,7 @@ import { fromCompetencyUnit, fromQuizQuestionRow, fromReadingExamUnit } from "@/
 import type { QuizItem } from "@/lib/quiz/schema";
 import type { QuestionTarget } from "@/lib/quiz/targets";
 import type { ExamUnit } from "@/lib/reading-exam";
+import { isSet } from "@/lib/reading-set/progress";
 import { balanceChoiceAnswers, type ActivityExercise } from "@/lib/schedule/activity-content";
 import { readExercise } from "@/lib/schedule/read-exercise";
 import { writingQuestions, type CategorisedCorrection } from "@/lib/quiz/writing-analysis";
@@ -160,6 +161,20 @@ function activityObjective(activityJson: string): QuestionTarget | null {
   return label ? { id: `objective:${label.toLocaleLowerCase("fr")}`, label } : null;
 }
 
+/** An activity's questions with the learner's answers, corrected. */
+export function analyseActivityQuestions(exercise: Exclude<ActivityExercise, { format: "writing" | "speaking" | "atelier" }>, responses: Record<string, unknown>, answers: (StoredCorrection & { questionId: string })[], activityJson: string) {
+  const corrections = new Map(answers.map((answer) => [answer.questionId, answer]));
+  const documents = activityDocuments(exercise), objective = activityObjective(activityJson);
+  return each(
+    exercise.questions as ActivityQuestion[],
+    (question, index) => question.id ?? `q${index}`,
+    (question, number) => {
+      const raw = responses[question.id], text = typeof raw === "string" ? raw : undefined;
+      return analyseItem({ item: fromActivityQuestion(question), number, raw: { text }, graded: gradeActivityAnswer(question, text), stored: corrections.get(question.id), documents, fallbackTarget: objective });
+    },
+  );
+}
+
 async function fromActivity(id: string): Promise<AnswerAnalysis> {
   const row = await db.scheduledActivityAttempt.findUnique({ where: { id } });
   if (!row) throw new AnalysisUnavailable("not_found");
@@ -178,31 +193,12 @@ async function fromActivity(id: string): Promise<AnswerAnalysis> {
     { format: "writing" | "speaking" | "atelier" }
   >;
   const responses = asRecord(parse(row.responseJson));
-  const corrections = new Map(
-    (Array.isArray(asRecord(parse(row.feedbackJson)).answers)
-      ? (asRecord(parse(row.feedbackJson)).answers as (StoredCorrection & { questionId: string })[])
-      : []
-    ).map((answer) => [answer.questionId, answer]),
-  );
+  const stored = asRecord(parse(row.feedbackJson)).answers;
+  const answers = Array.isArray(stored) ? (stored as (StoredCorrection & { questionId: string })[]) : [];
+  // A long reading counts the texts that were read; the others were never asked.
+  const read = isSet(exercise) ? { ...exercise, questions: exercise.questions.filter((question) => answers.some((answer) => answer.questionId === question.id)) } : exercise;
   const documents = activityDocuments(exercise);
-  const objective = activityObjective(row.activityJson);
-  const questions = each(
-    exercise.questions as ActivityQuestion[],
-    (question, index) => question.id ?? `q${index}`,
-    (question, number) => {
-      const raw = responses[question.id];
-      const text = typeof raw === "string" ? raw : undefined;
-      return analyseItem({
-        item: fromActivityQuestion(question),
-        number,
-        raw: { text },
-        graded: gradeActivityAnswer(question, text),
-        stored: corrections.get(question.id),
-        documents,
-        fallbackTarget: objective,
-      });
-    },
-  );
+  const questions = analyseActivityQuestions(read, responses, answers, row.activityJson);
   return finish(
     {
       source: "activity",

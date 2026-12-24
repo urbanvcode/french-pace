@@ -349,6 +349,12 @@
   font-size: var(--type-lg);
   font-weight: 700;
 }
+/* A main button beside a capsule of icons is as tall as the capsule. */
+.stage .foot:has(> [role="group"]) .main.main {
+  align-self: stretch;
+  height: auto;
+  padding-inline: var(--space-7);
+}
 /* Many questions: the stops shrink before they touch. */
 .stage .path:has(li:nth-child(13)) {
   --stop: 2.1rem;

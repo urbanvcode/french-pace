@@ -171,7 +171,7 @@ export function withAIQueue<A extends unknown[]>(
       input.response ||
       input.aiResponse ||
       // An atelier's answers are graded by the app; only a request naming a provider calls the AI.
-      (["play", "retry", "finish", "production", "writing"].includes(String(input.action)) && !input.provider) ||
+      (["play", "retry", "finish", "production", "writing", "text"].includes(String(input.action)) && !input.provider) ||
       ["save", "resource", "repeat"].includes(String(input.action))
     )
       return handler(request, ...args);

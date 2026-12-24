@@ -10,7 +10,6 @@ import {
   type LevelEstimate,
 } from "@/lib/exam-scoring";
 import Badge from "@/components/ui/Badge";
-import MomentMark from "@/components/ui/MomentMark";
 import RingMeter from "@/components/ui/RingMeter";
 import { RowMark } from "@/components/ui/SectionHeading";
 import Surface from "@/components/ui/Surface";
@@ -45,8 +44,7 @@ const plural = (count: number, one: string, many: string) => `${count} ${count >
 /**
  * A finished exam's bilan (quiz results catch-up, 10 Nov): the score leads as a ring in the
  * competence's colour with what was right, wrong and left blank, then the estimated CECR and NCLC
- * beside it, quieter. One glass panel; the explanation keeps word hover. `moment` plays the shared
- * « results » mark once when the attempt has just been handed in (0 plays nothing).
+ * beside it, quieter. One glass panel; the explanation keeps word hover.
  */
 export default function ExamResults({
   estimate,
@@ -55,7 +53,6 @@ export default function ExamResults({
   exam,
   skill,
   elapsedSeconds,
-  moment = 0,
 }: {
   estimate: LevelEstimate;
   marks: string;
@@ -63,7 +60,6 @@ export default function ExamResults({
   exam: ExamName;
   skill: Competency;
   elapsedSeconds?: number;
-  moment?: number;
 }) {
   const raw = /^(\d+)\/(\d+)$/.exec(marks);
   const right = raw ? Number(raw[1]) : null;
@@ -77,7 +73,6 @@ export default function ExamResults({
   const tone = skillOf[skill];
   return (
     <Surface as="section" material="panel" padding="roomy" className={`${s.results} motion-enter`} aria-labelledby="exam-results-title" data-exam-results data-skill={tone}>
-      <MomentMark name="results" trigger={moment} size="lg" />
       <header className={s.heading}>
         <RowMark icon={ReportIcon} tone={tone} size="lg" />
         <div className={s.headingText}>

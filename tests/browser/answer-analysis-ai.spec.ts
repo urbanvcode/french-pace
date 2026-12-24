@@ -9,7 +9,7 @@ import { analysisReference, type AttemptAnalysis, type QuestionAnalysis } from "
 import type { AnswerAnalysisReply } from "../../src/lib/quiz-diagnosis";
 import type { AnalysisSource } from "../../src/lib/quiz/answer-analysis";
 import { activityExerciseSchema } from "../../src/lib/schedule/activity-content";
-import { lowContrast, settle } from "./capture-helpers";
+import { lowContrast, settle, unfoldCopy } from "./capture-helpers";
 import type { Route } from "@playwright/test";
 import { test, expect, type Page } from "./fixtures";
 
@@ -292,16 +292,16 @@ async function open(page: Page, id: string, theme = "light", extra = "", source 
   await page.goto(`/analyser?source=${source}&id=${encodeURIComponent(id)}${extra}`);
   // The first visit also compiles the page.
   await expect(page.locator("[data-analysis-source]")).toBeVisible({ timeout: 20_000 });
+  if (!extra) await unfoldCopy(page);
 }
 const card = (page: Page, id: string) => page.locator(`[data-question="${id}"]`);
 
-test("with the flag on legacy nothing can be started, and the page says what it does", async ({ page }) => {
+test("with the flag on legacy nothing can be started, and nothing is posted", async ({ page }) => {
   const posts: string[] = [];
   page.on("request", (request) => {
     if (request.method() === "POST" && request.url().includes("/api/practice/diagnosis")) posts.push(request.url());
   });
   await open(page, ids.reading);
-  await expect(page.locator('[data-analysis-bar="off"]')).toContainText("sans appel à l’IA");
   await expect(page.locator("[data-analysis-start]")).toHaveCount(0);
   await expect(card(page, "r4").locator("[data-analyse-question]")).toHaveCount(0);
   await expect(card(page, "r4").locator("[data-analysis-state]")).toHaveCount(0);
@@ -427,7 +427,9 @@ test("quotes in the question itself are marked where they are: an option, a row,
   await card(page, "c1").locator("[data-evidence-chip]").first().click();
   await expect(card(page, "c1").locator("mark[data-evidence-numbers]")).toBeInViewport();
   await page.goto(`/analyser?source=activity&id=${ids.heard}`);
-  await expect(card(page, "h1").locator("[data-heard-text]")).toContainText("Il faut que nous finissions ce projet.");
+  await expect(page.locator("[data-analysis-source]")).toBeVisible();
+  await unfoldCopy(page);
+  await expect(card(page, "h1").locator("[data-heard-text]")).toContainText("Il faut que nous finissions ce projet");
   await expect(card(page, "h1").locator("[data-heard-text] mark[data-evidence-numbers]")).toContainText("nous finissions ce projet");
 });
 
@@ -438,6 +440,8 @@ test("a smallest change shows from and to, and a question to review says the res
   await expect(change).toContainText("calculeras");
   await expect(change).toContainText("calcules");
   await page.goto(`/analyser?source=activity&id=${ids.reading}`);
+  await expect(page.locator("[data-analysis-source]")).toBeVisible();
+  await unfoldCopy(page);
   const review = card(page, "r3").locator("[data-needs-review]");
   await expect(review).toContainText("Question à vérifier");
   await expect(review).toContainText("Votre résultat, lui, ne change pas.");

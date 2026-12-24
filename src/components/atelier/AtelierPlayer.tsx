@@ -6,8 +6,8 @@ import { post } from "@/components/ui";
 import { French } from "@/components/quiz-system/ChoiceQuestion";
 import ControlButton, { ControlGroup } from "@/components/ui/ControlButton";
 import { CloseIcon, NextIcon, PreviousIcon, iconSize } from "@/components/ui/icons";
-import { closedStep, firstPlaces, moveKey, stepAgain, stepDone, toFix, type AtelierProgress, type PublicAtelier, type PublicStep } from "@/lib/atelier/engine";
-import { gameById, type AtelierGame } from "@/lib/atelier/games";
+import { atelierMinutes, closedStep, firstPlaces, moveKey, stepAgain, stepDone, toFix, type AtelierProgress, type PublicAtelier, type PublicStep } from "@/lib/atelier/engine";
+import { gameById, gameOf } from "@/lib/atelier/games";
 import { ATELIER_ROUNDS, type AtelierRound } from "@/lib/atelier/schema";
 import { formatMinutes } from "@/lib/schedule/planner";
 import type { activityAttemptView } from "@/lib/server/scheduled-activities";
@@ -15,7 +15,7 @@ import { readEvaluation } from "@/lib/writing/evaluation";
 import { soundAnswer, type PlayInput } from "./AtelierStepView";
 import WorkshopPath, { type Stage, type Turn } from "./WorkshopPath";
 import Question from "./WorkshopQuestion";
-import { End, Memory, Review, Rule, STAGE_ICON, Start, Words, Write, type AtelierReference, type Writing } from "./WorkshopScreens";
+import { End, firstRoundName, Memory, Review, Rule, STAGE_ICON, Start, Words, Write, type AtelierReference, type Writing } from "./WorkshopScreens";
 import q from "./WorkshopQuestion.module.css";
 import s from "./Workshop.module.css";
 
@@ -28,9 +28,8 @@ const md = { size: iconSize.md, "aria-hidden": true } as const;
 const loadWriting = (attemptId: string) => post<Writing>(endpoint, { action: "writing", attemptId });
 
 /** Every question of the workshop in order, each with its round's name. */
-function itemsOf(exercise: PublicAtelier, game: AtelierGame): Item[] {
-  const words = exercise.skill === "vocabulary";
-  return ATELIER_ROUNDS.flatMap(({ id }) => exercise[id].steps.map((step, index) => ({ round: id, name: id === "play" ? game.label : id === "discover" ? (words ? "Le tour des mots" : "Trouvez la règle") : "De mémoire", step, index })));
+function itemsOf(exercise: PublicAtelier): Item[] {
+  return ATELIER_ROUNDS.flatMap(({ id }) => exercise[id].steps.map((step, index) => ({ round: id, name: id === "play" ? gameOf(exercise, step).label : id === "discover" ? firstRoundName(exercise) : "De mémoire", step, index })));
 }
 const answersOf = (step: PublicStep, progress: AtelierProgress) => step.moves.map((_, index) => progress.answers[moveKey(step.id, index)]);
 const isMissed = (step: PublicStep, progress: AtelierProgress) => answersOf(step, progress).some((answer) => answer?.right === false);
@@ -63,7 +62,7 @@ export default function AtelierPlayer({ attempt, onFinished, onNew, reference }:
   const [writing, setWriting] = useState<Writing | null>(null), [error, setError] = useState(""), [busy, setBusy] = useState(false);
   const root = useRef<HTMLDivElement>(null), saveText = useRef<(() => Promise<void>) | null>(null);
   const game = gameById(exercise.game)!, words = exercise.skill === "vocabulary";
-  const all = itemsOf(exercise, game), missed = all.filter(({ step }) => isMissed(step, progress)), left = missed.filter(({ step }) => isLeft(step, progress));
+  const all = itemsOf(exercise), missed = all.filter(({ step }) => isMissed(step, progress)), left = missed.filter(({ step }) => isLeft(step, progress));
   const done = allDone(exercise, progress);
 
   const go = (next: string) => {
@@ -129,8 +128,10 @@ export default function AtelierPlayer({ attempt, onFinished, onNew, reference }:
     return { id: step.id, here: screen === step.id, state: screen === step.id && !over ? "now" : !over ? "todo" : right === given.length ? "right" : right ? "partial" : "wrong", open: over || screen === step.id || all.find((one) => !stepDone(one.step, progress))?.step.id === step.id };
   };
   const stageNow = opened ? "review" : screen === "start" || screen === "rule" ? "discover" : screen === "memory" ? "use" : screen === "end" ? "production" : (item?.round ?? screen);
+  // Two games in a row: the path unfolds the one on the page, or sixteen marks would not fit.
+  const playing = item?.round === "play" ? item.step.game : undefined;
   const stages: Stage[] = [
-    ...ATELIER_ROUNDS.map(({ id, label }, order) => ({ id, label, icon: STAGE_ICON[id], done: allDone(exercise, progress, [{ id }]), current: stageNow === id, locked: !allDone(exercise, progress, ATELIER_ROUNDS.slice(0, order)), turns: screen === "start" ? [] : all.filter((one) => one.round === id).map(turnOf) })),
+    ...ATELIER_ROUNDS.map(({ id, label }, order) => ({ id, label, icon: STAGE_ICON[id], done: allDone(exercise, progress, [{ id }]), current: stageNow === id, locked: !allDone(exercise, progress, ATELIER_ROUNDS.slice(0, order)), turns: screen === "start" ? [] : all.filter((one) => one.round === id && (id !== "play" || one.step.game === playing)).map(turnOf) })),
     { id: "review", label: "Revoir", icon: STAGE_ICON.review, done: done && (["again", "production", "end"].includes(screen) || finished || !!progress.production), current: stageNow === "review", locked: !done, turns: [] },
     ...(missed.length && done && !finished ? [{ id: "again", label: "Reprendre", icon: STAGE_ICON.again, done: !left.length, current: stageNow === "again", locked: false, turns: [] }] : []),
     { id: "production", label: "Écrire", icon: STAGE_ICON.production, done: finished, current: stageNow === "production", locked: !done, turns: [] },
@@ -141,21 +142,26 @@ export default function AtelierPlayer({ attempt, onFinished, onNew, reference }:
     go(!begun ? { discover: "start", play: "rule", use: "memory" }[id as AtelierRound] : (steps.find((step) => !stepDone(step, progress)) ?? steps[0]).id);
   };
 
-  const cast = [...new Set(exercise.play.steps.flatMap((step) => (game.speaks && step.label ? [step.label] : [])))];
+  const cast = [...new Set(exercise.play.steps.flatMap((step) => (gameOf(exercise, step).speaks && step.label ? [step.label] : [])))];
   /** What a question is drawn with, whoever asks it. */
-  const drawn = (one: Item) => ({
-    at: one.index,
+  const drawn = (one: Item) => {
+    // A long set plays two games: each has its own board, and says how to play on its first turn.
+    const game = gameOf(exercise, one.step), turns = exercise.play.steps.filter((step) => step.game === one.step.game), at = one.round === "play" ? turns.indexOf(one.step) : one.index;
+    return {
+    at,
     board: one.round === "play" ? game.board : ("cards" as const),
     cast: one.round === "play" ? cast : [],
-    before: one.round === "play" ? exercise.play.steps.slice(0, one.index) : [],
-    hero: words && one.round === "discover" ? exercise.points.find((point) => point.id === one.step.point)?.label : undefined,
+    before: one.round === "play" ? turns.slice(0, at) : [],
+    // A recall asks for the word, so it can't open with it.
+    hero: words && !exercise.stage && one.round === "discover" ? exercise.points.find((point) => point.id === one.step.point)?.label : undefined,
     brief: one.round !== "play" ? undefined
       : exercise.play.start && ["grow", "locks"].includes(game.board) ? <p className={s.brief}><b>{game.board === "grow" ? "Au départ" : "Votre mission"}</b><French text={exercise.play.start} /></p>
-      : one.index === 0 ? <p className={s.brief}><French text={["case", "witnesses"].includes(game.board) ? exercise.instructions : game.how} /></p> : undefined,
-  });
+      : at === 0 ? <p className={s.brief}><French text={["case", "witnesses"].includes(game.board) ? exercise.instructions : game.how} /></p> : undefined,
+    };
+  };
   const give = { exercise, game, reference, onGo: next }, scored = all.filter((one) => one.round !== "discover");
   const isRight = ({ step }: Item) => answersOf(step, progress).every((answer) => answer?.right);
-  const spare = attempt.activity.minutes - 20;
+  const spare = attempt.activity.minutes - atelierMinutes(exercise);
   return (
     <div className={s.page} ref={root} data-atelier={exercise.game} data-working={finished ? undefined : ""}>
       <section className={s.shop} data-short={screen === "production" || undefined} aria-label={exercise.title}>

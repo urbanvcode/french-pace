@@ -1,39 +1,142 @@
 /* SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0 */
 /* Analyser mes réponses: tokens only. Green is the approved colour for right answers, and nothing else. */
+/* The attempt at a glance, the text, then every mistake in a row (redrawn 24 Dec 2026). */
 .page {
+  container: analysis / inline-size;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-5);
-  max-width: 1240px;
+  max-width: 82rem;
   margin: 0 auto;
   color: var(--ink);
 }
+.page > button {
+  justify-self: start;
+}
 .head {
   display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-6);
+}
+.head strong {
+  color: color-mix(in srgb, var(--screen-tint) 88%, var(--ink));
+  font-size: var(--type-6xl);
+  font-weight: 750;
+  letter-spacing: -0.05em;
+}
+.head h1 {
+  font-size: var(--type-5xl);
+  font-weight: 750;
+  line-height: 1.1;
+  letter-spacing: -0.04em;
+  text-wrap: balance;
+}
+.head p {
+  color: color-mix(in srgb, var(--screen-tint) 50%, var(--ink));
+  font-size: var(--type-lg);
+}
+.titles p:last-child {
+  margin-top: var(--space-2);
+  color: var(--ink);
+  font-size: var(--type-xl);
+}
+.head nav {
+  display: flex;
+  align-self: start;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.side {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+}
+.list {
+  display: grid;
   gap: var(--space-3);
-  justify-items: start;
+  min-width: 0;
 }
-.eyebrow {
-  color: var(--ink-muted);
-  font-size: var(--type-sm);
+
+/* One question: its row, and what opens under it. */
+.card {
+  min-width: 0;
+  overflow: clip;
+  border-radius: var(--r-xl);
+  background: color-mix(in srgb, var(--screen-tint) 8%, var(--surface-card));
+  /* Clears the app's top bar when a card is brought into view. */
+  scroll-margin-top: calc(var(--space-7) + var(--space-5));
 }
-.title {
-  font-size: var(--type-4xl);
+.card[data-open] {
+  background: color-mix(in srgb, var(--screen-tint) 14%, var(--surface-card));
+  box-shadow: var(--shadow-2);
+}
+.row {
+  display: grid;
+  grid-template-columns: 2.6rem minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-4);
+  width: 100%;
+  padding: var(--space-4) var(--space-5);
+  color: var(--ink);
+  font-size: var(--type-lg);
+  line-height: 1.35;
+  text-align: left;
+}
+.row:focus-visible {
+  border-radius: var(--r-xl);
+  outline-offset: -4px;
+}
+.card[data-open] .row {
+  padding-bottom: var(--space-2);
+}
+.row small {
+  display: block;
+  color: color-mix(in srgb, var(--screen-tint) 55%, var(--ink));
+  font-size: var(--type-base);
   font-weight: 600;
-  letter-spacing: -0.8px;
-  line-height: 1.15;
+}
+.row i {
+  display: grid;
+  place-items: center;
+  width: 2.6rem;
+  aspect-ratio: 1;
+  border-radius: var(--r-circle);
+  background: color-mix(in srgb, var(--screen-tint) 18%, var(--surface-card));
+  color: var(--screen-tint);
+}
+.row[data-tone="wrong"] i {
+  background: color-mix(in srgb, var(--state-incorrect) 20%, var(--surface-card));
+  color: var(--state-incorrect-ink);
+}
+.row[data-tone="right"] i {
+  background: color-mix(in srgb, var(--state-correct) 22%, var(--surface-card));
+  color: var(--state-correct-ink);
+}
+.row > svg {
+  color: var(--screen-tint);
+  transition: transform var(--motion-slow);
+}
+.card[data-open] .row > svg {
+  transform: rotate(180deg);
+}
+.inside {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+  padding: 0 var(--space-5) var(--space-5);
+}
+.prompt {
+  font-size: var(--type-2xl);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
 }
 /* The attempt's chart (11.4), under the bilan */
 .chart {
   width: 100%;
   max-width: 640px;
-}
-.summary {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-}
-.badgeCount {
-  font-weight: 700;
 }
 .layout {
   display: grid;
@@ -42,11 +145,6 @@
 }
 .layout[data-with-documents] {
   grid-template-columns: minmax(0, 1fr);
-}
-.list {
-  display: grid;
-  gap: var(--space-4);
-  min-width: 0;
 }
 .quiet {
   color: var(--ink-muted);
@@ -68,40 +166,13 @@
   color: var(--ink-muted);
 }
 
-/* One question */
-.card {
-  display: grid;
-  gap: var(--space-4);
-  min-width: 0;
-  /* Clears the app's top bar when a card is brought into view. */
-  scroll-margin-top: calc(var(--space-7) + var(--space-5));
-}
 .card:focus {
   outline: none;
-}
-.cardHead {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2);
-}
-.cardNumber {
-  color: var(--ink-muted);
-  font-size: var(--type-sm);
-  font-weight: 500;
 }
 .instruction {
   color: var(--ink-muted);
   font-size: var(--type-md);
   line-height: 1.45;
-}
-.prompt {
-  font-size: var(--type-xl);
-  font-weight: 600;
-  letter-spacing: -0.2px;
-  line-height: 1.35;
-  overflow-wrap: anywhere;
 }
 .sourceText {
   padding: var(--space-3) var(--space-4);
@@ -177,49 +248,53 @@
 }
 .mapRow {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-columns: 2.2rem minmax(0, 1fr);
   align-items: start;
   gap: var(--space-3);
-  padding: var(--space-3) var(--space-4);
-  border: 1px solid var(--line);
-  border-radius: var(--r-md);
-  background: var(--surface-card);
-}
-.mapRow[data-tone="right"] {
-  border-color: transparent;
-  background: var(--state-correct-soft);
-}
-.mapRow[data-tone="wrong"] {
-  border-color: transparent;
-  background: var(--state-incorrect-soft);
 }
 .mapKey {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 24px;
-  height: 24px;
+  display: grid;
+  place-items: center;
+  width: 2.2rem;
+  aspect-ratio: 1;
   border-radius: var(--r-circle);
-  background: var(--surface-soft);
-  color: var(--ink-muted);
-  font-size: var(--type-xs);
-  font-weight: 600;
+  background: color-mix(in srgb, var(--screen-tint) 10%, var(--surface-card));
+  color: color-mix(in srgb, var(--screen-tint) 60%, var(--ink));
+  font-size: var(--type-lg);
+  font-weight: 700;
 }
 .mapRow[data-tone="right"] .mapKey {
-  background: var(--surface-card);
+  background: color-mix(in srgb, var(--state-correct) 24%, var(--surface-card));
   color: var(--state-correct-ink);
 }
 .mapRow[data-tone="wrong"] .mapKey {
-  background: var(--surface-card);
+  background: color-mix(in srgb, var(--state-incorrect) 20%, var(--surface-card));
   color: var(--state-incorrect-ink);
 }
 .mapText {
   display: grid;
-  gap: var(--space-1);
+  align-content: center;
+  gap: 2px;
   min-width: 0;
+  min-height: 2.2rem;
+  color: var(--ink-muted);
   font-size: var(--type-base);
-  line-height: 1.45;
+  line-height: 1.4;
   overflow-wrap: anywhere;
+}
+.mapRow[data-tone="wrong"] .mapText {
+  color: var(--ink);
+  font-size: var(--type-lg);
+}
+.mapRow[data-tone="right"] .mapText {
+  color: var(--ink);
+  font-size: var(--type-xl);
+  font-weight: 650;
+}
+.mapTags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
 }
 .mapReason {
   color: var(--ink-muted);
@@ -229,11 +304,6 @@
 .mapRow[data-tone="right"] .mapReason,
 .mapRow[data-tone="wrong"] .mapReason {
   color: var(--ink);
-}
-.mapTags {
-  display: grid;
-  justify-items: end;
-  gap: var(--space-1);
 }
 
 /* Gap text */
@@ -512,22 +582,42 @@
 }
 
 /* The source */
-.documents {
-  display: grid;
-  gap: var(--space-4);
-  min-width: 0;
-  scroll-margin-top: var(--space-5);
-}
 .documentsHead {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
   gap: var(--space-2);
 }
+.documents {
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+  padding: var(--space-6);
+  border-radius: var(--r-xl);
+  background: var(--surface-card);
+  box-shadow: var(--shadow-2);
+  scroll-margin-top: var(--space-5);
+}
 .documentsTitle {
-  font-size: var(--type-xl);
-  font-weight: 600;
-  letter-spacing: -0.2px;
+  color: color-mix(in srgb, var(--screen-tint) 60%, var(--ink));
+  font-size: var(--type-lg);
+  font-weight: 650;
+}
+.documentTitle {
+  font-size: var(--type-2xl);
+  font-weight: 700;
+  letter-spacing: -0.025em;
+}
+.documentBlock {
+  display: grid;
+  gap: 2px;
+  padding: var(--space-2) 0;
+  border-radius: var(--r-sm);
+  font-size: var(--type-lg);
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+  scroll-margin: var(--space-6);
+  transition: background-color var(--motion-base) var(--motion-ease);
 }
 .returnButton {
   justify-self: start;
@@ -536,21 +626,6 @@
   display: grid;
   gap: var(--space-2);
   min-width: 0;
-}
-.documentTitle {
-  font-size: var(--type-base);
-  font-weight: 600;
-}
-.documentBlock {
-  display: grid;
-  gap: 2px;
-  padding: var(--space-2) var(--space-3);
-  border-radius: var(--r-sm);
-  font-size: var(--type-base);
-  line-height: 1.55;
-  overflow-wrap: anywhere;
-  scroll-margin: var(--space-6);
-  transition: background-color var(--motion-base) var(--motion-ease);
 }
 .documentBlock:focus {
   outline: none;
@@ -626,11 +701,6 @@
 }
 .barNotice {
   flex-basis: 100%;
-}
-.cardStatus {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
 }
 
 /* One question's analysis */
@@ -902,33 +972,25 @@
 }
 
 /* The source sits beside the questions when both fit. */
-@media (min-width: 1100px) {
+@container analysis (min-width: 52rem) {
   .layout[data-with-documents] {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 420px);
+    grid-template-columns: minmax(0, 0.8fr) minmax(0, 1fr);
   }
   .documents {
     position: sticky;
     top: var(--space-5);
-    max-height: calc(100vh - var(--space-6));
+    max-height: calc(100vh - 7rem);
     overflow-y: auto;
     align-content: start;
   }
 }
+@container analysis (max-width: 40rem) {
+  .head {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-4);
+  }
+}
 @media (max-width: 640px) {
-  .title {
-    font-size: var(--type-3xl);
-    letter-spacing: -0.5px;
-  }
-  .mapRow {
-    grid-template-columns: auto minmax(0, 1fr);
-  }
-  .mapTags {
-    grid-column: 2;
-    display: flex;
-    flex-wrap: wrap;
-    justify-items: start;
-    gap: var(--space-2);
-  }
   .compareCells {
     grid-template-columns: minmax(0, 1fr);
   }

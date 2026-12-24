@@ -2,9 +2,52 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
-## 2.0.15+3 — 2026-12-24
+## 2.0.15+8 — 2026-12-24
 
 In development.
+
+### Reading: seven texts instead of one
+
+- **Long planned readings** (28 minutes and more) now hold four short texts, two medium ones and a long one, with at least 25 questions, from easy to demanding.
+- **One text at a time**, in any order, corrected as soon as you answer it. Stop after any text: your mistakes are kept at once, and « Terminer ici » counts only what you read.
+- Every question is checked by two readers who never see the answers, one of them without the text. A weak question is replaced on its own.
+- Medium and long texts ask for deductions, opinions and intentions; at most one question per text only asks to find a fact.
+
+### Corrections
+
+- **The reason under a correction has its own card**: why the right answer is, and why yours isn’t, each under its sign. The foot of the card is the button: « Expliquer en détail », then « Détaillé », « Plus simple », « English » and « Replier » in equal parts.
+- **One row under a correction**: the previous mistake, your result and the analysis as icons in one capsule, and one main button.
+- **« Expliquer en détail »** draws the way to the answer: the words that decide, what they mean, the answer. Each other option gets a small card with a sign: the opposite, true of something else, goes too far, wrong form, nothing says so. « Plus simple » and « English » switch in place.
+- An explanation is asked for once, only when you press it, with only that question’s own text. It is kept, and found open again when you come back.
+- **One row of buttons under a result**: the main ones side by side at one size, the others (Mes erreurs, Mes tendances, Analyser) as icons in one capsule.
+- **The score sits in a ring** with one piece for each question. The floating ball is gone everywhere: exams, quizzes, Planifier, and the home page, where the finished day closes a ring with one piece for each activity.
+
+### Analyser mes réponses, redrawn
+
+- The page opens on your first mistake: the score ring, the text on the left, your mistakes one after the other on the right. « Toute ma copie » shows every question.
+- Each question gives your answer, then the right one, then the others, quieter. The reason and « Expliquer en détail » are the same card as in the correction.
+- When an explanation finds the words that decide, they light up in the text beside it.
+- **« Retour » lands on the correction you left**, in view, instead of the top of the page.
+- The note about reading without AI and the « Aucun passage » line are gone.
+
+### Vocabulary and grammar sets of the plan, no longer alike
+
+- **Rappel espacé** asks words from earlier days. The day's own words only fill in while a plan is too new to have others.
+- **Mise en pratique** uses only words you have already learned.
+- **Words take turns**: those that came up least go first, so all of them balance out over time.
+- **A word you get wrong keeps coming back**, however often you have seen it, until you get it right in two sets in a row. Mistakes now count even in a set you did not finish.
+- **About two words per set come from your own cards**, the ones you made yourself: never the common-word list, nor a series the app wrote.
+- **Rappel espacé** now opens with « Retrouver le mot »: a situation, and you find the word. It no longer shows the word and asks what it means.
+- **Mise en pratique** opens with « Le mot en situation »: choose how the word is really used, since you already know its meaning.
+- The two sets of a day never share the same game.
+- Each kind of set ends with its own writing task.
+- The app itself chooses every word of a planned set, from its record of what came up and what went wrong; the AI only writes the questions.
+- In a set made on demand, new words the AI adds are never ones an earlier set already had.
+- **Grammar's four stages each have their own job**: Découverte finds the rule, Mise en pratique picks the sentence that fits a situation, Correction spots the right version among real mistakes, and Rappel espacé asks why a form is used before showing the rule again. The games about mistakes are kept for Correction.
+- **Grammar questions that could be guessed are refused**: two sentences side by side now ask « Dans quelle phrase… ? »; the mistake to find is no longer always the middle piece; the two witnesses are never named in what they say; a dictation tests the tense, not only its spelling; the gap’s verb, « puis » or a clock time no longer give the answer.
+- **Longer sets for longer slots**, in vocabulary and grammar: from 28 planned minutes a second half joins the set, with another game and more gaps on the same points. Both halves are written at once, and from 38 minutes the games are longer still.
+- Words you already know no longer empty the game of a long set, and the message about spare time counts the questions really asked.
+- Fixed: saved words could bring the same word into both sets of a day.
 
 ### Vocabulaire, redesigned
 

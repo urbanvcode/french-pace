@@ -2,18 +2,25 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import Badge from "@/components/ui/Badge";
-import Chip, { ChipRow } from "@/components/ui/Chip";
+import { useRouter } from "next/navigation";
+import ExplainAnswer from "@/components/quiz-system/ExplainAnswer";
 import ControlButton, { ControlLink } from "@/components/ui/ControlButton";
+import PageWash from "@/components/ui/PageWash";
+import PieceRing, { type PieceTone } from "@/components/ui/PieceRing";
 import Surface from "@/components/ui/Surface";
+import SurfaceButton from "@/components/ui/SurfaceButton";
+import Tabs from "@/components/ui/Tabs";
 import {
   AiIcon,
   BackIcon,
+  ConstructionIcon,
   CorrectIcon,
+  DisclosureIcon,
   LoadingIcon,
   NotRecordedIcon,
   PartialIcon,
   RecurringIcon,
+  ReportIcon,
   SaveIcon,
   StopIcon,
   WarningIcon,
@@ -21,13 +28,16 @@ import {
   iconSize,
 } from "@/components/ui/icons";
 import InteractiveText from "@/components/vocabulary/InteractiveText";
+import { markReturn } from "@/lib/quiz/correction-return";
 import type {
+  AnalysisDocument,
   AnalysisQuestion,
   AnalysisSource,
   AnalysisVerdict,
   AnswerAnalysis,
 } from "@/lib/quiz/answer-analysis";
 import { groupResults } from "@/lib/quiz/patterns";
+import type { SkillId } from "@/lib/skill-appearance";
 import type { QuestionAnalysis } from "@/lib/server/quiz-diagnosis";
 import AnalysisAnswers, { Notice } from "./AnalysisAnswers";
 import AnalysisDocuments, {
@@ -50,74 +60,57 @@ import {
 } from "./useAttemptAnalysis";
 import s from "./AnswerAnalysis.module.css";
 
-const verdicts: Record<
-  AnalysisVerdict,
-  {
-    tone: "neutral" | "correct" | "incorrect" | "partial";
-    label: string;
-    icon: typeof CorrectIcon;
-  }
-> = {
-  correct: { tone: "correct", label: "Juste", icon: CorrectIcon },
-  partial: { tone: "partial", label: "En partie", icon: PartialIcon },
-  incorrect: { tone: "incorrect", label: "Faux", icon: WrongIcon },
-  not_recorded: {
-    tone: "neutral",
-    label: "Choix non enregistré",
-    icon: NotRecordedIcon,
-  },
-  ungraded: { tone: "neutral", label: "Sans verdict", icon: NotRecordedIcon },
+const md = { size: iconSize.md, "aria-hidden": true } as const;
+const verdicts: Record<AnalysisVerdict, { tone: PieceTone; label: string; icon: typeof CorrectIcon }> = {
+  correct: { tone: "right", label: "Juste", icon: CorrectIcon },
+  partial: { tone: "partial", label: "En partie juste", icon: PartialIcon },
+  incorrect: { tone: "wrong", label: "À revoir", icon: WrongIcon },
+  not_recorded: { tone: "plain", label: "Choix non enregistré", icon: NotRecordedIcon },
+  ungraded: { tone: "plain", label: "Sans verdict", icon: NotRecordedIcon },
 };
+/** The page takes the colour of what was practised, when it is one competence. */
+const skillOf = (format: string): SkillId | undefined =>
+  /écrite/iu.test(format) ? (/production|expression/iu.test(format) ? "writing" : "reading") : /orale/iu.test(format) ? (/production|expression/iu.test(format) ? "speaking" : "listening") : undefined;
 
-/** The bilan counts answers, so its words agree with "réponse". */
-const countLabel = (verdict: AnalysisVerdict, count: number) => {
-  const plural = count > 1 ? "s" : "";
-  return {
-    correct: `juste${plural}`,
-    partial: "en partie",
-    incorrect: `fausse${plural}`,
-    not_recorded: "sans choix enregistré",
-    ungraded: "sans verdict",
-  }[verdict];
-};
-
-function VerdictBadge({
-  verdict,
-  count,
-}: {
-  verdict: AnalysisVerdict;
-  count?: number;
-}) {
-  const { tone, label, icon: Icon } = verdicts[verdict];
-  return (
-    <Badge
-      tone={tone}
-      icon={<Icon size={iconSize.sm} aria-hidden="true" />}
-      data-verdict={verdict}
-    >
-      {count !== undefined && <strong className={s.badgeCount}>{count}</strong>}
-      {count !== undefined ? countLabel(verdict, count) : label}
-    </Badge>
-  );
+/** Where an explanation's own quote stands in the saved texts: an older reading kept no passage of its own. */
+function located(documents: AnalysisDocument[], quote: string) {
+  const plain = (text: string) => text.replace(/[’‘]/gu, "'").replace(/\s/gu, " "), words = plain(quote).trim();
+  for (const document of documents)
+    for (const block of document.blocks) {
+      const start = words ? plain(block.text).indexOf(words) : -1;
+      if (start >= 0) return { documentId: document.id, blockId: block.id, turnNumber: null, start, end: start + words.length };
+    }
+  return null;
 }
 
 function BackButton() {
+  const router = useRouter();
   return (
     <ControlButton
-      size="comfortable"
+      size="row"
       variant="secondary"
-      icon={<BackIcon size={iconSize.md} aria-hidden="true" />}
-      onClick={() => history.back()}
+      icon={<BackIcon {...md} />}
+      onClick={() => (history.length > 1 ? history.back() : router.push("/"))}
     >
       Retour
     </ControlButton>
   );
 }
 
+/** The one text a question is about. */
+const textOf = (documents: AnalysisDocument[], question: AnalysisQuestion) =>
+  documents
+    .filter((document) => question.documentIds.includes(document.id))
+    .map((document) => document.blocks.map((block) => (block.speaker ? `${block.speaker} : ${block.text}` : block.text)).join("\n"))
+    .join("\n\n");
+
 function QuestionCard({
   question,
   analysis,
   active,
+  open,
+  onToggle,
+  onClue,
   onJump,
   ai,
   engineOn,
@@ -128,6 +121,10 @@ function QuestionCard({
   question: AnalysisQuestion;
   analysis: AnswerAnalysis;
   active: boolean;
+  open: boolean;
+  onToggle: () => void;
+  /** An explanation found the words that settle a question saved without its passage. */
+  onClue: (clue: string) => void;
   onJump: (questionId: string, blockId: string) => void;
   ai: QuestionAnalysis | null;
   engineOn: boolean;
@@ -135,6 +132,12 @@ function QuestionCard({
   onLight: (questionId: string, numbers: number[] | null) => void;
   onAnalyse: (questionIds: string[]) => void;
 }) {
+  const { tone, icon: Icon, label } = verdicts[question.verdict];
+  const options = question.body.kind === "choice" ? question.body.options : [];
+  const correct = options.findIndex((option) => option.correct), chosen = question.verdict === "not_recorded" ? -1 : options.findIndex((option) => option.yours);
+  // A choice has its reason on the card where the detailed one unfolds, as in the correction.
+  const comment = question.comment && question.comment !== question.explanation ? question.comment : "";
+  const explains = correct >= 0 && !!(question.explanation || comment);
   const evidence = useMemo(() => numberEvidence(ai?.analysis), [ai?.analysis]);
   const links: EvidenceLinks = useMemo(
     () => ({
@@ -161,37 +164,32 @@ function QuestionCard({
   };
   return (
     <EvidenceLinksProvider value={links}>
-      <Surface
-        as="article"
-        padding="regular"
+      <article
         id={`analysis-question-${question.id}`}
         className={s.card}
         data-question={question.id}
         data-verdict={question.verdict}
         data-active={active || undefined}
+        data-open={open || undefined}
         tabIndex={-1}
       >
-        <header className={s.cardHead}>
-          <span className={s.cardNumber}>
-            Question {question.number}
-            {question.section && (
-              <span className={s.quiet}> · {question.section}</span>
-            )}
+        <SurfaceButton className={s.row} aria-expanded={open} onClick={onToggle} data-tone={tone}>
+          <i>
+            <Icon size={iconSize.md} aria-hidden="true" />
+          </i>
+          <span className={s.rowText}>
+            <small>
+              Question {question.number}
+              {question.section && `, ${question.section}`}
+              <span className="sr-only"> : {label}</span>
+            </small>
+            {/* Folded, the question is on its row; open, it is written below with its words to press. */}
+            {!open && <span lang="fr">{question.prompt.replace(/[«»]/gu, "").split("\n")[0]}</span>}
           </span>
-          <span className={s.cardStatus}>
-            <VerdictBadge verdict={question.verdict} />
-            {engineOn && ai?.state === "idle" && (
-              <ControlButton
-                variant="icon"
-                tooltip={`Analyser la question ${question.number}`}
-                data-analyse-question={question.id}
-                onClick={() => onAnalyse([question.id])}
-              >
-                <AiIcon size={iconSize.md} />
-              </ControlButton>
-            )}
-          </span>
-        </header>
+          <DisclosureIcon {...md} />
+        </SurfaceButton>
+        {open && (
+        <div className={`${s.inside} motion-fade-in`} lang="fr">
         {question.instruction && (
           <p className={s.instruction}>
             <MarkedField
@@ -236,7 +234,20 @@ function QuestionCard({
           body={question.body}
           answered={question.verdict !== "not_recorded"}
         />
-        {question.explanation && (
+        {explains && question.body.kind === "choice" && (
+          <ExplainAnswer
+            text={(textOf(analysis.documents, question) || question.sourceText || question.heardText || "").slice(0, 6000)}
+            question={question.prompt}
+            options={question.body.options.map((option) => option.text)}
+            chosen={chosen < 0 ? null : chosen}
+            correct={correct}
+            onClue={question.evidence.length ? undefined : onClue}
+            right={question.explanation ?? ""}
+            said={chosen === correct ? comment : ""}
+            mine={chosen >= 0 && chosen !== correct ? comment : ""}
+          />
+        )}
+        {!explains && question.explanation && (
           <section className={s.section}>
             <h3 className={s.sectionTitle}>Explication</h3>
             <p className={s.sectionText}>
@@ -244,11 +255,11 @@ function QuestionCard({
             </p>
           </section>
         )}
-        {question.comment && (
+        {!explains && comment && (
           <section className={s.section}>
             <h3 className={s.sectionTitle}>Commentaire de la correction</h3>
             <p className={s.sectionText}>
-              <InteractiveText text={question.comment} />
+              <InteractiveText text={comment} />
             </p>
           </section>
         )}
@@ -266,7 +277,20 @@ function QuestionCard({
             onGo={go}
           />
         )}
-      </Surface>
+        {engineOn && ai?.state === "idle" && (
+          <ControlButton
+            variant="icon"
+            size="row"
+            tooltip={`Analyser la question ${question.number}`}
+            data-analyse-question={question.id}
+            onClick={() => onAnalyse([question.id])}
+          >
+            <AiIcon size={iconSize.md} />
+          </ControlButton>
+        )}
+        </div>
+        )}
+      </article>
     </EvidenceLinksProvider>
   );
 }
@@ -279,13 +303,7 @@ function AttemptBar({ ai }: { ai: ReturnType<typeof useAttemptAnalysis> }) {
   const done = state.counts.ready;
   const left = unanalysed(state);
   const failures = state.counts.failed;
-  if (!state.engineOn)
-    return (
-      <p className={s.quiet} data-analysis-bar="off">
-        Cette page relit ce qui a été enregistré pour cette tentative, sans
-        appel à l’IA.
-      </p>
-    );
+  if (!state.engineOn) return null;
   return (
     <div
       className={s.bar}
@@ -388,12 +406,18 @@ function Analysis({
   analysis: AnswerAnalysis;
   openAt: string | null;
 }) {
-  const [filter, setFilter] = useState<"all" | "review">("all");
   const review = useMemo(
     () =>
       analysis.questions.filter((question) => question.verdict !== "correct"),
     [analysis],
   );
+  const named = analysis.questions.some((question) => question.id === openAt) ? openAt : null;
+  const [filter, setFilter] = useState<"all" | "review">(() =>
+    review.length && (!named || review.some((question) => question.id === named)) ? "review" : "all",
+  );
+  // The first mistake is open; others open beside it, so nothing moves away while reading.
+  const [open, setOpen] = useState<string[]>(() => [named ?? (review[0] ?? analysis.questions[0])?.id].filter((id): id is string => !!id));
+  const [clues, setClues] = useState<Record<string, string>>({});
   const shown = filter === "all" ? analysis.questions : review;
   // By part when the attempt has several, else by what the questions train: either says where the misses are.
   const chart = useMemo(() => {
@@ -403,16 +427,21 @@ function Analysis({
     return targets.length ? { title: "Par cible", rowLabel: "Cible", groups: targets } : null;
   }, [analysis]);
   const hasDocuments = analysis.documents.length > 0;
-  const [activeId, setActiveId] = useState(
-    analysis.questions.find((question) => question.documentIds.length)?.id ??
-      null,
-  );
+  const [activeId, setActiveId] = useState<string | null>(open[0] ?? null);
   const [jumped, setJumped] = useState<{
     questionId: string;
     blockId: string;
   } | null>(null);
-  const active =
-    analysis.questions.find((question) => question.id === activeId) ?? null;
+  const active = useMemo(() => {
+    const found = analysis.questions.find((question) => question.id === activeId);
+    if (!found) return null;
+    const quote = found.evidence.length ? "" : clues[found.id], location = quote ? located(analysis.documents, quote) : null;
+    return location ? { ...found, documentIds: found.documentIds.length ? found.documentIds : [location.documentId], evidence: [{ quote, itemLabel: null, reasoning: null, location }] } : found;
+  }, [analysis, activeId, clues]);
+  const toggle = (id: string) => {
+    if (!open.includes(id)) setActiveId(id);
+    setOpen(open.includes(id) ? open.filter((one) => one !== id) : [...open, id]);
+  };
   const list = useRef<HTMLDivElement>(null);
   const ai = useAttemptAnalysis({ source: analysis.source, id: analysis.id });
   const engineOn = !!ai.state?.engineOn;
@@ -438,6 +467,15 @@ function Analysis({
       }
     : null;
 
+  // Going back lands on the correction this page was opened from.
+  useEffect(() => markReturn(analysis.id), [analysis.id]);
+
+  // The text scrolls to the words an explanation has just found.
+  useEffect(() => {
+    const quote = activeId ? clues[activeId] : "", location = quote ? located(analysis.documents, quote) : null;
+    if (location) scrollToBlock(location.blockId, false);
+  }, [analysis, activeId, clues]);
+
   // Arriving from one question of the results: open there.
   useEffect(() => {
     if (!openAt) return;
@@ -458,7 +496,7 @@ function Analysis({
     const observer = new IntersectionObserver(
       (entries) => {
         const next = entries
-          .find((entry) => entry.isIntersecting)
+          .find((entry) => entry.isIntersecting && entry.target.hasAttribute("data-open"))
           ?.target.getAttribute("data-question");
         if (next) {
           setActiveId(next);
@@ -496,97 +534,47 @@ function Analysis({
     setJumped(null);
   };
   const date = analysis.finishedAt
-    ? new Intl.DateTimeFormat("fr-FR", { dateStyle: "long" }).format(
+    ? new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "long" }).format(
         new Date(analysis.finishedAt),
       )
     : null;
 
+  const { correct, partial, incorrect, not_recorded: lost, ungraded } = analysis.counts, scored = correct + partial + incorrect;
+  const said = [
+    scored ? `${correct} sur ${scored}${partial ? `, dont ${partial} en partie juste${partial > 1 ? "s" : ""} en plus` : ""}.` : "",
+    review.length ? (incorrect + partial > 1 ? `Vos ${incorrect + partial} erreurs, l’une après l’autre.` : incorrect + partial ? "Votre erreur, expliquée." : "") : "Rien à revoir : toutes les réponses sont justes.",
+    lost + ungraded ? `${lost + ungraded} ${lost + ungraded > 1 ? "réponses" : "réponse"} sans verdict.` : "",
+  ].filter(Boolean).join(" ");
+
   return (
     <div className={s.page} data-analysis-source={analysis.source}>
+      <PageWash skill={skillOf(analysis.formatLabel)} />
       <header className={s.head}>
-        <BackButton />
-        <p className={s.eyebrow}>
-          Analyser mes réponses · {analysis.formatLabel}
-          {date && ` · ${date}`}
-        </p>
-        <h1 className={s.title}>{analysis.title}</h1>
-        <ControlLink
-          size="row"
-          icon={<RecurringIcon size={iconSize.md} aria-hidden="true" />}
-          href="/analyser/tendances"
-          data-patterns-link
-        >
-          Mes tendances
-        </ControlLink>
-        <div className={s.summary} aria-label="Bilan">
-          {(
-            [
-              "correct",
-              "partial",
-              "incorrect",
-              "not_recorded",
-              "ungraded",
-            ] as const
-          ).map(
-            (verdict) =>
-              analysis.counts[verdict] > 0 && (
-                <VerdictBadge
-                  key={verdict}
-                  verdict={verdict}
-                  count={analysis.counts[verdict]}
-                />
-              ),
-          )}
+        <PieceRing pieces={analysis.questions.map((question) => verdicts[question.verdict].tone)} play>
+          <strong>{correct}</strong>
+        </PieceRing>
+        <div className={s.titles}>
+          <p>
+            {analysis.formatLabel}
+            {date && `, ${date}`}
+          </p>
+          <h1 lang="fr">{analysis.title}</h1>
+          <p data-analysis-summary>{said}</p>
         </div>
-        <AttemptBar ai={ai} />
-        {chart && (
-          <Surface padding="regular" className={s.chart}>
-            <ResultsChart id="attempt" title={chart.title} rowLabel={chart.rowLabel} groups={chart.groups} />
-          </Surface>
-        )}
-        <ChipRow label="Afficher">
-          <Chip
-            selected={filter === "all"}
-            count={analysis.questions.length}
-            onClick={() => setFilter("all")}
-          >
-            Tout
-          </Chip>
-          <Chip
-            selected={filter === "review"}
-            count={review.length}
-            onClick={() => setFilter("review")}
-          >
-            À revoir
-          </Chip>
-        </ChipRow>
+        <nav aria-label="Autour de cette copie">
+          <ControlLink size="row" icon={<RecurringIcon {...md} />} href="/analyser/tendances" data-patterns-link>
+            Mes tendances
+          </ControlLink>
+          <BackButton />
+        </nav>
       </header>
+      <AttemptBar ai={ai} />
+      {chart && chart.groups.length > 1 && (
+        <Surface padding="regular" className={s.chart}>
+          <ResultsChart id="attempt" title={chart.title} rowLabel={chart.rowLabel} groups={chart.groups} />
+        </Surface>
+      )}
       <div className={s.layout} data-with-documents={hasDocuments || undefined}>
-        <div className={s.list} ref={list}>
-          {shown.length ? (
-            shown.map((question) => (
-              <QuestionCard
-                key={question.id}
-                question={question}
-                analysis={analysis}
-                active={question.id === activeId}
-                onJump={jump}
-                ai={aiOf(question.id)}
-                engineOn={engineOn}
-                lit={lit?.questionId === question.id ? lit.numbers : noNumbers}
-                onLight={light}
-                onAnalyse={ai.analyse}
-              />
-            ))
-          ) : (
-            <Surface padding="regular">
-              <p className={s.sectionText}>
-                Rien à revoir dans cette tentative : toutes les réponses sont
-                justes.
-              </p>
-            </Surface>
-          )}
-        </div>
         {hasDocuments && (
           <AnalysisDocuments
             documents={analysis.documents}
@@ -596,6 +584,40 @@ function Analysis({
             onReturn={backToQuestion}
           />
         )}
+        <div className={s.side}>
+        {review.length > 0 && review.length < analysis.questions.length && (
+          <Tabs
+            label="Afficher"
+            size="row"
+            fill
+            value={filter}
+            onChange={setFilter}
+            items={[
+              { id: "review", label: "Mes erreurs", icon: <ConstructionIcon {...md} />, count: review.length },
+              { id: "all", label: "Toute ma copie", icon: <ReportIcon {...md} />, count: analysis.questions.length },
+            ]}
+          />
+        )}
+        <div className={s.list} ref={list}>
+            {shown.map((question) => (
+              <QuestionCard
+                key={question.id}
+                question={question}
+                analysis={analysis}
+                active={question.id === activeId}
+                open={open.includes(question.id)}
+                onToggle={() => toggle(question.id)}
+                onClue={(clue) => setClues((now) => (now[question.id] === clue ? now : { ...now, [question.id]: clue }))}
+                onJump={jump}
+                ai={aiOf(question.id)}
+                engineOn={engineOn}
+                lit={lit?.questionId === question.id ? lit.numbers : noNumbers}
+                onLight={light}
+                onAnalyse={ai.analyse}
+              />
+            ))}
+        </div>
+        </div>
       </div>
     </div>
   );
@@ -654,10 +676,8 @@ export default function AnswerAnalysisView({
     return <Analysis analysis={loaded.analysis} openAt={question} />;
   return (
     <div className={s.page} data-analysis-state={loaded.state}>
-      <header className={s.head}>
-        <BackButton />
-        <p className={s.eyebrow}>Analyser mes réponses</p>
-      </header>
+      <PageWash />
+      <BackButton />
       <Surface padding="regular">
         {loaded.state === "loading" ? (
           <p className={s.loading} role="status">

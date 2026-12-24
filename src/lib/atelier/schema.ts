@@ -17,7 +17,7 @@ export const atelierMoveSchema = z.discriminatedUnion("kind", [
   // Typed. `choices` are only shown if the learner asks for them, and the answer then counts as helped.
   z.object({ kind: z.literal("type"), ask: line(240), answer: line(120), accepted: z.array(line(120)).max(8).default([]), choices: z.array(line(120)).min(2).max(10), why }),
   // The text cut in pieces; the learner clicks the one that is wrong.
-  z.object({ kind: z.literal("spot"), ask: line(240), parts: z.array(z.string().min(1).max(200)).min(3).max(8), correct: z.number().int().min(0).max(7), why }),
+  z.object({ kind: z.literal("spot"), ask: line(240), parts: z.array(z.string().min(1).max(200)).min(3).max(12), correct: z.number().int().min(0).max(11), why }),
 ]);
 export type AtelierMove = z.infer<typeof atelierMoveSchema>;
 
@@ -25,6 +25,8 @@ export const atelierStepSchema = z.object({
   id: z.string().regex(/^[a-zA-Z0-9_-]{1,30}$/),
   /** What the step trains: the id of one of the atelier's points. */
   point: z.string().min(1).max(30),
+  /** The second game of a long set, for its own steps; the others belong to the set's game. */
+  game: z.string().max(30).optional().catch(undefined),
   /** Who speaks, or what the card is: « Témoin : Karim », « Indice 2 ». */
   label: z.string().trim().max(80).optional(),
   /** What the learner reads. `___` marks a gap. Empty for a dictation. */
@@ -60,6 +62,8 @@ export const atelierSchema = z.object({
   /** Written since 21 Dec 2026, when explanations began to give the reason; older ones lean on their points' rules. */
   explains: z.literal(true).optional(),
   skill: z.enum(["grammar", "vocabulary"]),
+  /** A set of a study plan that uses again, corrects or recalls what was learned. Absent for a first meeting. */
+  stage: z.enum(["practice", "correction", "recall"]).optional(),
   game: z.string().min(2).max(30),
   title: z.string().trim().min(3).max(180),
   activityMission: z.string().trim().min(20).max(400).optional(),
@@ -85,10 +89,10 @@ export const atelierSchema = z.object({
     lanes: z.array(line(80)).min(2).max(3).optional(),
     /** La phrase qui grandit: the sentence it starts from. Les deux témoins: their names. */
     start: z.string().trim().max(300).optional(),
-    steps: z.array(atelierStepSchema).min(3).max(12),
+    steps: z.array(atelierStepSchema).min(3).max(18),
   }),
   use: z.object({
-    steps: z.array(atelierStepSchema).min(2).max(8),
+    steps: z.array(atelierStepSchema).min(2).max(12),
     /**
      * Vocabulary: two or three real words close to the day's words, added to one bank shared by every
      * gap of the round (DELF style), so picking a word tells nothing (the user, 11 Dec 2026).

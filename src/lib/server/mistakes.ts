@@ -98,7 +98,7 @@ export function mistakesIn(row: AttemptRow, today = localDate()): Found[] {
     const source = ("sourceText" in question && question.sourceText) || "";
     const sentence = source ? source.replace(BLANK, answer) : BLANK.test(question.question) ? question.question.replace(BLANK, answer) : "";
     const context: MistakeContext[] = [];
-    if (exercise.format === "reading") for (const passage of exercise.passages) context.push({ kind: "text", title: passage.title, text: passage.text });
+    if (exercise.format === "reading") for (const [index, passage] of exercise.passages.entries()) if (!("passage" in question) || question.passage === undefined || question.passage === index) context.push({ kind: "text", title: passage.title, text: passage.text });
     if (exercise.format === "listening") {
       const at = "evidenceTurnIndex" in question ? question.evidenceTurnIndex : undefined;
       // The line that answers and the ones around it: enough to hear why.

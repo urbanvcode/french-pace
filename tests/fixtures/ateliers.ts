@@ -58,4 +58,6 @@ const games = {
     use: { steps: again.map((text, index) => recall(`u${index + 1}`, `w${index}`, text, bank[index], bank.filter((_, at) => at !== index))), production },
   },
 };
-export default games;
+/** A long set: the film, then a second game with its own board. */
+const long = { ...games.film, play: { ...games.film.play, steps: [...games.film.play.steps, ...games.reparer.play.steps.map((step, at) => ({ ...step, id: `q${at + 1}`, game: "reparer" }))] } };
+export default { ...games, long };

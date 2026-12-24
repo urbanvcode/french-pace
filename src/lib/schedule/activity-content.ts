@@ -17,6 +17,8 @@ import { activityWritingTask, writingTaskSpec } from "./writing-task";
 import { modelOptionIndex, speakingExerciseSchema, speakingGenerationPrompt, validateSpeakingExercise } from "./speaking-content";
 import { speakingFormatReminder } from "./speaking-task";
 
+/** A question of a long reading says which of its texts it is about (24 Dec 2026). */
+const readingQuestion = () => questionWithEvidence.safeExtend({ passage: z.number().int().min(0).max(8).optional() });
 /** The quote a reading or interactive answer rests on. Optional, so rows saved before it existed still read. */
 const questionWithEvidence = grammarQuestionSchema.safeExtend({
   evidence: z.string().trim().min(1).max(2000).optional(),
@@ -87,9 +89,11 @@ export const activityExerciseSchema = z.discriminatedUnion("format", [
       /** What kind of text it is, shown to the learner: « Dialogue », « Lettre », « Article »… */
       genre: z.string().trim().min(3).max(40).optional(),
       title: z.string().min(3).max(180),
+      /** A long reading: its texts come in three sizes, one at a time. */
+      size: z.enum(["short", "medium", "long"]).optional(),
       text: z.string().min(250).max(5000),
-    })).min(1).max(2),
-    questions: z.array(questionWithEvidence).min(4).max(8),
+    })).min(1).max(9),
+    questions: z.array(readingQuestion()).min(4).max(40),
     positionsBalanced: z.boolean().optional(),
     hints: z.array(z.string().max(1000)).max(5).default([]),
   }),
@@ -180,7 +184,7 @@ export function compactRecentExercise(exercise: ActivityExercise) {
           opening: exercise.turns.slice(0, 3).map((turn) => cut(turn.text, 120)),
         }
       : exercise.format === "reading"
-        ? { passages: exercise.passages.map((passage) => `${passage.title} : ${cut(passage.text, 320)}`) }
+        ? { passages: exercise.passages.map((passage) => `${passage.title} : ${cut(passage.text, exercise.passages.length > 2 ? 100 : 320)}`) }
         : {
             instructions: cut(exercise.instructions),
             ...(exercise.format === "interactive" && exercise.story
@@ -194,7 +198,8 @@ export function compactRecentExercise(exercise: ActivityExercise) {
       : exercise.format === "writing"
       ? {}
       : {
-          questions: exercise.questions.map((question) =>
+          // A long reading has some thirty questions: its texts already say what it was about.
+          questions: (exercise.format === "reading" && exercise.passages.length > 2 ? exercise.questions.slice(0, 7) : exercise.questions).map((question) =>
             cut(
               [
                 question.question,

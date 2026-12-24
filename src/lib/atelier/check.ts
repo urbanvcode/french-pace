@@ -2,12 +2,13 @@
 import { explanationContradictions, fillBlank, sentenceErrors } from "@/lib/schedule/french-checks";
 import { wordStem } from "@/lib/schedule/vocabulary-ladder";
 import { answerText, gradeMove } from "./engine";
-import { gameById } from "./games";
+import { gameById, gameOf } from "./games";
+import { SENTENCE_CHOICES } from "./prompt";
 import { listeningSimilarity } from "@/lib/schedule/listening-quality";
 import { allSteps, type Atelier, type AtelierStep } from "./schema";
 
-/** A form of the future (futur simple, futur antérieur, aller + infinitif). */
-const FUTURE = /(?:^|\s)\p{L}+(?:rai|ras|ra|rons|rez|ront)(?=\s|$)|(?:^|\s)(?:vais|vas|va|allons|allez|vont)\s/u;
+/** A form of the future (futur simple, futur antérieur, aller + infinitif); « Clara » and « Laura » are names. */
+const FUTURE = /(?:^|\s)\p{Ll}\p{L}*(?:rai|ras|ra|rons|rez|ront)(?=\s|$)|(?:^|\s)(?:vais|vas|va|allons|allez|vont)\s/u;
 /** An imperfect or a pluperfect: never a fair rival in a sentence about the future. */
 const PAST = /(?:^|\s)\p{L}*(?:ais|ait|ions|iez|aient)(?:\s|$)/u;
 
@@ -32,7 +33,7 @@ export function eliminationIssues(atelier: Atelier) {
           if (FUTURE.test(` ${key} `) && options.some((option) => option !== key && PAST.test(` ${option} `)))
             at(`moves[${index}] : une option au passé s’écarte d’un coup d’œil dans une phrase au futur ; propose une autre forme du futur`);
         }
-        if (atelier.skill === "vocabulary" && round === "discover" && move.kind === "choice") {
+        if (atelier.skill === "vocabulary" && !atelier.stage && round === "discover" && move.kind === "choice") {
           const rule = atelier.points.find((point) => point.id === step.point)?.rule || "";
           const key = move.options[move.correct];
           const others = move.options.filter((_, at2) => at2 !== move.correct);
@@ -143,9 +144,9 @@ export function atelierIssues(atelier: Atelier, size: { discover: number; play: 
     issues.push(...found);
   }
   for (const step of atelier.play.steps)
-    if (game && step.moves.map((move) => move.kind).join() !== game.moves.join()) {
+    if (game && step.moves.map((move) => move.kind).join() !== gameOf(atelier, step).moves.join()) {
       bad.add(step.id);
-      issues.push(`${step.id} : ce jeu demande les moves ${game.moves.join(" puis ")}`);
+      issues.push(`${step.id} : ce jeu demande les moves ${gameOf(atelier, step).moves.join(" puis ")}`);
     }
   for (const step of atelier.use.steps)
     if (step.moves.length !== 1 || step.moves[0].kind !== "type" || !/_{2,}/u.test(step.text)) {
@@ -157,16 +158,61 @@ export function atelierIssues(atelier: Atelier, size: { discover: number; play: 
       bad.add(step.id);
       issues.push(`${step.id} : la manche Découvrir demande un seul move choice`);
     }
-  // The quick check asks about a word the learner must see in use.
+  // Two sentences and a meaning that belongs to one of them: an answer that names neither can only be guessed.
+  if (atelier.skill === "grammar" && !atelier.stage) {
+    const pairs = atelier.discover.steps.filter((step) => step.text.trim().split(/\n+/u).length === 2);
+    for (const step of pairs) {
+      const [move] = step.moves;
+      if (move.kind !== "choice" || (move.options.join() === SENTENCE_CHOICES.join() && !/qu[’']est-ce qui change/iu.test(move.ask))) continue;
+      bad.add(step.id);
+      issues.push(`${step.id} : ask nomme un seul sens et demande dans quelle phrase il se trouve ; options = exactement ${SENTENCE_CHOICES.join(" / ")}`);
+    }
+    const places = pairs.flatMap(({ moves: [move] }) => (move.kind === "choice" ? [move.correct] : []));
+    const last = pairs.at(-1);
+    if (last && places.length > 1 && new Set(places).size === 1) {
+      bad.add(last.id);
+      issues.push(`${last.id} : la bonne réponse est toujours au même endroit ; demande ici le sens de l’autre phrase`);
+    }
+  }
+  // Printed above its choices, the right sentence only has to be copied (live runs, 24 Dec 2026).
+  if (atelier.skill === "grammar" && (atelier.stage === "practice" || atelier.stage === "correction"))
+    for (const step of atelier.discover.steps) {
+      const [move] = step.moves;
+      if (move.kind !== "choice") continue;
+      const words = (text: string) => text.toLocaleLowerCase("fr").match(/[\p{L}\p{N}]+/gu) ?? [];
+      const text = ` ${words(step.text).join(" ")} `, key = words(move.options[move.correct] ?? "");
+      if (!key.some((_, at) => at + 4 <= key.length && text.includes(` ${key.slice(at, at + 4).join(" ")} `))) continue;
+      bad.add(step.id);
+      issues.push(`${step.id} : text contient déjà la bonne réponse ; remplace-le par deux ou trois notes brèves sans verbe conjugué`);
+    }
+  // The quick check asks about a word the learner must see in use; a recall never shows it first, and
+  // a set that uses the words again asks how each one is built, not what it means.
   if (atelier.skill === "vocabulary")
     for (const step of atelier.discover.steps) {
       const stem = wordStem(atelier.points.find((point) => point.id === step.point)?.label || "");
-      const said = step.text.normalize("NFD").replace(/\p{M}/gu, "").toLocaleLowerCase("fr");
-      if (stem.length < 3 || said.includes(stem.slice(0, Math.max(3, stem.length - 1)))) continue;
-      bad.add(step.id);
-      issues.push(`${step.id} : text doit employer le mot demandé, sans l’expliquer`);
+      if (stem.length < 3) continue;
+      const root = stem.slice(0, Math.max(3, stem.length - 1));
+      const plain = (text: string) => text.normalize("NFD").replace(/\p{M}/gu, "").toLocaleLowerCase("fr");
+      const uses = (text: string) => plain(text).includes(root);
+      // « équipement » is not « équipe » said aloud: only the word itself, or its own endings, gives it away.
+      const says = (text: string) => (plain(text).match(/[\p{L}-]+/gu) ?? []).some((word) => word.startsWith(stem) && word.length <= stem.length + 3);
+      const [move] = step.moves;
+      const flag = (text: string) => {
+        bad.add(step.id);
+        issues.push(`${step.id} : ${text}`);
+      };
+      if (atelier.stage && /que veut dire/iu.test(move.ask)) flag("ne demande pas le sens du mot : l’élève l’a déjà appris");
+      if (atelier.stage === "recall") {
+        if (says(`${step.text} ${move.ask}`)) flag("text et ask montrent le mot à retrouver ; fais-le deviner sans l’écrire");
+        if (move.kind === "choice" && !uses(move.options[move.correct] ?? "")) flag("la bonne option doit être le mot à retrouver");
+      } else if (atelier.stage === "practice") {
+        if (move.kind === "choice" && !move.options.every(uses)) flag("toutes les options doivent employer le mot visé, une seule bien construite");
+      } else if (!uses(step.text)) flag("text doit employer le mot demandé, sans l’expliquer");
     }
-  for (const issue of game?.check?.(atelier) || []) {
+  // Each game of a long set checks its own turns.
+  const second = gameById(atelier.play.steps.find((step) => step.game)?.game ?? "");
+  const turns = (own: boolean) => ({ ...atelier, play: { ...atelier.play, steps: atelier.play.steps.filter((step) => !step.game === own) } });
+  for (const issue of [...(game?.check?.(turns(true)) || []), ...(second?.check?.(turns(false)) || [])]) {
     const id = /steps\[([^\]]+)\]/u.exec(issue)?.[1];
     if (id) bad.add(id);
     issues.push(issue);

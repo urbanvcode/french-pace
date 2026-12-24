@@ -18,6 +18,7 @@ export { default as ChoiceQuestion, ChoiceFeedback } from "./ChoiceQuestion";
 export { choiceKeyAnswer, choiceRowState, speakable, toChoiceQuestion } from "./choice";
 export type { ChoiceAnswer, ChoiceGrade, ChoiceQuestionData } from "./choice";
 export { default as QuizResults } from "./QuizResults";
+export type { Onward } from "./StageResults";
 export { reviewViews } from "./ReviewViews";
 export type { ReviewBodyKind, ReviewViewProps, ReviewViews } from "./ReviewViews";
 export { analysisHref, asLeftBlank, sectionBreakdown, summarize, toReviewItem, visibleItems } from "./results";

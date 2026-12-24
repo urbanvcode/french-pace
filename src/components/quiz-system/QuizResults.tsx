@@ -18,7 +18,6 @@ import {
   WrongIcon,
   iconSize,
 } from "@/components/ui/icons";
-import MomentMark from "@/components/ui/MomentMark";
 import RingMeter from "@/components/ui/RingMeter";
 import Surface from "@/components/ui/Surface";
 import type { SkillId } from "@/lib/skill-appearance";
@@ -50,7 +49,7 @@ import Tabs from "@/components/ui/Tabs";
 import { ControlGroup } from "@/components/ui/ControlButton";
 import { NextIcon, PreviousIcon } from "@/components/ui/icons";
 import { useQuizLook } from "./quiz-look";
-import StageResults from "./StageResults";
+import StageResults, { type Onward } from "./StageResults";
 import s from "./QuizResults.module.css";
 
 const looks: Record<VerdictLook, { tone: "correct" | "partial" | "incorrect" | "neutral"; icon: typeof CorrectIcon; word: string }> = {
@@ -312,11 +311,15 @@ export default function QuizResults({
   controls,
   nextStep,
   actions,
+  onward,
+  footNote,
   wording,
   analysisAttempt,
   analysisAction,
   itemActions,
   proofFor,
+  textFor,
+  onClue,
   englishFor,
   views,
   skill,
@@ -344,6 +347,10 @@ export default function QuizResults({
   nextStep?: string | null;
   /** The screen's own way on, such as trying again. */
   actions?: ReactNode;
+  /** Stage look only: the main way on, such as the next text. `actions` are then icons of its capsule. */
+  onward?: Onward;
+  /** Stage look only: a line beside them, such as when the mistakes come back. */
+  footNote?: ReactNode;
   /** Words for a quiz whose items aren't questions with right answers. */
   wording?: { caption?: string; headline?: string; open?: string };
   /** The stored attempt, where there is one: links to its page of answers. */
@@ -354,6 +361,10 @@ export default function QuizResults({
   itemActions?: (item: ReviewItem) => ReactNode;
   /** What backs the right answer, shown before why (a listening: who said it, to hear again). Deck look only. */
   proofFor?: (item: ReviewItem) => ReactNode;
+  /** The one text a question is about, for its detailed explanation. */
+  textFor?: (item: ReviewItem) => string | undefined;
+  /** The words that settle a question saved without its proof, once an explanation has found them. */
+  onClue?: (id: string, clue: string) => void;
   /** The explanation in English, offered beside it. */
   englishFor?: (item: ReviewItem) => string | undefined;
   /** A format's own view, in place of the shared one. */
@@ -362,8 +373,6 @@ export default function QuizResults({
   const look = useQuizLook();
   const deckLook = look === "deck";
   const [filter, setFilter] = useState<ResultsFilter>(() => startingFilter(items, controls.resultsView));
-  // The « results » mark plays once when the results first open, not on coming back from the questions.
-  const [moment] = useState(() => (controls.resultsView === null ? 1 : 0));
   const summary = summarize(items);
   const note = unscoredNote(summary);
   const shown = visibleItems(items, filter);
@@ -394,18 +403,20 @@ export default function QuizResults({
         views={allViews}
         proofFor={proofFor}
         englishFor={englishFor}
+        textFor={textFor}
+        onClue={onClue}
         actionsFor={actionFor}
         open={open}
         onOpen={onOpen}
-        actions={
+        onward={onward}
+        note={footNote}
+        utilities={
           <>
             {actions}
             {analysisAttempt && !analysisAction && (
-              <ControlLink size="row" icon={<RecurringIcon size={iconSize.md} aria-hidden="true" />} href="/analyser/tendances" data-results-patterns>
-                Mes tendances
-              </ControlLink>
+              <ControlLink variant="icon" size="row" tooltip="Mes tendances" href="/analyser/tendances" data-results-patterns><RecurringIcon size={iconSize.md} aria-hidden="true" /></ControlLink>
             )}
-            {analysis && <span data-results-analysis>{analysis}</span>}
+            {analysisAction ?? (analysisAttempt && <ResultsAnalyseAction attempt={analysisAttempt} saved={saved} compact />)}
           </>
         }
       />
@@ -415,7 +426,6 @@ export default function QuizResults({
     <section className={s.results} aria-labelledby={ownSummary ? undefined : "quiz-results-title"} aria-label={ownSummary ? "Résultats" : undefined}>
       {ownSummary ?? (
       <Surface material="panel" padding="roomy" className={s.summary} data-skill={skill}>
-        <MomentMark name="results" trigger={moment} size="lg" />
         <h2 id="quiz-results-title" className={s.summaryTitle}>
           Résultats
         </h2>

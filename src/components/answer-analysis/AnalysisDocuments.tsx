@@ -3,7 +3,6 @@
 
 import { Fragment } from "react";
 import ControlButton from "@/components/ui/ControlButton";
-import Surface from "@/components/ui/Surface";
 import { JumpIcon, ReturnIcon, iconSize } from "@/components/ui/icons";
 import InteractiveText from "@/components/vocabulary/InteractiveText";
 import type { AnalysisBlock, AnalysisDocument, AnalysisEvidence, AnalysisQuestion } from "@/lib/quiz/answer-analysis";
@@ -80,10 +79,7 @@ export function QuestionEvidence({
   documents: AnalysisDocument[];
   onJump: (questionId: string, blockId: string) => void;
 }) {
-  if (!question.evidence.length)
-    return question.documentIds.length && question.body.kind !== "unreadable" ? (
-      <p className={s.quiet}>Aucun passage n’a été enregistré pour cette question.</p>
-    ) : null;
+  if (!question.evidence.length) return null;
   return (
     <section className={s.section} aria-label="Dans le document">
       <h3 className={s.sectionTitle}>Dans le document</h3>
@@ -195,7 +191,7 @@ export default function AnalysisDocuments({
       evidence.location?.blockId === blockId ? [{ start: evidence.location.start, end: evidence.location.end }] : [],
     );
   return (
-    <Surface as="aside" padding="regular" className={s.documents} aria-label="Le document" data-analysis-documents>
+    <aside className={s.documents} aria-label="Le document" data-analysis-documents>
       <header className={s.documentsHead}>
         <h2 className={s.documentsTitle}>{shown.some((document) => document.kind === "dialogue") ? "Le dialogue" : "Le texte"}</h2>
         {question && <span className={s.quiet}>Question {question.number}</span>}
@@ -228,12 +224,12 @@ export default function AnalysisDocuments({
           ))}
         </section>
       ))}
-    </Surface>
+    </aside>
   );
 }
 
 /** Brings a block into view: inside the side panel where it scrolls on its own, else on the page. */
-export function scrollToBlock(blockId: string) {
+export function scrollToBlock(blockId: string, focus = true) {
   const block = document.getElementById(blockDomId(blockId));
   if (!block) return;
   const panel = block.closest<HTMLElement>("[data-analysis-documents]");
@@ -241,6 +237,6 @@ export function scrollToBlock(blockId: string) {
   if (panel && getComputedStyle(panel).position === "sticky" && panel.scrollHeight > panel.clientHeight) {
     const offset = block.getBoundingClientRect().top - panel.getBoundingClientRect().top + panel.scrollTop;
     panel.scrollTo({ top: offset - panel.clientHeight / 3, behavior });
-  } else block.scrollIntoView({ block: "center", behavior });
-  block.focus({ preventScroll: true });
+  } else if (focus) block.scrollIntoView({ block: "center", behavior });
+  if (focus) block.focus({ preventScroll: true });
 }

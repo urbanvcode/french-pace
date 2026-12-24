@@ -83,7 +83,7 @@ export function validAnswer(move: AtelierMove, answer: string) {
   if (move.kind === "type") return !!answer.trim();
   const size = move.kind === "spot" ? move.parts.length : move.options.length;
   const picked = answer.split(",");
-  return (move.kind === "multi" || picked.length === 1) && picked.every((item) => /^\d$/u.test(item) && Number(item) < size) && new Set(picked).size === picked.length;
+  return (move.kind === "multi" || picked.length === 1) && picked.every((item) => /^\d{1,2}$/u.test(item) && Number(item) < size) && new Set(picked).size === picked.length;
 }
 
 /** Words the quick check showed the learner already knows: right on the first try. */
@@ -98,12 +98,14 @@ export function knownPoints(atelier: Atelier, progress: AtelierProgress) {
 
 /** The game keeps at least this many turns, however many words are known. */
 const MIN_PLAY = 4;
+/** A set written for a long slot keeps most of its game, or known words would empty it. */
+const leastPlay = (steps: number) => (steps > 8 ? Math.ceil(steps * 0.7) : MIN_PLAY);
 /** The steps the learner really does. A word known from the quick check leaves the game, not the typing. */
 export function stepsOf(atelier: Atelier, progress: AtelierProgress, round: AtelierRound): AtelierStep[] {
   const steps = atelier[round].steps;
-  if (round !== "play" || atelier.skill !== "vocabulary" || steps.length <= MIN_PLAY || atelier.play.start) return steps;
+  if (round !== "play" || atelier.skill !== "vocabulary" || steps.length <= leastPlay(steps.length) || atelier.play.start) return steps;
   const known = knownPoints(atelier, progress);
-  let spare = steps.length - MIN_PLAY;
+  let spare = steps.length - leastPlay(steps.length);
   return steps.filter((step) => !known.has(step.point) || stepStarted(step, progress) || spare-- <= 0);
 }
 const stepStarted = (step: AtelierStep, progress: AtelierProgress) => step.moves.some((_, index) => progress.answers[moveKey(step.id, index)]);
@@ -116,6 +118,9 @@ export function findMove(atelier: Atelier, key: string) {
       for (const [index, move] of step.moves.entries()) if (moveKey(step.id, index) === key) return { round, step, index, move };
   return null;
 }
+/** About how long a set takes: its questions, then reading the words or the rule and writing the text. */
+export const atelierMinutes = (atelier: Record<AtelierRound, { steps: { moves: unknown[] }[] }>) =>
+  Math.round(8 + 0.6 * ATELIER_ROUNDS.reduce((sum, { id }) => sum + atelier[id].steps.reduce((count, step) => count + step.moves.length, 0), 0));
 export const atelierFinished = (atelier: Atelier, progress: AtelierProgress) =>
   ATELIER_ROUNDS.every(({ id }) => stepsOf(atelier, progress, id).every((step) => stepDone(step, progress)));
 
@@ -293,6 +298,7 @@ export function publicStep(step: AtelierStep, progress: AtelierProgress, told: T
   return {
     id: step.id,
     point: step.point,
+    game: step.game,
     label: step.label,
     // A first-letter hint, « ___ (b…) », gives the word away beside its word bank (the user, 11 Dec 2026).
     text: withoutHints(step, told.skill),

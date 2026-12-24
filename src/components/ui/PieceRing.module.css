@@ -1,0 +1,49 @@
+/* SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0 */
+.ring {
+  --ring: var(--screen-tint, var(--action));
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 9.5rem;
+  aspect-ratio: 1;
+}
+.ring[data-size="md"] {
+  width: 6.5rem;
+}
+.ring svg {
+  position: absolute;
+  inset: 0;
+}
+.ring .held svg {
+  position: static;
+}
+.ring circle {
+  fill: none;
+  stroke: color-mix(in srgb, var(--ring) 16%, var(--surface-card));
+  stroke-linecap: round;
+  stroke-width: 7;
+}
+.ring [data-tone="done"] {
+  stroke: color-mix(in srgb, var(--ring) 70%, var(--surface-card));
+}
+.ring [data-tone="right"] {
+  stroke: color-mix(in srgb, var(--state-correct) 62%, var(--surface-card));
+}
+.ring [data-tone="partial"] {
+  stroke: color-mix(in srgb, var(--state-partial) 62%, var(--surface-card));
+}
+.ring [data-tone="wrong"] {
+  stroke: color-mix(in srgb, var(--state-incorrect) 45%, var(--surface-card));
+}
+.held {
+  display: grid;
+  place-items: center;
+}
+.held strong {
+  color: color-mix(in srgb, var(--ring) 88%, var(--ink));
+  font-size: var(--type-6xl);
+  font-weight: 750;
+  line-height: 1;
+  letter-spacing: -0.06em;
+}

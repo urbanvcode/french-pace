@@ -1,0 +1,104 @@
+/* SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0 */
+.set {
+  --tone: var(--skill-reading);
+  --control-tint: var(--tone);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-5);
+  scroll-margin-top: var(--space-6);
+  color: var(--ink);
+}
+
+/* Each text takes the room its questions take: the long one shows it is long. */
+.path {
+  display: flex;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.path li {
+  flex: var(--share) 1 0;
+  min-width: 0;
+}
+.path button {
+  display: grid;
+  gap: var(--space-2);
+  align-content: space-between;
+  width: 100%;
+  height: 100%;
+  padding: var(--space-3);
+  border-radius: var(--r-lg);
+  background: color-mix(in srgb, var(--tone) 12%, var(--surface-card));
+  text-align: left;
+  transition: background var(--motion-slow);
+}
+.path button:hover {
+  background: color-mix(in srgb, var(--tone) 22%, var(--surface-card));
+}
+.path [aria-current] {
+  background: var(--surface-card);
+  box-shadow: var(--shadow-2);
+  outline: 2.5px solid var(--tone);
+}
+.path i {
+  color: var(--tone);
+  font-size: var(--type-xl);
+  font-style: normal;
+  font-weight: 750;
+  line-height: 1;
+}
+.path [data-done]:not([aria-current]) {
+  background: color-mix(in srgb, var(--tone) 28%, var(--surface-card));
+}
+.path b {
+  display: block;
+  font-size: var(--type-base);
+  line-height: 1.2;
+}
+.path small {
+  color: color-mix(in srgb, var(--tone) 40%, var(--ink));
+  font-size: var(--type-sm);
+}
+
+.end {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-7);
+  padding: var(--space-7);
+  border-radius: var(--r-xl);
+  background: color-mix(in srgb, var(--tone) 12%, var(--surface-card));
+}
+.end > strong {
+  color: var(--tone);
+  font-size: var(--type-3xl);
+  letter-spacing: -0.03em;
+}
+.end strong small {
+  font-size: var(--type-xl);
+}
+.end h2,
+.end p {
+  margin: 0 0 var(--space-3);
+}
+.count {
+  margin: 0;
+  color: var(--ink-muted);
+  font-size: var(--type-lg);
+}
+.path button:disabled {
+  opacity: 0.55;
+}
+.error {
+  margin: 0;
+  color: var(--state-incorrect-ink);
+}
+.foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-4);
+  color: var(--ink-muted);
+}
