@@ -15,7 +15,7 @@ import {
 } from "./lesson-draft";
 import { examTaskFor, missionFromBank, purposeFor, type Mission, type MissionPurpose } from "./missions";
 import { storyMission, wordKey, type DayStory } from "./day-story";
-import { GRAMMAR_PATH, stepsOf } from "./grammar-path";
+import { GRAMMAR_PATH, RECOGNISE_ONLY, stepsOf } from "./grammar-path";
 import { contractViolations, enforceContract, formatContractFor, missionForPrompt } from "./format-contract";
 
 export const competencies = [
@@ -228,7 +228,8 @@ export function seedHistory(
         focusItems: a.focusItems || [],
       });
 
-      for (const interval of [2, 7, 21])
+      // A tense one only meets in books is recognised once, never drilled again.
+      if (!RECOGNISE_ONLY.includes(concept)) for (const interval of [2, 7, 21])
         state.reviews.push({ concept, due: addDays(date, interval), interval });
     }
 
@@ -531,7 +532,7 @@ export function planSession(
     const ageLabel = Math.min(...ages) === Math.max(...ages)
       ? `il y a ${ages[0]} jours`
       : `il y a ${Math.min(...ages)} à ${Math.max(...ages)} jours`;
-    const subject = topic ? topic.title : words.join(", ");
+    const subject = topic ? topic.title : words.length > 9 ? `${words.slice(0, 4).join(", ")}… (${words.length} expressions)` : words.join(", ");
     const nominal = state.reviews.find((r) => r.concept === first.conceptId && r.due <= date);
     const id = nextId();
     const guidance = topic
@@ -754,7 +755,7 @@ export function planSession(
       activities.push(a);
       if (!state.introductions.has(topic.id)) {
         state.introductions.set(topic.id, { id, date, level, skill: "grammar", title: topic.title, focusItems: [topic.concept] });
-        for (const interval of [7, 21]) state.reviews.push({ concept: topic.id, due: addDays(date, interval), interval });
+        if (!RECOGNISE_ONLY.includes(topic.id)) for (const interval of [7, 21]) state.reviews.push({ concept: topic.id, due: addDays(date, interval), interval });
       }
       climb(state, topic.id);
     } else if (role === "output") {

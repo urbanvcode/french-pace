@@ -307,7 +307,7 @@ const cardRules = [
   "gender et plural pour un nom ; sinon gender vaut « sans objet » et plural est vide. examples : 2 phrases courtes, naturelles et autonomes qui emploient le mot, sans reprendre de passage source. collocations : 1 à 5. tags : 2 à 4.",
   "synonyms et antonyms : 0 à 4 relations réellement utiles dans ce sens, avec form, partOfSpeech, english et distinction en français. Une liste vide est expliquée dans synonymsNote ou antonymsNote ; sinon ces notes sont vides.",
   "wordFamilyRelations : au plus 3 dérivés lexicaux réels, courants et utiles, avec leur type, leur catégorie exacte et une courte nuance ; ne mets jamais de temps, participes ou pluriels dans cette liste, et n’invente pas un dérivé pour remplir une catégorie, et ne liste pas à part le masculin et le féminin d’un même dérivé. Sans dérivé utile, explique-le dans familyNote ; sinon familyNote est vide. wordFamily liste les mêmes formes.",
-  "exercise : un QCM contextuel à quatre choix distincts, une seule bonne réponse (correctIndex de 0 à 3), avec une explication utile en français.",
+  "exercise : un QCM contextuel à quatre choix distincts, une seule bonne réponse (correctIndex de 0 à 3), avec une explication utile en français. Question et choix courts, en mots de tous les jours, plus faciles que le mot étudié.",
 ].join(" ");
 
 function conjugationRule(partOfSpeech: string | null, lexiconKnows: boolean) {
@@ -633,7 +633,7 @@ export function quizPrompt(card: Fields, slot: QuizSlot, defects: string[]) {
     `FICHE : ${JSON.stringify({ french: card.french, partOfSpeech: card.partOfSpeech, english: card.english, definitionFrench: card.definitionFrench })}`,
     `QCM REFUSÉ : ${JSON.stringify(slot.exercise)}`,
     `DÉFAUTS À CORRIGER :\n${defects.map((defect) => `- ${defect}`).join("\n")}`,
-    "Un QCM contextuel en français à quatre choix distincts, correctIndex de 0 à 3. Une seule option peut convenir : aucune autre option ne doit pouvoir répondre correctement ni compléter la phrase de façon naturelle. Relis l’orthographe de chaque option. L’explication dit pourquoi cette réponse est juste, sans contredire le QCM.",
+    "Un QCM contextuel en français à quatre choix distincts, correctIndex de 0 à 3. Une seule option peut convenir : aucune autre option ne doit pouvoir répondre correctement ni compléter la phrase de façon naturelle. Relis l’orthographe de chaque option. L’explication dit pourquoi cette réponse est juste, sans contredire le QCM. Question et choix courts, en mots de tous les jours, plus faciles que le mot étudié.",
     "Retourne uniquement l’objet JSON avec question, options, correctIndex et explanation.",
   );
 }

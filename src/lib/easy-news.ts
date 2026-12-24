@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
+import { PLAIN_QUESTIONS } from "@/lib/quiz/plain-questions";
 import * as cheerio from "cheerio";
 import { z } from "zod";
 import { db } from "@/lib/db";
@@ -716,6 +717,7 @@ Règles éditoriales :
 - Les connecteurs et expressions à surligner doivent apparaître textuellement dans la version indiquée. Chaque citation de preuve doit être courte et exacte.
 - Repère aussi 3 à 8 verbes utiles (forme exacte du texte, temps verbal, explication simple et citation) et 2 à 6 points de grammaire réellement illustrés par le texte. Pour la grammaire, ajoute highlight : un exemple très court et exact à surligner dans le texte, ainsi qu’une citation plus large comme preuve. Donne à chaque élément son niveau CECR individuel.
 - Écris jusqu’à 6 questions à choix multiple couvrant les deux versions, avec 4 options plausibles, la bonne position (0 à 3), une justification et une citation exacte comme preuve. Pour un article court, une seule question de qualité suffit; n’invente pas de questions pour atteindre un quota.
+- ${PLAIN_QUESTIONS}
 - Si le texte est un bulletin avec plusieurs sujets, couvre ses sujets principaux sans réduire l’ensemble à un seul fait.
 
 TEXTE ORIGINAL :\n${input.rawText}

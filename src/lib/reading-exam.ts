@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
+import { PLAIN_QUESTIONS } from "@/lib/quiz/plain-questions";
 import { lessonThemeInstruction } from "@/lib/lesson-theme";
 import { z } from "zod";
 import { currentFormat } from "@/lib/exams/formats";
@@ -394,6 +395,7 @@ Plan exact de ce lot: ${JSON.stringify(plan)}. Niveaux indicatifs internes, pas 
 Une unité everyday/professional/press contient UN document autonome. professional et press TEF ont deux questions; TCF une. Varie email, notice, label, schedule, article; utilise heading pour les métadonnées et rows pour tableaux/horaires. Chaque question vérifie une compétence différente, pas seulement l'idée principale. Documents courts pratiques au début, textes plus riches ensuite. Pas un seul long passage commun.
 Longueurs indicatives (mots, métadonnées incluses): TCF A1 15-50, A2 40-90, B1 70-140, B2 120-200, C1 160-250, C2 200-300; adapte le genre au niveau. TEF everyday 30-120, sentence_cloze 8-35, text_cloze 60-160, comparison 35-90 PAR document, professional 120-230, press 160-300. Pour la pratique ciblée, simplifie la langue selon le niveau demandé. Chaque texte doit être autonome, réaliste et assez riche pour justifier toutes ses réponses. Cloze: varie lexique, collocations, prépositions et constructions; les options doivent s'insérer à la même position. Évite les séries répétitives de « bénéfice mais inconvénient caché » dans les articles.
 sentence_cloze: une phrase avec [1]; text_cloze: un texte avec [1] et [2]; blank lie chaque question à son numéro. Les options sont les mots à insérer. La citation evidence conserve le blanc tel quel.
+${PLAIN_QUESTIONS}
 comparison: quatre textes A-D, une question demandant quel texte répond à un besoin précis; options identifient ces textes. graph: quatre séries numériques avec mêmes labels/axisLabel, graphCondition maximumAt/minimumAt/range; exactement une série satisfait ces trois critères, sans ex aequo aux extrêmes. Une question A-D.
 IDs sources préfixés par l'id unité SUIVI D'UN TIRET (ex. u1-a), questions id unité + q1/q2 (ex. u1q1). comparison et graph: sourceIds contient les quatre IDs, la clé A-D désigne la position du document/graphique dans le tableau; evidence.sourceId désigne exactement le support correct. Chaque preuve cite EXACTEMENT son document; graph peut avoir quote vide, reasoning donne les valeurs. Quatre options distinctes, UNE correcte. Distracteurs plausibles mais invalides pour une raison précise. Vérifie toi-même chaque réponse sans te fier à ta clé. Pas de traductions/vocabulaire à produire.
 Schéma d'une unité: ${JSON.stringify(z.toJSONSchema(unitSchema))}`;

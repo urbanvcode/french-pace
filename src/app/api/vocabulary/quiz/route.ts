@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
+import { PLAIN_LANGUAGE_QUESTIONS } from "@/lib/quiz/plain-questions";
 import { withAIQueue } from "@/lib/ai/request-queue";
 import { z } from "zod";
 import { generate, providers } from "@/lib/ai/client";
@@ -54,11 +55,12 @@ Génère une question de quiz contextuel dynamique et originale pour évaluer l'
 ${b.previousQuestion ? `Évite de répéter cette question précédente : ${JSON.stringify(b.previousQuestion)}.` : ""}
 
 Règles :
-1. Le français reste au centre : utilise une situation réaliste où l'apprenant choisit la formulation, la réponse, la préposition ou la reformulation adaptée. N'écris pas une question de traduction directe du type « Que signifie ce mot ? ».
+1. Le français reste au centre : utilise une situation réaliste où l'apprenant choisit la phrase, la réponse ou la préposition qui convient. N'écris pas une question de traduction directe du type « Que signifie ce mot ? ».
 2. Fournis exactement 4 options de réponse plausibles et distinctes.
 3. Une seule réponse est correcte (correctIndex entre 0 et 3).
 4. Fournis une explication claire et bienveillante en français expliquant pourquoi la bonne réponse convient et pourquoi les distracteurs sont des pièges.
 5. Tout le contenu (question, options, explication) doit être en français.
+6. ${PLAIN_LANGUAGE_QUESTIONS}
 
 Retourne UNIQUEMENT du JSON valide au format :
 {

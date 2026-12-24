@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
+import { PLAIN_LANGUAGE_QUESTIONS } from "@/lib/quiz/plain-questions";
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { db } from "@/lib/db";
@@ -433,7 +434,7 @@ const aiQuestionSchema = z.object({
 
 function aiPrompt(topic: EssentialTopic, count: number) {
   const schema = z.toJSONSchema(aiQuestionSchema);
-  return `Tu es professeur de français langue étrangère. Crée exactement ${count} questions inédites sur le mini-cours ${JSON.stringify(topic.title)} (niveau ${topic.level}). Reste strictement dans ces notions et ces références : ${JSON.stringify({ lesson: topic.lessonFrench, terms: topic.terms, examples: topic.examples })}. Toutes les questions ont quatre réponses françaises distinctes, une seule correcte, une explication en français, et leur traduction anglaise fidèle. Le français est le premier plan. Varie réellement les formes entre phrase à compléter, reconnaissance d'un nombre, choix de la bonne expression en contexte, dialogue, repérage d'une erreur et directions de lieu si le sujet s'y prête. Utilise des phrases naturelles et contextualisées; évite « Que signifie… ? » et les traductions isolées. Pour un dialogue, chaque réplique doit être sur sa propre ligne avec A : ou B : . Chaque question sourceId doit être exactement ${JSON.stringify(topic.id)}. Ne produis jamais de réponse ouverte, de conversion mathématique approximative ou de règle absente des références. Retourne uniquement un JSON conforme à ce schéma : ${JSON.stringify(schema)}.`;
+  return `Tu es professeur de français langue étrangère. Crée exactement ${count} questions inédites sur le mini-cours ${JSON.stringify(topic.title)} (niveau ${topic.level}). Reste strictement dans ces notions et ces références : ${JSON.stringify({ lesson: topic.lessonFrench, terms: topic.terms, examples: topic.examples })}. Toutes les questions ont quatre réponses françaises distinctes, une seule correcte, une explication en français, et leur traduction anglaise fidèle. Le français est le premier plan. Varie réellement les formes entre phrase à compléter, reconnaissance d'un nombre, choix de la bonne expression en contexte, dialogue, repérage d'une erreur et directions de lieu si le sujet s'y prête. Utilise des phrases naturelles et contextualisées; évite « Que signifie… ? » et les traductions isolées. ${PLAIN_LANGUAGE_QUESTIONS}\nPour un dialogue, chaque réplique doit être sur sa propre ligne avec A : ou B : . Chaque question sourceId doit être exactement ${JSON.stringify(topic.id)}. Ne produis jamais de réponse ouverte, de conversion mathématique approximative ou de règle absente des références. Retourne uniquement un JSON conforme à ce schéma : ${JSON.stringify(schema)}.`;
 }
 
 /** The mini-course as the questions may rely on it: the lesson, the tip, the terms and the examples. */

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
+import { PLAIN_LANGUAGE_QUESTIONS } from "@/lib/quiz/plain-questions";
 import { z } from "zod";
 import {
   generateValidatedJson,
@@ -63,6 +64,7 @@ Ne transforme pas une préférence, un registre ou une différence de sens en fa
 Écris les titres sans Markdown ni guillemets décoratifs, mais CONSERVE les apostrophes françaises dans tous les champs : l’infinitif, d’un, c’est, j’ai. N’écris jamais l infinitif ni d un. Les exemples doivent conserver sujet, élision, ponctuation et sens naturel. Pour un exemple annoté, annotations.text est une sous-chaîne exacte, conceptId existe dans le plan, occurrence indique quelle occurrence (0 = première; compte même les occurrences à l’intérieur d’autres mots); pas de chevauchement. Les éléments discontinus ont plusieurs annotations du même concept. Chaque démonstration doit identifier la notion enseignée.
 Les formulas sont des blocs construction : une entrée par construction distincte; parts.text concaténés SANS ajout d’espace doivent reproduire EXACTEMENT example.text. labels décrit le rôle de chaque segment. Ne mélange pas deux temps dans une formule. Respecte les apostrophes : parce qu’ + il, sans espace ajouté.
 Un tableau paradigm décrit un seul verbe, mode et temps; keys je/tu/il/nous/vous/ils, ou tu/nous/vous à l’impératif, ou forme pour une forme impersonnelle. Une liste mélangeant plusieurs verbes est un inventory, pas un paradigme.
+${PLAIN_LANGUAGE_QUESTIONS}
 Les vérifications sont facultatives mais pédagogiquement utiles. Une question teste une notion déjà enseignée; objectiveId et conceptIds doivent correspondre. Deux à quatre choix plausibles pour choice, une seule réponse justifiée par le contexte, feedback spécifique pour CHAQUE choix. Ne gonfle pas artificiellement les distracteurs. L’élève répond toujours d’un clic : utilise uniquement kind choice, order ou matching, jamais gap, transform ni repair. Pour compléter ou corriger une phrase, propose un choice dont chaque option est une forme complète ou un passage corrigé. order fournit tous les tokens nécessaires et expectedAnswer est la phrase juste; acceptedAnswers contient les variantes correctes prévisibles. matching contient deux à six paires uniques. hint guide sans donner directement la réponse. Varie les opérations sans imposer des formats sans rapport avec le sujet.
 Notes de référence vérifiées (ne leur attribue pas d’autres règles) : ${JSON.stringify(LAB_REFERENCES)}.`;
 

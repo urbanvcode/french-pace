@@ -67,7 +67,7 @@ test("a recording that can't be played is asked for alone, a doubtful question i
 
 test("the prompts stay short, and plain questions are asked for and checked", () => {
   assert.ok(setScriptPrompt(request).length < 5200, String(setScriptPrompt(request).length));
-  assert.match(setQuestionsPrompt("B1", [{ n: 1, piece: request.pieces[0], script: scripts[0] as never, kept: [], refused: [] }]), /comme au TCF et au TEF/u);
+  assert.match(setQuestionsPrompt("B1", [{ n: 1, piece: request.pieces[0], script: scripts[0] as never, kept: [], refused: [] }]), /LA QUESTION EST FACILE À LIRE/u);
   assert.equal(heavyWording("Que va faire Karim ?", ["Attendre une place."]), null);
   assert.match(heavyWording("Pourquoi une nouvelle commande chez l’imprimeur de la rue Principale serait-elle désormais inutile pour le marché de samedi ?", [])!, /mots/u);
 });

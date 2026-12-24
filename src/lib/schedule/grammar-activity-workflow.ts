@@ -7,7 +7,7 @@ import {
   type ActivityExercise,
 } from "./activity-content";
 import { grammarDecisionRules } from "./thread-context";
-import { quizQualityGuidance } from "../quiz-quality";
+import { languageQuizGuidance } from "../quiz-quality";
 import type { Activity } from "./planner";
 import {
   GAP_TEXT_KINDS,
@@ -66,7 +66,7 @@ const reviewedSchema = z.object({
   ),
 });
 
-const design = `CONCEPTION ANTI-AMBIGUÏTÉ : chaque question exige une décision sur la notion. Pour form_choice, l’autre moitié de la phrase, écrite, impose la forme : la consigne ne nomme pas le temps ou la construction attendus, et les quatre options gardent sujet et verbe identiques. Pour contrast_choice, donne UNE phrase contenant la structure et demande le sens ou la relation temporelle ; les quatre options sont des descriptions de sens mutuellement exclusives, pas quatre variantes de temps acceptables. Le sens doit se déduire de la forme grammaticale : ne donne pas déjà la relation avec avant, après, pendant que ou un autre connecteur qui permettrait de répondre sans lire le temps du verbe. Les quatre options expriment quatre choix distincts, sans deux paraphrases de la même erreur. Pour sentence_correction, précise la seule contrainte à corriger (formation, auxiliaire, accord, construction) et conserve sujet et faits. N'utilise jamais un QCM où l’élève choisit entre imparfait et passé composé pour une même chronologie sans point de vue imposé. Une autre perspective grammaticale valide ne constitue pas un distracteur faux. N’utilise pas une phrase entière montrée dans l’énoncé comme bonne option, ni les phrases des tentatives précédentes. La question doit demander d’appliquer une forme ou d’interpréter un sens, pas de recopier la source.`;
+const design = `CONCEPTION ANTI-AMBIGUÏTÉ : chaque question exige une décision sur la notion. Pour form_choice, l’autre moitié de la phrase, écrite, impose la forme : la consigne ne nomme pas le temps ou la construction attendus, et les quatre options gardent sujet et verbe identiques. Pour contrast_choice, donne UNE phrase contenant la structure et demande le sens ou la relation temporelle ; les quatre options sont des faits simples qui s’excluent, sans mot de grammaire, pas quatre variantes de temps acceptables. Le sens doit se déduire de la forme grammaticale : ne donne pas déjà la relation avec avant, après, pendant que ou un autre connecteur qui permettrait de répondre sans lire le temps du verbe. Les quatre options expriment quatre choix distincts, sans deux paraphrases de la même erreur. Pour sentence_correction, précise la seule contrainte à corriger (formation, auxiliaire, accord, construction) et conserve sujet et faits. N'utilise jamais un QCM où l’élève choisit entre imparfait et passé composé pour une même chronologie sans point de vue imposé. Une autre perspective grammaticale valide ne constitue pas un distracteur faux. N’utilise pas une phrase entière montrée dans l’énoncé comme bonne option, ni les phrases des tentatives précédentes. La question doit demander d’appliquer une forme ou d’interpréter un sens, pas de recopier la source.`;
 
 /** The faulty passage a correction question replaces, when the editor left
  * out errorSpan. Options that are clauses ("tu économiseras du temps") are
@@ -290,7 +290,7 @@ export async function generateGrammarActivity(
 Tu es le professeur qui livre cette partie finale, pas un critique qui renvoie une liste de défauts. Préserve les questions valides. Corrige directement les questions ambiguës ou trop faciles : énoncé, options, clé et explication ensemble. Si une question résiste à une petite correction, remplace uniquement cette question par une autre qui teste la même notion avec une nouvelle phrase. Une phrase correcte sous un autre point de vue ne doit pas devenir un distracteur faux.
 ${grammarDecisionRules}
 ${design}
-${quizQualityGuidance}
+${languageQuizGuidance}
 ${contract}${extra}
 Ne déclare jamais incorrecte une formulation qui reste défendable. Pour chaque QCM final, résous les QUATRE options et fournis checks : id, correctIndex, answer (le texte exact de la bonne option, recopié), optionReasons (quatre explications françaises, dans l’ordre des options, justifiant exactement une bonne réponse) et optionReasonsEnglish (leurs traductions anglaises fidèles, dans le même ordre).${GAP_TEXT_KINDS.includes(kind) ? " Pour chaque trou du texte, fournis aussi gapChecks : id du trou, correctIndex, answer (la bonne forme, recopiée telle qu’elle figure dans les options), optionReasons (quatre explications dans l’ordre des options du trou). Vérifie d’abord que la seule forme correcte figure bien parmi les quatre options ; sinon remplace une option." : ""} Ces vérifications portent sur la partie corrigée, pas le brouillon.
 MISSION : ${JSON.stringify(activity)}

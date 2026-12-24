@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { z } from "zod";
 import { NonRetryableValidationError, generateValidatedJson, parseClosedJson } from "@/lib/ai/validated-json";
+import { heavyWording } from "@/lib/quiz/plain-questions";
 import { quoteInDocument, snapQuote } from "@/lib/quiz/quote";
 import { sentenceErrors } from "@/lib/schedule/french-checks";
 import { listeningSimilarity } from "@/lib/schedule/listening-quality";
 import { normalize, wordStem } from "@/lib/schedule/vocabulary-ladder";
-import { heavyWording } from "@/lib/quiz/plain-questions";
 import { blindPrompt, fewTextsPrompt, mendPrompt, repairPrompt, setTextsPrompt, solvePrompt, textQuestionsPrompt, type SetRequest } from "./prompt";
 import { SET_LEAST, SET_SHAPE, THINKING, countWords, wordRange } from "./shape";
 

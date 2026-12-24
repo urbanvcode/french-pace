@@ -13,6 +13,7 @@
 // measuring instrument only: its reply changes nothing. Those calls aren't counted as the job's.
 // --max-calls is a hard stop and counts them too: past it no call leaves, the job in progress
 // fails and nothing else starts. So does the first usage-limit error.
+import { questionWordingRule } from "../src/lib/quiz/question-prompt";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { isolatedTestEnvironment } from "./test-environment.mjs";
@@ -106,8 +107,8 @@ const budgeted: import("../src/lib/generation/providers/types").GenerationProvid
   status: (...args) => realProvider.status(...args),
   async complete(asked) {
     spend();
-    // The plainer-question rule off, for the on/off comparison only: the same prompt without its line.
-    const request = plainOff ? { ...asked, prompt: asked.prompt.replace(/^FORMULATION AU NIVEAU [^\n]*\n/mu, "") } : asked;
+    // The plainer-question rule off, for the on/off comparison only: the same prompt without it.
+    const request = plainOff ? { ...asked, prompt: asked.prompt.replace(`${questionWordingRule}\n`, "") } : asked;
     if (plainOff && request.prompt !== asked.prompt) plainRemoved += 1;
     try {
       const result = await realProvider.complete(request);

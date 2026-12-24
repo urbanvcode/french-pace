@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
+import { PLAIN_LANGUAGE_QUESTIONS } from "@/lib/quiz/plain-questions";
 import type { AtelierGame } from "./games";
 import type { Atelier, AtelierPoint, AtelierStep } from "./schema";
 
@@ -84,6 +85,8 @@ const PRODUCTION = {
   recall: "Ici, la tâche est de raconter un souvenir ou une opinion de l’élève, sur un autre sujet que la situation de l’atelier ; prompt ne cite aucun des mots.",
 };
 
+/** A vocabulary set was already worded plainly: with the plain rule, its meanings copied the definitions and
+ * its games lost their own gap sentences (live runs, 24 Dec 2026). Only grammar takes it. */
 export function atelierPrompt(request: AtelierRequest) {
   const { game, size } = request;
   const data = (value: unknown) => JSON.stringify(value);
@@ -106,7 +109,7 @@ ${request.extra ? `DEUXIÈME MOITIÉ d’une séance longue. La première a déj
 ${request.extra ? `MANCHE 1 : déjà faite. N’écris PAS discover.` : `MANCHE 1, discover : ${size.discover} steps, un seul move choice chacun, avec why ET wrong (une note par option).
 ${
   grammar
-    ? `${request.stage ? firstCases(request) : `REMARQUER, PUIS LA RÈGLE. ${request.recall ? "C’est un rappel : pose de vrais cas, sans rien expliquer avant." : `Chaque step montre deux phrases presque identiques (text, sur deux lignes séparées par \\n). ask nomme UN sens précis, en mots simples et sans terme de grammaire, et demande quelle phrase l’exprime : « Dans quelle phrase les supports étaient-ils déjà prêts à l’arrivée de Sonia ? ». options = exactement ${JSON.stringify(SENTENCE_CHOICES)}, dans cet ordre. Une seule est juste, et la même place ne gagne pas à chaque fois. why dit ce que CHACUNE des deux phrases raconte. Interdit : « Qu’est-ce qui change ? », ou une réponse qui ne dit pas de quelle phrase elle parle : on ne peut alors que deviner.`} On découvre la différence avant de lire la règle.`} summary = la règle en deux phrases, sans jargon inutile. trap = le piège le plus fréquent pour un anglophone, avec un mini exemple. result = la phrase la plus utile à retenir.
+    ? `${request.stage ? firstCases(request) : `REMARQUER, PUIS LA RÈGLE. ${request.recall ? "C’est un rappel : pose de vrais cas, sans rien expliquer avant." : `Chaque step montre deux phrases presque identiques (text, sur deux lignes séparées par \\n). ask dit UN sens en mots de tous les jours, 12 mots au plus, sans terme de grammaire et sans reprendre un verbe des deux phrases, qui donnerait la réponse : « Quelle phrase dit que Sonia a trouvé les supports prêts ? », « Quelle phrase dit que le planning n’était pas encore prêt ? ». options = exactement ${JSON.stringify(SENTENCE_CHOICES)}, dans cet ordre. Une seule est juste, et la même place ne gagne pas à chaque fois. why dit ce que CHACUNE des deux phrases raconte. Interdit : « Qu’est-ce qui change ? », ou une réponse qui ne dit pas de quelle phrase elle parle : on ne peut alors que deviner.`} On découvre la différence avant de lire la règle.`} summary = la règle en deux phrases, sans jargon inutile. trap = le piège le plus fréquent pour un anglophone, avec un mini exemple. result = la phrase la plus utile à retenir.
 FICHE (lue en 30 secondes, pas de phrase longue) : formula = comment se FORME la seule forme principale de la notion (jamais deux temps mélangés, jamais la forme finie comme morceau), 2 ou 3 morceaux qui se suivent, chacun avec un échantillon (« [{"label":"avoir ou être au futur","sample":"aura"},{"label":"participe passé","sample":"fini"}] ») ; pour chaque point, form = la forme employée en 2 à 4 mots (« futur antérieur », « futur simple »), example = une phrase COURTE (12 mots au plus) et highlight = les mots exacts de example qui montrent la forme ; trapPair = {"wrong":"la phrase fautive typique","right":"la même phrase corrigée"} ; checks = un step par point (ids "c1", "c2"…), text à trou ___ avec l’infinitif entre parenthèses, UN move choice de 3 formes (ask « Quelle forme ? »), why d’une phrase ; ces phrases ne reviennent pas ailleurs.`
     : firstRound(request)
 }`}
@@ -117,7 +120,7 @@ ${game.contract}
 MANCHE 3, use : ${size.use} steps, chacun avec text à trou ___ et UN move type. Les phrases racontent la suite de la même situation ; ${grammar ? "mélange les points ; choices = les formes des emplois RIVAUX (un autre temps, un autre mode, une autre construction), jamais la même forme avec un autre accord, sauf si la notion étudiée est l’accord" : "PAS D’ÉLIMINATION : les mots ne passent pas chacun une fois à tour de rôle ; au moins un mot revient dans DEUX trous (sous la même forme ou une autre), dans un ordre mélangé, pour qu’on ne puisse jamais répondre « celui-là n’est pas encore sorti ». BANQUE COMMUNE : tous les trous de la manche partagent une seule banque de mots, comme au DELF. bank = 2 ou 3 vrais mots proches des mots du jour (même catégorie, même thème), qui ne conviennent à aucun trou, écrits sous la MÊME forme que les réponses (avec article seulement si les réponses en ont) ; l’application y ajoute les réponses. Chaque phrase doit donc écarter TOUS les autres mots de la banque, pas seulement ses propres choices"}. Puis production : prompt = une petite tâche personnelle (2 à 4 phrases à écrire) où ${grammar ? "les emplois rivaux sont nécessaires" : "au moins trois des mots sont utiles"}${!grammar && request.stage && request.stage !== "correction" ? `. ${PRODUCTION[request.stage]}` : ""} ; checklist = 2 à 4 vérifications concrètes ; model = un exemple réussi.
 
 ${STEP_FORMAT}
-${QUALITY}
+${grammar ? `${PLAIN_LANGUAGE_QUESTIONS}\n` : ""}${QUALITY}
 ${request.cast}
 ${request.used.length ? `PHRASES DÉJÀ VUES, à ne pas reprendre ni paraphraser : ${data(request.used.slice(0, 40))}` : ""}
 
@@ -205,6 +208,7 @@ export function revanchePrompt(targets: RevancheTarget[], perPoint: number, leve
 POINTS : ${JSON.stringify(targets)}
 Écris exactement ${perPoint} steps par point (point = son id), dans des situations quotidiennes différentes. Pour chaque point : d’abord un step avec un move choice entre la bonne forme et les formes ou mots qu’il confond, puis les autres avec un move type. Chaque step a un text à trou ___ et un seul move. Mélange : pour un point de grammaire, la phrase doit obliger à reconnaître l’emploi parmi ses rivaux, rien ne l’annonce. Quand une forme rivale reste correcte quelle que soit la phrase (passé antérieur et plus-que-parfait après dès que ou quand), n’écris pour ce point que des moves choice, sans cette rivale parmi les options. ${SAFE_TENSES} Devant le trou, écris « j’ » ou « je » selon la réponse : « j’___ » si elle commence par une voyelle. result = la phrase complète. Alterne les points dans l’ordre des steps.
 ${STEP_FORMAT}
+${PLAIN_LANGUAGE_QUESTIONS}
 ${QUALITY}
 ${used.length ? `PHRASES DÉJÀ VUES, à ne pas reprendre : ${JSON.stringify(used.slice(0, 40))}` : ""}
 ${refused.length ? `REFUSÉES À L’ESSAI PRÉCÉDENT, avec la raison. Écris d’autres phrases qui évitent ces défauts : ${JSON.stringify(refused)}` : ""}

@@ -20,7 +20,7 @@ const DEPTH_LADDER = [
   {
     key: "transférer",
     step: "TRANSFÉRER : haut du niveau CECR demandé. Même sujet, enjeu plus abstrait ou plus général (règle, compromis, conseil à quelqu’un d’autre), registre plus soutenu, opinions moins explicites.",
-    questions: "intention de l’auteur, nuance entre deux reformulations proches, ton et registre, conclusion à tirer ou conseil à donner à partir du document.",
+    questions: "intention de l’auteur, ton, conclusion à tirer ou conseil à donner à partir du document. Plus difficiles à comprendre, jamais plus longues ni plus savantes.",
   },
 ] as const;
 
