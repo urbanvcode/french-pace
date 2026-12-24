@@ -408,6 +408,17 @@ function inputDocument(mission: Mission, skill: "reading" | "listening") {
   return mission.input.replace(/^un (dialogue|échange)/u, "la transcription écrite d’un $1");
 }
 
+/** « le 29 octobre », « le 29 et le 30 octobre », « entre le 3 et le 9 novembre »: a date as one says it. */
+function seenOn(dates: string[]) {
+  const [first, last] = [[...dates].sort()[0], [...dates].sort().at(-1)!];
+  const day = (key: string, month = true) => {
+    const at = new Date(`${key}T12:00:00Z`), number = at.getUTCDate();
+    return `le ${number === 1 ? "1er" : number}${month ? ` ${new Intl.DateTimeFormat("fr-FR", { month: "long", timeZone: "UTC" }).format(at)}` : ""}`;
+  };
+  if (first === last) return day(first);
+  return `${new Set(dates).size > 2 ? "entre " : ""}${day(first, first.slice(0, 7) !== last.slice(0, 7))} et ${day(last)}`;
+}
+
 function daysBetween(from: string, to: string) {
   return dateOrdinal(to) - dateOrdinal(from);
 }
@@ -529,22 +540,19 @@ export function planSession(
     const words = group.skill === "vocabulary" ? sources.flatMap((s) => s.focusItems) : [];
     const topic = group.skill === "grammar" ? GRAMMAR_TOPICS.find((t) => t.id === first.conceptId) : undefined;
     const ages = sources.map((s) => daysBetween(s.date, date));
-    const ageLabel = Math.min(...ages) === Math.max(...ages)
-      ? `il y a ${ages[0]} jours`
-      : `il y a ${Math.min(...ages)} à ${Math.max(...ages)} jours`;
-    const subject = topic ? topic.title : words.length > 9 ? `${words.slice(0, 4).join(", ")}… (${words.length} expressions)` : words.join(", ");
+    const subject = topic ? topic.title : `${words.slice(0, 3).join(", ")}${words.length > 3 ? "…" : ""}`, seen = seenOn(sources.map((s) => s.date));
     const nominal = state.reviews.find((r) => r.concept === first.conceptId && r.due <= date);
     const id = nextId();
     const guidance = topic
-      ? `Sans notes, reprenez ${topic.title} (travaillé ${ageLabel}) : choisissez la forme correcte en contexte, repérez la phrase fautive et remettez des phrases dans l’ordre.`
-      : `Sans notes ni liste visible, retrouvez les mots du thème « ${sources[0].title.split(" : ")[0]} » travaillés le ${sources.map((s) => s.date).join(", ")} (${ageLabel}) : associez chaque mot à son sens, choisissez le mot juste dans une phrase et remettez une phrase dans l’ordre.`;
+      ? `Vous avez travaillé ce point ${seen}. Voyons ce qu’il en reste, sans vos notes : choisissez la forme qui convient, puis repérez la phrase qui ne va pas.`
+      : `Vous avez appris ces mots ${seen}. Retrouvez-les sans vos notes, chacun dans une petite situation.`;
     activities.push({
       id,
       skill: group.skill,
-      title: `Rappel · ${subject} (${ageLabel})`,
+      title: subject,
       minutes: reviewMinutes[k],
       guidance,
-      objective: "Retrouver sans aide",
+      objective: `Vous ${topic ? "l’avez vu" : "les avez vus"} ${seen}`,
       conceptId: first.conceptId,
       grammarTopicId: topic?.id,
       learningStage: "recall",
@@ -555,11 +563,11 @@ export function planSession(
       category: "review",
       focusItems: topic ? [topic.concept] : words,
       steps: [
-        "Répondez d’abord sans regarder vos notes.",
-        "Vérifiez et repérez les formes oubliées.",
-        "Relisez l’explication des formes oubliées.",
+        "Répondez sans rien relire avant.",
+        "Voyez ce qui vous est resté.",
+        "Revoyez ce qui vous a échappé.",
       ],
-      deliverable: "Des réponses retrouvées sans aide et les formes oubliées repérées.",
+      deliverable: "Vous savez ce qui vous est resté, et ce qu’il faut revoir.",
       checked: false,
       appLink: null,
       appLinkLabel: topic ? "Ouvrir cette notion" : "Préparer cette activité",
@@ -658,24 +666,24 @@ export function planSession(
           ? `${{ news: "un court bulletin d’information à une voix", explainer: "une explication à une voix", argument: "une prise de position à une voix" }[listening.listeningPresentation]} sur le thème « ${mission.topic} »`
           : inputDocument(mission, inputSkill);
       const guidance = story
-        ? `${reading ? "À lire" : "À écouter"} : ${story.document.who.replace(/[.\s]+$/u, "")}. Comprenez ce qui se passe, repérez le détail qui change tout et les mots du jour (${words.join(", ")}). Vous en aurez besoin en fin de journée.`
-        : `Document : ${document}. ${reading ? "Lisez" : "Écoutez"} pour comprendre la situation, repérez les mots du jour (${words.join(", ")}) et, s’il y en a, un exemple de la structure du jour (${topic.title}). Ce document prépare la tâche de fin de journée ; il ne la réalise pas à votre place.`;
+? `${story.document.who.replace(/[.\s]+$/u, "")}. ${reading ? "Lisez" : "Écoutez"} bien : un détail change tout, et il vous servira en fin de journée.`
+        : `${reading ? "Vous allez lire" : "Vous allez entendre"} ${document}. ${reading ? "Lisez" : "Écoutez"} pour comprendre ce qui se passe : vous en aurez besoin en fin de journée.`;
       activities.push({
         ...base,
         skill: inputSkill,
-        title: story?.titles?.input || `${reading ? "Lecture" : "Écoute"} · ${mission.topic}`,
+        title: story?.titles?.input || mission.topic,
         guidance,
-        objective: reading ? "Comprendre et repérer dans un texte" : "Comprendre et repérer à l’oral",
+        objective: reading ? "Comprendre ce que des gens s’écrivent" : "Comprendre ce que des gens se disent",
         learningStage: "recognition",
         practiceFormat: "focused",
         category: inputSkill,
         focusItems: words,
         steps: [
-          reading ? "Lisez une première fois pour la situation générale." : "Écoutez une première fois pour la situation générale.",
-          "Répondez aux questions en vous appuyant sur le document.",
-          "Relevez les mots du jour et l’exemple de structure.",
+          reading ? "Lisez une première fois sans vous arrêter aux mots inconnus." : "Écoutez une première fois sans lire.",
+          reading ? "Répondez aux questions, le texte sous les yeux." : "Répondez aux questions et réécoutez autant que vous voulez.",
+          "Regardez pourquoi une réponse ne convenait pas.",
         ],
-        deliverable: "Un quiz corrigé et les mots du jour repérés dans leur contexte.",
+        deliverable: "Vous savez ce qui s’est passé, et pourquoi.",
         appLink: `/${inputSkill}`,
         appLinkLabel: "Préparer cette activité",
         // Two documents only when the mission compares positions; otherwise one genre-true text.
@@ -699,21 +707,21 @@ export function planSession(
     } else if (role === "vocabulary") {
       const stage = vocab.fresh ? "discovery" : "application";
       const guidance = vocab.fresh
-        ? `Mots du jour : ${words.join(", ")}. Découvrez leur sens et leurs associations dans des phrases tirées de la situation « ${mission.topic} », distinguez-les de mots proches, puis retrouvez-les sans liste visible.`
-        : `Consolidation du ${date} : ${words.join(", ")}. Choisissez le mot juste en contexte, puis retrouvez-les sans liste visible dans des phrases sur « ${mission.topic} ».`;
+        ? "Voici de quoi parler de cette histoire. Découvrez ces mots et ces expressions en situation, puis retrouvez-les sans les voir."
+        : "Vous avez déjà rencontré ces mots. Servez-vous-en dans de nouvelles situations, puis retrouvez-les sans les voir.";
       const a: Activity = {
         ...base,
         skill: "vocabulary",
-        title: story?.titles?.vocabulary || `Vocabulaire · ${words.join(", ")}`,
+        title: story?.titles?.vocabulary || words.join(", "),
         guidance,
-        objective: vocab.fresh ? "Comprendre puis retrouver les mots du jour" : "Consolider les mots de la semaine",
+        objective: vocab.fresh ? "Les mots qu’il vous faudra" : "Des mots que vous connaissez déjà un peu",
         conceptId: vocab.conceptId,
         learningStage: stage,
         practiceFormat: "focused",
         category: "vocabulary",
         focusItems: words,
-        steps: ["Comprenez chaque mot en contexte.", "Distinguez-le d’un mot proche.", "Retrouvez-le sans liste visible."],
-        deliverable: "Chaque mot du jour compris, distingué et retrouvé sans aide.",
+        steps: ["Voyez chaque expression dans une vraie phrase.", "Jouez avec elles dans une petite histoire.", "Retrouvez-les sans les voir."],
+        deliverable: "Vous comprenez ces expressions et elles vous viennent toutes seules.",
         appLink: null,
         appLinkLabel: "Préparer cette activité",
         brief: { version: "brief-v1", threadId: date, dayRole: "vocabulary", theme, mission, targets: targetWords, operation: vocab.fresh ? "discover" : "retrieve", sourceActivityIds: sources, successEvidence: "Les mots sont retrouvés sans liste visible et employés dans le bon contexte." },
@@ -727,26 +735,25 @@ export function planSession(
         for (const interval of [2, 7, 21]) state.reviews.push({ concept: vocab.conceptId, due: addDays(date, interval), interval });
       }
     } else if (role === "grammar") {
-      const label = { discovery: "découverte", application: "mise en pratique", correction: "correction ciblée" }[grammarStage];
-      const guidance = grammarStage === "discovery"
-        ? `${topic.concept}. Observez la structure dans des phrases sur « ${mission.topic} », choisissez la règle qui l’explique, puis choisissez les formes correctes.`
-        : grammarStage === "application"
-          ? `${topic.concept}. Choisissez la forme correcte en contexte, remettez des phrases dans l’ordre et complétez un échange sur « ${mission.topic} », sans modèle visible.`
-          : `${topic.concept}. Repérez la phrase fautive parmi plusieurs et choisissez la correction juste, sur des erreurs typiques autour de « ${mission.topic} ».`;
+      const guidance = {
+        discovery: "Regardez quelques phrases et trouvez la règle par vous-même, puis servez-vous-en. Ce point vous aidera dans la tâche du jour.",
+        application: "Vous connaissez la règle. Servez-vous-en maintenant dans de petites situations, sans modèle sous les yeux.",
+        correction: "Des fautes que tout le monde fait se sont glissées dans ces phrases. Trouvez la forme qui convient et voyez pourquoi.",
+      }[grammarStage];
       const a: Activity = {
         ...base,
         skill: "grammar",
-        title: story?.titles?.grammar || `Grammaire · ${topic.title} — ${label}`,
+        title: story?.titles?.grammar || topic.title,
         guidance,
-        objective: grammarStage === "discovery" ? "Découvrir la règle" : grammarStage === "application" ? "Appliquer sans modèle" : "Corriger et expliquer",
+        objective: story?.titles?.grammar ? topic.title : grammarStage === "discovery" ? "Trouver la règle" : grammarStage === "application" ? "Vous en servir" : "Voir ce qui ne va pas",
         conceptId: topic.id,
         grammarTopicId: topic.id,
         learningStage: grammarStage,
         practiceFormat: "focused",
         category: "grammar",
         focusItems: [topic.concept],
-        steps: ["Observez la structure en contexte.", "Choisissez et ordonnez les formes justes.", "Relisez l’explication de chaque erreur."],
-        deliverable: `${topic.title} : des formes justes choisies sans modèle et la règle reconnue.`,
+        steps: ["Regardez comment la phrase est faite.", "Choisissez la forme qui convient.", "Voyez pourquoi l’autre ne va pas."],
+        deliverable: "Vous savez quelle forme choisir, et vous pouvez dire pourquoi.",
         appLink: null,
         appLinkLabel: "Ouvrir cette notion",
         brief: { version: "brief-v1", threadId: date, dayRole: "grammar", theme, mission, targets: targetWords, operation: grammarStage === "discovery" ? "discover" : grammarStage === "application" ? "apply" : "correct", sourceActivityIds: sources, successEvidence: "Les formes sont justes sans modèle visible et une règle est expliquée." },
@@ -761,25 +768,27 @@ export function planSession(
     } else if (role === "output") {
       const writing = outputSkill === "writing";
       const task = examTaskFor(examLabel, outputSkill, mission.purpose);
-      const guidance = `Situation : ${mission.situation} Tâche : ${mission.task} Réemployez au moins deux mots du jour (${words.join(", ")}) et, si la situation s’y prête, la structure du jour (${topic.title}).`;
+      const guidance = story
+        ? `${mission.situation} ${mission.task} Essayez d’y placer deux expressions du jour.`
+        : `${mission.situation} ${mission.task} Servez-vous d’au moins deux de ces mots : ${words.join(", ")}.`;
       activities.push({
         ...base,
         skill: outputSkill,
-        title: story?.titles?.output || `${writing ? "Écriture" : "Oral"} · ${mission.topic}`,
+        title: story?.titles?.output || mission.topic,
         guidance,
-        objective: writing ? "Écrire un message adapté" : "S’exprimer à l’oral",
+        objective: writing ? "Écrire à quelqu’un, pour une vraie raison" : "Parler à quelqu’un, pour une vraie raison",
         learningStage: "application",
         practiceFormat: "focused",
         category: outputSkill,
         focusItems: words,
         steps: writing
           ? [
-              "Notez deux ou trois idées pour la tâche.",
-              "Rédigez sans copier le document.",
-              "Relisez la correction et reprenez une phrase.",
+              "Pensez à deux ou trois choses que vous voulez dire.",
+              "Écrivez avec vos mots, sans reprendre ceux du document.",
+              "Lisez la correction, puis refaites une phrase.",
             ]
           : speakingWorkshopSteps,
-        deliverable: writing ? "Un message qui réalise la tâche, corrigé, avec une phrase reprise." : speakingWorkshopDeliverable,
+        deliverable: writing ? "Un texte à vous, corrigé, avec une phrase refaite." : speakingWorkshopDeliverable,
         appLink: `/${outputSkill}`,
         appLinkLabel: "Préparer cette activité",
         lessonDraft: {
@@ -796,26 +805,21 @@ export function planSession(
     } else {
       const older = exitReview.flatMap((s) => s.focusItems);
       const ages = exitReview.map((s) => daysBetween(s.date, date));
-      const olderLabel = ages.length
-        ? Math.min(...ages) === Math.max(...ages)
-          ? `il y a ${ages[0]} jours`
-          : `il y a ${Math.min(...ages)} à ${Math.max(...ages)} jours`
-        : "";
-      const guidance = `Bilan du ${date} (« ${mission.topic} ») sans aide : retrouvez les mots du jour${older.length ? ` et ceux travaillés ${olderLabel} (thème « ${exitReview[0].title.split(" : ")[0]} », le ${exitReview.map((s) => s.date).join(", ")})` : ""} en les associant à leur sens et en choisissant le mot juste dans des phrases, puis vérifiez la structure du jour (${topic.title}) en choisissant la forme correcte.`;
+      const guidance = `Que reste-t-il de tout ça ? Retrouvez sans vos notes des mots et des expressions d’aujourd’hui${older.length ? ` et d’autres, vus ${seenOn(exitReview.map((s) => s.date))}` : ""}, chacun dans une petite situation.`;
       const a: Activity = {
         ...base,
         skill: "vocabulary",
-        title: story ? `Bilan du jour · ${story.topic}` : `Bilan du jour · ${words.join(", ")}${older.length ? ` + rappel (${olderLabel})` : ""}`,
+        title: story?.titles?.recall || "Et maintenant, sans regarder",
         guidance,
-        objective: "Vérifier ce qui est acquis aujourd’hui",
+        objective: "Voir ce que vous avez retenu",
         conceptId: vocab.conceptId,
         learningStage: "recall",
         practiceFormat: "recall",
         category: "vocabulary",
         focusItems: [...words, ...older].slice(0, 10),
         reviewSourceId: exitReview[0]?.id,
-        steps: ["Répondez sans regarder vos notes.", "Vérifiez ce qui est acquis.", "Relisez l’explication de chaque erreur."],
-        deliverable: "Les mots du jour retrouvés sans aide et les erreurs comprises.",
+        steps: ["Répondez sans rien relire avant.", "Voyez ce que vous avez retenu.", "Revoyez ce qui vous a échappé."],
+        deliverable: "Vous savez ce que vous avez retenu, et ce qu’il faut revoir.",
         appLink: null,
         appLinkLabel: "Préparer cette activité",
         brief: { version: "brief-v1", threadId: date, dayRole: "exit", theme, mission, targets: { ...targetWords, words: [...words, ...older].slice(0, 10) }, operation: "retrieve", sourceActivityIds: sources, successEvidence: "Les mots du jour sont retrouvés sans aide en fin de journée.", ...(exitReview.length ? { reviewOf: exitReview.map((s, i) => ({ conceptId: s.conceptId, sourceId: s.id, introducedOn: s.date, daysSince: ages[i] })) } : {}) },
@@ -901,6 +905,9 @@ function fitted({ skill, title, guidance = "", steps = [], deliverable = "", bri
   return { title: item.title, guidance: item.guidance, steps: item.steps, deliverable: item.deliverable };
 }
 
+/** The words shown to the learner are the same from day to day; the subject and the words of the day are not. */
+export const assignmentOfDay = (a: Activity) => `${assignmentKey(a)}|${a.brief?.mission?.topic ?? ""}|${a.brief ? `${(a.focusItems ?? []).join(",")}|${a.brief.targets?.grammarTitle ?? ""}` : ""}`;
+
 export function auditProgramme(
   days: {
     dateKey: string;
@@ -941,9 +948,10 @@ export function auditProgramme(
           `Format incompatible : « ${a.title} » demande une production écrite dans une activité à réponses cliquées (${broken.join(", ")}).`,
         );
 
-      const key = assignmentKey(a);
+      const key = assignmentOfDay(a);
 
-      if (assignments.has(key))
+      // A review may be asked in the same words another day: what it asks is chosen when it is made.
+      if (assignments.has(key) && a.learningStage !== "recall")
         throw new Error(`Consigne répétée : ${a.title}`);
 
       assignments.add(key);

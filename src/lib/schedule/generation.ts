@@ -5,7 +5,7 @@ import { db } from "../db";
 import { generate, type Provider } from "../ai/client";
 import { parseJson } from "../schemas";
 import { GRAMMAR_TOPICS } from "../grammar-topics";
-import { auditProgramme, assignmentKey, grammarLaunchLink } from "./engine";
+import { auditProgramme, assignmentKey, assignmentOfDay, grammarLaunchLink } from "./engine";
 import { type Activity, type PlannerDay, readJson } from "./planner";
 import type {
   CurriculumConfig,
@@ -320,7 +320,7 @@ export function applyBatch(
           a.checked),
     ),
   );
-  const keys = new Set(history.map(assignmentKey));
+  const keys = new Set(history.map(assignmentOfDay)), texts = new Set(history.map(assignmentKey));
   for (const item of response.activities) {
     const slot = slots.find((a) => a.id === item.id);
     if (!slot || slot.skill !== item.skill)
@@ -348,8 +348,11 @@ export function applyBatch(
         "Conservez exactement les expressions prévues pour la progression et les rappels.",
       );
     // Review titles may recur; reject repeated assignment content, not labels.
-    const key = assignmentKey(item);
-    if (keys.has(key)) throw new Error(`Consigne répétée : ${item.title}`);
+    const key = assignmentOfDay({ ...slot, ...item });
+    // The engine's own sentences come back from day to day; one the AI wrote never does.
+    const own = item.guidance === slot.guidance;
+    if (own ? keys.has(key) && slot.learningStage !== "recall" : texts.has(assignmentKey(item))) throw new Error(`Consigne répétée : ${item.title}`);
+    texts.add(assignmentKey(item));
     keys.add(key);
   }
   if (options.requireMissions) checkDayMissions(

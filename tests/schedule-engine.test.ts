@@ -8,6 +8,7 @@ import {
   auditProgramme,
   competencies,
   assignmentKey,
+  assignmentOfDay,
 } from "../src/lib/schedule/engine";
 import {
   activitiesFor,
@@ -59,7 +60,8 @@ test("95-day regression: distinct assignments, one introduction, a few connected
   // Fewer, longer blocks: a 3.5-hour day has at most six steps.
   assert.ok(days.filter((d) => !d.isRestDay).every((d) => JSON.parse(d.activitiesJson).length <= 6));
   const all = items(days);
-  assert.equal(new Set(all.map(assignmentKey)).size, all.length);
+  const newWork = all.filter((a) => a.learningStage !== "recall");
+  assert.equal(new Set(newWork.map(assignmentOfDay)).size, newWork.length);
   const introductions = all.filter(
     (a) => a.learningStage === "discovery" && a.skill === "grammar",
   );
@@ -497,7 +499,9 @@ test("reviews are consolidated, never early, and labelled with the real elapsed 
       const ages = a.brief!.reviewOf!.map((r) => r.daysSince);
       assert.ok(ages.length <= 3);
       assert.ok(Math.min(...ages) >= 2);
-      assert.ok(a.title.includes(`${Math.min(...ages)}`) && a.title.includes(`${Math.max(...ages)}`));
+      // Said as a date, never as a count of days or a computer date.
+      assert.match(a.guidance!, /\ble \d{1,2}(?:er)? /u);
+      assert.doesNotMatch(`${a.title} ${a.guidance} ${a.objective}`, /\d{4}-\d\d|il y a \d+|Rappel|Bilan/u);
     }
   assert.ok(reviews > 30);
   // At most two short review blocks a day.

@@ -41,7 +41,7 @@ const daySchema = z.object({
   words: z.array(line(2, 80)).min(LEAST_WORDS).max(14),
   grammar: z.string().optional().catch(undefined),
   link: line(3, 300).nullish().transform((value) => value ?? undefined).catch(undefined),
-  titles: z.object({ input: line(5, 90), vocabulary: line(5, 90), grammar: line(5, 90), output: line(5, 90) }).partial().catch({}),
+  titles: z.object({ input: line(5, 90), vocabulary: line(5, 90), grammar: line(5, 90), output: line(5, 90), recall: line(5, 90) }).partial().catch({}),
 });
 
 const data = (value: unknown) => JSON.stringify(value);
@@ -86,11 +86,11 @@ Rien ne dit si l’élève est un homme ou une femme : pas de participe ni d’a
 - words : ${WORDS_ASKED} expressions que cette situation demande vraiment et qu’un adulte B2 dit tous les jours, en groupes de mots (« tomber en panne », « ça tombe mal », « se mettre d’accord sur »), les plus utiles d’abord ; à l’infinitif pour un verbe, avec l’article pour un nom. Chacune resservira dans dix autres situations : essaie-la ailleurs, et si elle ne vaut que pour cette histoire (« la neige artificielle », « descendre son sapin »), prends-en une autre. Pas de mot isolé évident, pas d’expression rare, jamais deux fois la même d’un jour à l’autre.
 - grammar : l’id d’UNE notion de la liste, celle dont la tâche ou le document du jour a naturellement besoin. « reste » est le nombre de jours qu’il lui faut encore : ne la choisis pas plus souvent. Finis d’abord celles déjà commencées, laisse un ou deux jours entre deux passages de la même, et n’en ouvre pas plus de trois à la fois.
 - link : ce que ce jour reprend d’un autre ou prépare, sinon null.
-- titles : le titre de chaque activité du jour, court et concret, qui donne envie : input (le document), vocabulary, grammar, output. Jamais « Vocabulaire : … » ni le nom de la compétence ; aucun titre ne révèle la fin.
+- titles : le titre de chaque activité du jour, court et concret, qui donne envie : input (le document), vocabulary, grammar, output, recall (les dix dernières minutes : retrouver de mémoire les expressions de la journée ; un titre différent chaque jour, qui rappelle l’histoire). On y parle à l’élève comme un ami, jamais comme un programme : ni « Vocabulaire : … », ni « Rappel », ni « Bilan », ni le nom de la compétence ; aucun titre ne révèle la fin.
 
 NOTIONS : ${data([...points.values()].map(({ id, title, left, begun }) => ({ id, notion: title, reste: left, ...(begun ? { commencée: true } : {}) })))}
 ${request.before.length ? `JOURS PRÉCÉDENTS, sujets à ne pas refaire : ${data(request.before.slice(-24))}\n` : ""}${request.recentWords.length ? `EXPRESSIONS DÉJÀ APPRISES, jamais dans words : ${data(request.recentWords.slice(-140))}\n` : ""}${again?.kept.length ? `JOURS DÉJÀ ÉCRITS autour de ceux-ci, à ne pas refaire : ${data(again.kept.map(({ date, topic, situation, words, grammarTopicId }) => ({ date, topic, situation, words, grammar: grammarTopicId })))}\n` : ""}${again ? `UNE PREMIÈRE VERSION DE CES JOURS A ÉTÉ REFUSÉE : ${again.faults.join(" ; ")}. Écris-en une autre.\n` : ""}
-Réponds sans utiliser d’outil. JSON uniquement : {"days":[{"date":"AAAA-MM-JJ","topic":"…","setting":"…","situation":"…","document":{"kind":"…","who":"…","facts":["…"]},"task":"…","twist":null,"words":["…"],"grammar":"id","link":null,"titles":{"input":"…","vocabulary":"…","grammar":"…","output":"…"}}]}`;
+Réponds sans utiliser d’outil. JSON uniquement : {"days":[{"date":"AAAA-MM-JJ","topic":"…","setting":"…","situation":"…","document":{"kind":"…","who":"…","facts":["…"]},"task":"…","twist":null,"words":["…"],"grammar":"id","link":null,"titles":{"input":"…","vocabulary":"…","grammar":"…","output":"…","recall":"…"}}]}`;
 }
 
 const near = (a: string, b: string) => {
