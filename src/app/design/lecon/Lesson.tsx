@@ -4,13 +4,15 @@
 import { createContext, useContext, useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import SurfaceButton from "@/components/ui/SurfaceButton";
 import TooltipButton from "@/components/ui/TooltipButton";
-import { BackIcon, CloseIcon, CompareIcon, CorrectIcon, DialogueIcon, FormulaIcon, HintIcon, IdeaIcon, LessonIcon, NextIcon, PlayIcon, PreviousIcon, RefreshIcon, RuleIcon, SentenceIcon, TenseIcon, TranslateIcon, TrapIcon, VerbConstructionIcon, iconSize } from "@/components/ui/icons";
+import { AddIcon, BackIcon, ConfirmIcon, CloseIcon, CompareIcon, CorrectIcon, DialogueIcon, FormulaIcon, HintIcon, IdeaIcon, LessonIcon, ListenIcon, NextIcon, PlayIcon, PreviousIcon, RefreshIcon, RuleIcon, SentenceIcon, TenseIcon, TranslateIcon, TrapIcon, VerbConstructionIcon, iconSize } from "@/components/ui/icons";
 import h from "@/components/vocabulary/words/Head.module.css";
+import { playFrenchAudio } from "@/lib/audioSettings";
 import bank from "./bank.json";
 import lesson from "./lesson.json";
 import scene2 from "./scene-2.json";
 import sheet from "./sheet.json";
 import tables from "./tables.json";
+import { SENTENCES, SHAPES, SITUATIONS, TELL } from "./use";
 import s from "./Lesson.module.css";
 
 type Two = { fr: string; en: string };
@@ -63,10 +65,12 @@ function Learn({ onSheet }: { onSheet: () => void }) {
   useEffect(() => setAsked(draw(bank, 4)), []);
   const renew = () => { setWhich(1 - which); setGuess(null); setAsked(draw(bank, 4)); };
   const steps: { name: Two; body: ReactNode }[] = [
-    { name: scene.place, body: <ol className={s.talk} key={which}>{scene.scene.map((line, at) => <li key={at} data-side={line.who === scene.scene[0].who ? "left" : "right"} style={{ "--n": at } as CSSProperties}><small>{line.who}</small><Fr t={line} size="small" /></li>)}</ol> },
+    { name: scene.place, body: <ol className={s.talk} key={which}>{scene.scene.map((line, at) => <li key={at} data-side={line.who === scene.scene[0].who ? "left" : "right"} style={{ "--n": at } as CSSProperties}><small>{line.who}</small><Fr t={line} size="small" /><Hear text={line.fr} /></li>)}</ol> },
     { name: scene.guess.question, body: <Choice key={which} options={scene.guess.options.map((option, at) => <Say key={at} t={option} />)} answer={scene.guess.answer} why={why} picked={guess} onPick={setGuess} /> },
     { name: { fr: "La règle", en: "The rule" }, body: <Story /> },
     { name: { fr: "Quelle différence ?", en: "What’s the difference?" }, body: <Pair pair={sheet.compare[0]} /> },
+    { name: { fr: "On le construit", en: "How to build it" }, body: <Together /> },
+    { name: { fr: "On fait des phrases", en: "Make sentences" }, body: <Sentences /> },
     { name: { fr: "Remettez dans l’ordre", en: "Put it in order" }, body: <Build tasks={lesson.practice.build} /> },
     { name: { fr: "Choisissez", en: "Choose" }, body: <Quiz questions={asked} /> },
     { name: { fr: "Attention", en: "Watch out" }, body: <Trap trap={sheet.traps[0]} /> },
@@ -123,18 +127,90 @@ const Story = () => <div className={s.story}><ol>{sheet.idea.steps.slice(0, 2).m
 const Pair = ({ pair }: { pair: (typeof sheet.compare)[number] }) => <div className={s.pair}>{([[pair.a, pair.aSpot, pair.aSays], [pair.b, pair.bSpot, pair.bSays]] as const).map(([sentence, spot, says], at) => <div key={at}><Fr t={sentence} /><Line spot={spot as Spot} /><p className={s.text}><Say t={says} /></p></div>)}</div>;
 const Trap = ({ trap }: { trap: (typeof sheet.traps)[number] }) => <div className={s.trap}><p data-state="wrong" lang="fr"><CloseIcon {...lg} /><s>{tight(trap.wrong).replace(/\*/g, "")}</s></p><p data-state="right" lang="fr"><CorrectIcon {...lg} />{tight(trap.right).replace(/\*/g, "")}</p><p className={s.text}><Say t={trap.why} /></p><p className={s.text} data-trick=""><HintIcon {...lg} /><Say t={trap.trick} /></p></div>;
 
+/** Says a French sentence with the learner's own voice settings. */
+function Hear({ text }: { text: string }) {
+  const [on, setOn] = useState(false);
+  return <TooltipButton tooltip="Écouter" aria-label={`Écouter : ${text.replace(/\*/g, "")}`} className={s.hear} data-playing={on || undefined} onClick={async () => { setOn(true); try { await playFrenchAudio(text.replace(/\*/g, ""), { source: { title: "Leçon" } }); } catch { /* the sentence is still there to read */ } finally { setOn(false); } }}><ListenIcon {...lg} /></TooltipButton>;
+}
+
+/* ---- Formation: how the forms are made, before the table that lists them. ---- */
+const HELPERS = { avoir: { start: "av", cut: "ons", base: "av", odd: false }, être: { start: "sommes", cut: "", base: "ét", odd: true } } as const;
+type Helper = keyof typeof HELPERS;
+const PEOPLE = [["je", "ais"], ["tu", "ais"], ["elle", "ait"], ["nous", "ions"], ["vous", "iez"], ["elles", "aient"]] as const;
+const FAMILIES = [["parl", "er", "é"], ["fin", "ir", "i"], ["attend", "re", "u"]] as const;
+const ODD = [["faire", "fait"], ["prendre", "pris"], ["mettre", "mis"], ["voir", "vu"], ["lire", "lu"], ["dire", "dit"], ["écrire", "écrit"], ["avoir", "eu"], ["être", "été"], ["venir", "venu"], ["ouvrir", "ouvert"], ["recevoir", "reçu"]] as const;
+const MADE: { verb: string; helper: Helper; stem: string; end: string }[] = [{ verb: "parler", helper: "avoir", stem: "parl", end: "é" }, { verb: "finir", helper: "avoir", stem: "fin", end: "i" }, { verb: "prendre", helper: "avoir", stem: "pris", end: "" }, { verb: "partir", helper: "être", stem: "part", end: "i" }, { verb: "venir", helper: "être", stem: "ven", end: "u" }];
+const Plus = () => <AddIcon {...lg} className={s.plus} />;
+/** Where the base comes from: « nous avons » loses its end, and six other ends take its place. */
+function Base() {
+  const [helper, setHelper] = useState<Helper>("avoir"), one = HELPERS[helper];
+  return (
+    <div className={s.make} key="base">
+      <div role="group" aria-label="Avoir ou être">{(["avoir", "être"] as const).map((id) => <SurfaceButton key={id} lang="fr" aria-pressed={helper === id} onClick={() => setHelper(id)}>{id}</SurfaceButton>)}</div>
+      <p className={s.text}><Say t={one.odd ? { fr: "Être est à part. La base est ét-.", en: "Être is the odd one out. Its base is ét-." } : { fr: "Prenez « nous » au présent. Enlevez -ons.", en: "Take the “nous” form of the present. Drop -ons." }} /></p>
+      <div className={s.sum} lang="fr" key={helper}><span>nous {one.odd ? <s>sommes</s> : <>{one.start}<s>{one.cut}</s></>}</span><NextIcon {...lg} className={s.plus} /><b>{one.base}-</b></div>
+      <p className={s.text}><Say t={{ fr: "Ajoutez la fin.", en: "Add the ending." }} /></p>
+      <ul className={s.ends} lang="fr">{PEOPLE.map(([who, end], at) => <li key={who} style={{ "--n": at } as CSSProperties}><small>{who === "je" ? "j’" : who}</small><b>{one.base}<mark>{end}</mark></b></li>)}</ul>
+    </div>
+  );
+}
+function Participles() {
+  return (
+    <div className={s.make}>
+      <p className={s.text}><Say t={{ fr: "Changez la fin du verbe.", en: "Change the end of the verb." }} /></p>
+      <ul className={s.families} lang="fr">{FAMILIES.map(([stem, from, to]) => <li key={from}><span>{stem}<s>{from}</s></span><NextIcon {...lg} className={s.plus} /><b>{stem}<mark>{to}</mark></b></li>)}</ul>
+      <p className={s.text}><Say t={{ fr: "Ceux-là, retenez-les.", en: "Learn these by heart." }} /></p>
+      <ul className={s.odd} lang="fr">{ODD.map(([verb, form]) => <li key={verb}><small>{verb}</small><b>{form}</b></li>)}</ul>
+    </div>
+  );
+}
+/** The three pieces put together, for the person and the verb one chooses. */
+function Together() {
+  const [who, setWho] = useState(0), [which, setWhich] = useState(0), verb = MADE[which], [person, end] = PEOPLE[who], agree = verb.helper === "être" ? { elle: "e", nous: "s", elles: "es", je: "", tu: "", vous: "s" }[person] : "";
+  return (
+    <div className={s.make}>
+      <div role="group" aria-label="Verbe">{MADE.map((one, at) => <SurfaceButton key={one.verb} lang="fr" aria-pressed={which === at} onClick={() => setWhich(at)}>{one.verb}</SurfaceButton>)}</div>
+      <div role="group" aria-label="Personne">{PEOPLE.map(([one], at) => <SurfaceButton key={one} lang="fr" aria-pressed={who === at} onClick={() => setWho(at)}>{one}</SurfaceButton>)}</div>
+      <ol className={s.pieces} lang="fr" key={`${who}${which}`}>
+        <li><b>{person === "je" ? "j’" : person}</b><small>qui ?</small></li>
+        <li data-key=""><b>{HELPERS[verb.helper].base}<mark>{end}</mark></b><small>{verb.helper} : base + fin</small></li>
+        <li data-key=""><b>{verb.stem}<mark>{verb.end}{agree}</mark></b><small>{verb.verb}{agree ? ` + ${agree}` : ""}</small></li>
+      </ol>
+      <p className={s.fr} data-size="big" lang="fr"><b>{person === "je" ? "J’" : person[0].toUpperCase() + person.slice(1) + " "}<mark>{HELPERS[verb.helper].base}{end} {verb.stem}{verb.end}{agree}</mark>.</b></p>
+    </div>
+  );
+}
+function Formation() {
+  const [part, setPart] = useState(0), Part = [Base, Participles, Together][part];
+  return <div className={s.formation}><div className={s.parts} role="tablist" aria-label="Formation">{["avoir ou être", "le participe", "ensemble"].map((name, at) => <SurfaceButton key={name} role="tab" aria-selected={part === at} onClick={() => setPart(at)}><i>{at + 1}</i>{name}</SurfaceButton>)}</div><Part key={part} /></div>;
+}
+/** New sentences each time: these are Luna's, the explanation never depends on them. */
+function Examples() {
+  const [which, setWhich] = useState(0);
+  return <div className={s.when}><ul key={which}>{scenes[which].examples.map((one, at) => <li key={at} data-wide="" style={{ "--n": at } as CSSProperties}><Fr t={one} size="small" /><Hear text={one.fr} /></li>)}</ul><SurfaceButton className={s.quiet} data-start="" onClick={() => setWhich(1 - which)}><RefreshIcon {...md} />D’autres phrases</SurfaceButton></div>;
+}
+
 /* ---- La fiche: everything, one chapter at a time, to come back to. ---- */
-const CHAPTERS = [["idea", "L’idée", IdeaIcon], ["when", "Quand ?", TenseIcon], ["compare", "Comparer", CompareIcon], ["formulas", "Formules", FormulaIcon], ["verbs", "Conjugaison", VerbConstructionIcon], ["choices", "Règles", RuleIcon], ["traps", "Pièges", TrapIcon], ["tips", "Astuces", HintIcon], ["english", "Et en anglais ?", TranslateIcon]] as const;
+const GROUPS = [
+  ["Le sens", [["idea", "L’idée", IdeaIcon], ["when", "Quand ?", TenseIcon], ["compare", "Comparer", CompareIcon], ["english", "Et en anglais ?", TranslateIcon]]],
+  ["La forme", [["formation", "Formation", AddIcon], ["verbs", "Conjugaison", VerbConstructionIcon], ["formulas", "Phrases", FormulaIcon], ["choices", "Règles", RuleIcon]]],
+  ["La pratique", [["use", "En situation", DialogueIcon], ["examples", "Exemples", SentenceIcon], ["traps", "Pièges", TrapIcon], ["tips", "Astuces", HintIcon], ["recall", "Se tester", ConfirmIcon]]],
+] as const;
+const CHAPTERS = GROUPS.flatMap(([, list]) => [...list]);
 function Sheet() {
   const [chapter, setChapter] = useState<string>("idea"), [at, setAt] = useState(0);
-  const many = ({ compare: sheet.compare.length, choices: sheet.choices.length, traps: sheet.traps.length, tips: sheet.tips.length } as Record<string, number>)[chapter];
+  const many = ({ compare: sheet.compare.length, choices: sheet.choices.length, traps: sheet.traps.length, tips: sheet.tips.length, use: SITUATIONS.length } as Record<string, number>)[chapter];
   const [, name] = CHAPTERS.find(([id]) => id === chapter)!, rule = sheet.choices[at], tip = sheet.tips[at];
-  const title: Record<string, Two | undefined> = { choices: rule?.name, tips: tip?.name };
+  const title: Record<string, Two | undefined> = { choices: rule?.name, tips: tip?.name, use: SITUATIONS[at]?.where };
   const body: Record<string, () => ReactNode> = {
-    idea: () => <Story />,
+    idea: () => <><Story /><p className={s.before}>À revoir avant{[["passe-compose", "Passé composé"], ["imparfait", "Imparfait"]].map(([id, label]) => <SurfaceButton key={id} href={`/grammar?topicId=${id}`}>{label}</SurfaceButton>)}</p></>,
     when: () => <When />,
     compare: () => <Pair pair={sheet.compare[at]} />,
-    formulas: () => <Formulas />,
+    formation: () => <Formation />,
+    examples: () => <Examples />,
+    formulas: () => <Sentences />,
+    use: () => <Situation one={SITUATIONS[at]} />,
+    recall: () => <Recall />,
     verbs: () => <Verbs />,
     choices: () => <div className={s.form}><p className={s.text}><Say t={rule.rule} /></p><ul>{rule.examples.map((one) => <li key={one.fr}><Fr t={one} /></li>)}</ul><p className={s.words} lang="fr">{rule.words.map((word) => <span key={word}>{word}</span>)}</p></div>,
     traps: () => <Trap trap={sheet.traps[at]} />,
@@ -143,7 +219,7 @@ function Sheet() {
   };
   return (
     <section className={s.book} aria-label="La fiche">
-      <nav aria-label="Sommaire de la fiche">{CHAPTERS.map(([id, label, Mark]) => <SurfaceButton key={id} aria-current={chapter === id ? "true" : undefined} onClick={() => { setChapter(id); setAt(0); }}><Mark {...lg} />{label}</SurfaceButton>)}</nav>
+      <nav aria-label="Sommaire de la fiche">{GROUPS.map(([group, list]) => <div key={group} role="group" aria-label={group}><p>{group}</p>{list.map(([id, label, Mark]) => <SurfaceButton key={id} aria-current={chapter === id ? "true" : undefined} onClick={() => { setChapter(id); setAt(0); }}><Mark {...lg} />{label}</SurfaceButton>)}</div>)}</nav>
       <article key={chapter}>
         <header><h2>{title[chapter] ? <Say t={title[chapter]!} /> : name}</h2>{many > 1 && <Pager at={at} of={many} go={setAt} />}</header>
         <div key={at}>{body[chapter]()}</div>
@@ -162,16 +238,36 @@ function When() {
   const [no, setNo] = useState(false);
   return <div className={s.when}><div role="group" aria-label="Quand"><SurfaceButton aria-pressed={!no} onClick={() => setNo(false)}>Plus-que-parfait</SurfaceButton><SurfaceButton aria-pressed={no} onClick={() => setNo(true)}>Un autre temps</SurfaceButton></div><ul key={String(no)}>{(no ? sheet.notWhen : sheet.uses).map((one, index) => <li key={index} style={{ "--n": index } as CSSProperties}><p className={s.text}><Say t={one.when} />{"use" in one && <small>{String(one.use)}</small>}</p><Fr t={one.example} size="small" /></li>)}</ul></div>;
 }
-const NAMES: Record<string, string> = { "Début de la négation": "ne", "Fin de la négation": "pas, jamais", "Avoir à l'imparfait": "avoir, imparfait", "Être à l'imparfait": "être, imparfait", "Participe passé": "participe passé", "Participe passé au féminin pluriel": "participe passé + es", "À cette personne": "pronom", "Pronom du verbe": "pronom", "Début de la question": "question", Sujet: "sujet", Déjà: "déjà", "La suite": "la suite" };
-function Formulas() {
-  const [at, setAt] = useState(0), { formulas } = lesson.sheet, one = formulas[at];
+/** One sentence, turned into a no, a never, a question: what is added stands out, the verb stays put. */
+function Sentences() {
+  const [at, setAt] = useState(0), [shape, setShape] = useState<(typeof SHAPES)[number]>("oui"), one = SENTENCES[at], now = one.fr[shape] ? shape : "oui", pieces = one.fr[now]!, said = pieces.reduce((text, piece) => text + (text && !/’$/.test(text) ? " " : "") + piece.replace(/^[+*]/, ""), "");
   return (
-    <div className={s.formulas}>
-      <div role="group" aria-label="Formules">{formulas.map((formula, index) => <SurfaceButton key={index} aria-pressed={index === at} onClick={() => setAt(index)}>{["avoir", "être", "jamais", "déjà ?", "ne… pas", "se lever"][index]}</SurfaceButton>)}</div>
-      <ol key={at}>{one.blocks.map((block, index) => <li key={index} data-key={/imparfait|Participe|participe/.test(block.label.fr) || undefined} style={{ "--n": index } as CSSProperties}><b lang="fr">{tight(block.word)}</b><small>{NAMES[block.label.fr] ?? <Say t={block.label} />}</small></li>)}</ol>
-      <Fr t={{ fr: one.fr, en: one.en }} />
+    <div className={s.make}>
+      <div role="group" aria-label="Verbe">{SENTENCES.map((item, index) => <SurfaceButton key={item.name} lang="fr" aria-pressed={at === index} onClick={() => setAt(index)}>{item.name}</SurfaceButton>)}</div>
+      <div className={s.shapes} role="radiogroup" aria-label="Forme de la phrase">{SHAPES.filter((item) => one.fr[item]).map((item) => <SurfaceButton key={item} role="radio" aria-checked={now === item} onClick={() => setShape(item)}>{{ oui: "Oui", non: "Non", jamais: "Jamais", question: "Question", pronom: "Avec un pronom" }[item]}</SurfaceButton>)}</div>
+      <ol className={s.track} lang="fr" key={`${at}${now}`}>{pieces.map((piece, index) => <li key={index} data-kind={piece[0] === "+" ? "added" : piece[0] === "*" ? "verb" : undefined}>{piece.replace(/^[+*]/, "")}</li>)}</ol>
+      <div className={s.told}><span>{<Say t={TELL[now]} />}</span><Hear text={said} /></div>
+      <Only>{one.en[now]}</Only>
     </div>
   );
+}
+/** Something that only shows with English on. */
+const Only = ({ children }: { children: ReactNode }) => (useContext(English) ? <p className={s.text} data-soft="" lang="en">{children}</p> : null);
+/** What it is for in a real day: a thing to say, three ways to begin, and one way to do it. */
+function Situation({ one }: { one: (typeof SITUATIONS)[number] }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <div className={s.make}>
+      <p className={s.text}><Say t={one.task} /></p>
+      {open ? <blockquote className={s.model}><Fr t={one.model} /><Hear text={one.model.fr} /></blockquote> : <ul className={s.starts} lang="fr">{one.starts.map((start) => <li key={start}>{lit(tight(start))}</li>)}</ul>}
+      <SurfaceButton className={s.go} onClick={() => setOpen(!open)}>{open ? "Cacher l’exemple" : "Voir un exemple"}<i>{open ? <BackIcon {...lg} /> : <SentenceIcon {...lg} />}</i></SurfaceButton>
+    </div>
+  );
+}
+function Recall() {
+  const [asked, setAsked] = useState(bank.slice(0, 5));
+  useEffect(() => setAsked(draw(bank, 5)), []);
+  return <div className={s.recall}><Quiz questions={asked} /><SurfaceButton className={s.quiet} onClick={() => setAsked(draw(bank, 5))}><RefreshIcon {...md} />D’autres questions</SurfaceButton></div>;
 }
 function Verbs() {
   const [at, setAt] = useState(0), [she, setShe] = useState(false), table = tables[at], agrees = table.auxiliary === "être";
