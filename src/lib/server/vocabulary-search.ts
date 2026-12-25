@@ -2,7 +2,7 @@
 import { z } from "zod";
 import { cleanLexicalText } from "@/lib/french-expression-text";
 import { generate, providers } from "@/lib/ai/client";
-import { safeParseGeneratedJson } from "@/lib/ai/validated-json";
+import { parseClosedJson } from "@/lib/ai/parse-generated-json";
 import { FRENCH_CORPUS } from "@/lib/corpus";
 import { db } from "@/lib/db";
 import { addFrenchInflections, analyzeFrenchForm } from "@/lib/french-morphology";
@@ -23,8 +23,10 @@ import {
   completeLookupFamily,
   familyTargets,
   findFamilyEntry,
+  UNREADABLE_CARD,
   validateComplete,
   validateCore,
+  withEmptySectionsSaid,
 } from "@/lib/vocabulary-cards";
 import {
   linkVocabularyFamilies,
@@ -384,7 +386,8 @@ export async function generateCardTheOldWay(body: SearchBody): Promise<{ prompt:
 
   const knownFamilyCards = await readVocabularyCatalog();
   const sourceAnalyses = await analyzeFrenchForm(withoutArticle(body.query));
-  const generationSchema = resultSchema.superRefine((result, context) => {
+  const said = resultSchema.transform((result) => ({ ...result, word: withEmptySectionsSaid(result.word), familyEntries: result.familyEntries.map(withEmptySectionsSaid) }));
+  const generationSchema = said.superRefine((result, context) => {
     if (body.provider !== "manual" && !body.response) {
       try {
         validateCore(result.word);
@@ -425,7 +428,23 @@ Crée la famille utile en UNE réponse : word est l'entrée demandée; familyEnt
       feature: "word-card",
       task: "vocabulary-card",
     }));
-  const decode = (text: string) => safeParseGeneratedJson(generationSchema, text);
+  /** Null when the answer could not be read as an object at all. */
+  const read = (text: string): { value: unknown } | null => {
+    try {
+      return { value: parseClosedJson(text) };
+    } catch {
+      return null;
+    }
+  };
+  /** Asked again as at first: showing the AI its own broken text makes it break again. */
+  const readable = async (text: string) => {
+    for (let attempt = 0; !read(text) && attempt < 2 && body.provider !== "manual" && !body.response; attempt++)
+      text = await generate(body.provider, `${prompt}\n${verbInstructions}${UNREADABLE_CARD}`, { feature: "word-card", task: "vocabulary-card" });
+    if (!read(text)) throw new Error("La réponse de l’IA n’a pas pu être lue, plusieurs fois de suite. Rien n’a été enregistré : réessayez.");
+    return text;
+  };
+  const decode = (text: string) => generationSchema.safeParse(read(text)!.value);
+  raw = await readable(raw);
   let parsed = decode(raw);
   // Repair incomplete model output before saving; never relax verb validation.
   for (
@@ -452,7 +471,7 @@ Crée la famille utile en UNE réponse : word est l'entrée demandée; familyEnt
       `${prompt}\n${verbInstructions}\n${repairInstruction} Erreurs de validation : ${JSON.stringify(parsed.error.issues)}. Fiche à corriger : ${raw}`,
       { feature: "word-card", task: "vocabulary-card" },
     );
-    parsed = decode(raw);
+    parsed = decode((raw = await readable(raw)));
   }
   if (!parsed.success) throw parsed.error;
   const result = parsed.data;

@@ -2,6 +2,15 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 2.0.17+1 — 2026-12-25
+
+In development.
+
+### Fixed
+
+- **Word cards no longer fail over a missing sentence.** When the AI found no synonym, no opposite or no related word and forgot to say why, the whole card was thrown away. The app now says it itself and keeps the card.
+- **An answer that can’t be read is asked for again**, up to twice, instead of losing the card. A forgotten bracket at the end is put back at once.
+
 ## 2.0.16 — 2026-12-25
 
 Grammar and vocabulary rebuilt, a programme that writes each day as a story, long activities shaped like the TCF and the TEF, and people who talk like people. Includes 2.0.15, which was never published on its own.

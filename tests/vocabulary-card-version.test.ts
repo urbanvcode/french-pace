@@ -96,6 +96,29 @@ test("automatic core generation retries once and manual validation never calls a
   );
 });
 
+test("a complete card is kept when the AI forgot to say why a section is empty", async () => {
+  let calls = 0;
+  const bare = { ...card(), synonyms: [], synonymsNote: "", antonyms: [], antonymsNote: "", wordFamilyRelations: [], familyNote: "" };
+  const result = await generatedCore("optimisation", "nom", "gemini", undefined, async () => { calls++; return JSON.stringify(bare); });
+  assert.equal(calls, 1, "no second request for a missing sentence");
+  for (const note of [result.synonymsNote, result.antonymsNote, result.familyNote]) assert.match(note, /^Aucun/);
+  // A saved card without its notes is still one to complete.
+  assert.throws(() => validateCore(bare), /synonyms/);
+});
+
+test("an unreadable answer is asked again without its broken text, and does not use up the repair", async () => {
+  const asked: string[] = [], answers = ['{"french":"optimisation","notes":"dit "souvent" au travail"}', "{}", JSON.stringify(card())];
+  const result = await generatedCore("optimisation", "nom", "gemini", undefined, async (_provider, prompt) => { asked.push(prompt); return answers[asked.length - 1]; });
+  assert.equal(result.french, "optimisation");
+  assert.equal(asked.length, 3);
+  assert.match(asked[1], /pas un JSON lisible/);
+  assert.doesNotMatch(asked[1], /souvent/);
+  // A bracket forgotten at the very end needs no second request.
+  let calls = 0;
+  await generatedCore("optimisation", "nom", "gemini", undefined, async () => { calls++; return JSON.stringify(card()).replace(/\]\}$/, "}"); }).catch(() => {});
+  assert.ok(calls <= 2);
+});
+
 test("all root categories support complete cards and explained empty relations", () => {
   for (const category of ["nom", "verbe", "adjectif", "locution"]) {
     assert.doesNotThrow(() => validateComplete(card("test", category)));

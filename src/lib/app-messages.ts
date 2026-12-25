@@ -11,6 +11,13 @@ export const told = (change: AppChange, english: boolean): Told => (english ? ch
 const activities = "/flashcards?tab=activities";
 export const APP_MESSAGES: AppMessage[] = [
   {
+    version: "2.0.17+1", date: "2026-12-25", title: "Des fiches qui aboutissent", en: "Word cards that get there",
+    changes: [
+      { drawing: "words", tone: "var(--skill-vocabulary)", title: "Des fiches qui aboutissent", text: "Une fiche complète n’est plus perdue pour un petit détail oublié.", more: "Deux erreurs faisaient échouer la création d’un mot. Elles sont corrigées, grâce à vos signalements.", points: [["Rien à dire ?", "Pas de synonyme ni de famille : la fiche le dit et reste."], ["Une réponse illisible", "L’application la redemande toute seule."], ["Vos mots", "Un mot qui a échoué peut être demandé à nouveau."]], href: "/vocabulary", go: "Ouvrir Vocabulaire",
+        en: { title: "Word cards that get there", text: "A complete card is no longer lost over a small missing detail.", more: "Two errors stopped a word from being made. Both are fixed, thanks to your reports.", points: [["Nothing to say?", "No synonym, no family: the card says so and stays."], ["An unreadable answer", "The app asks for it again on its own."], ["Your words", "A word that failed can be asked for again."]], go: "Open Vocabulary" } },
+    ],
+  },
+  {
     version: "2.0.16", date: "2026-12-25", title: "La grammaire, enfin claire", en: "Grammar that makes sense",
     changes: [
       { drawing: "lesson", tone: "var(--skill-grammar)", title: "Des leçons qu’on comprend", text: "Une scène, une idée à la fois, puis une fiche à garder. En français simple, ou en anglais.", more: "Les leçons de grammaire repartent de zéro. Vous voyez d’abord, vous devinez, puis la règle tient en une phrase.", points: [["Comprendre", "Une scène, un choix, le piège : dix petites étapes."], ["La fiche", "Formation, conjugaison, phrases, astuces : tout pour y revenir."], ["Exercices", "Vos séries à gauche, une question à la fois à droite."]], href: "/grammar", go: "Ouvrir Grammaire",

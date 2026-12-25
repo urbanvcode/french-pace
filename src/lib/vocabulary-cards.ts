@@ -4,7 +4,7 @@ import { db } from "./db";
 import { findCatalogEntry, reuseVocabularyCard } from "./vocabulary-catalog";
 import { lexicalKey } from "./lexical-match";
 import { generate, type Provider } from "./ai/client";
-import { parseJson } from "./schemas";
+import { parseClosedJson } from "./ai/parse-generated-json";
 import { addFrenchInflections } from "./french-morphology";
 import {
   rawWordDetailsSchema,
@@ -41,6 +41,25 @@ export async function findFamilyEntry(french: string, category: string) {
   }
   return compatible;
 }
+const derivativesOf = (details: WordDetails) =>
+  details.wordFamilyRelations.filter((item) => !["forme_feminine", "forme_masculine"].includes(item.relationType) && normalizeWord(item.form) !== normalizeWord(details.french));
+
+/** A new card whose empty sections say so. The AI often finds nothing and forgets to write why: that costs one
+ * sentence, never the whole card (GitHub issues 1 and 2, 25 Dec 2026). Only for a card just written: on a saved one,
+ * an unexplained empty section is what tells the app to complete it. */
+export function withEmptySectionsSaid(input: WordDetails): WordDetails {
+  const { details } = coreIssues(structuredClone(input));
+  return {
+    ...details,
+    ...(!details.synonyms.length && !details.synonymsNote.trim() ? { synonymsNote: "Aucun synonyme proche n’a été retenu pour ce sens." } : {}),
+    ...(!details.antonyms.length && !details.antonymsNote.trim() ? { antonymsNote: "Aucun contraire net n’a été retenu pour ce sens." } : {}),
+    ...(!derivativesOf(details).length && !details.familyNote.trim() ? { familyNote: "Aucun autre mot de la famille n’a été retenu pour ce sens." } : {}),
+  };
+}
+/** After an answer that could not be read at all: the same request again, without showing the AI its own broken text. */
+export const UNREADABLE_CARD =
+  "\nTa réponse précédente n’était pas un JSON lisible. Réponds uniquement avec l’objet JSON complet : chaque accolade et chaque crochet refermés, aucun guillemet droit à l’intérieur d’un texte (utilise « »), aucune virgule en trop.";
+
 /** The content rules a card must meet, each named by the field that breaks it, so a repair
  * can resend only that field. Returns the card with self-references removed. */
 export function coreIssues(details: WordDetails) {
@@ -83,11 +102,7 @@ export function coreIssues(details: WordDetails) {
       message:
         "Un terme ne peut pas être à la fois synonyme et antonyme dans ce sens.",
     });
-  const derivatives = details.wordFamilyRelations.filter(
-    (item) =>
-      !["forme_feminine", "forme_masculine"].includes(item.relationType) &&
-      normalizeWord(item.form) !== normalizeWord(details.french),
-  );
+  const derivatives = derivativesOf(details);
   if (derivatives.some((item) => !item.partOfSpeech))
     issues.push({
       field: "wordFamilyRelations",
@@ -170,12 +185,12 @@ export async function generatedCore(
   reference?: { english: string; definitionFrench: string | null },
 ) {
   const prompt = cardPrompt(french, category, reference);
-  let correction = "";
+  let correction = "", unreadable = false;
   for (let attempt = 0; attempt < 2; attempt++) {
     // Provider failures are not invalid content and must not trigger another paid request.
     const output = response ?? (await call(provider, prompt + correction));
     try {
-      const details = validateCore(parseJson(output));
+      const details = validateCore(withEmptySectionsSaid(wordDetailsSchema.parse(parseClosedJson(output))));
       if (
         normalizeWord(details.french) !== normalizeWord(french) ||
         (category && category !== details.partOfSpeech)
@@ -185,6 +200,13 @@ export async function generatedCore(
         );
       return wordDetailsSchema.parse(await addFrenchInflections(details));
     } catch (error) {
+      // An answer that can’t be read says nothing about the card: asked once more, on top of the one repair.
+      if (!response && !unreadable && error instanceof SyntaxError) {
+        unreadable = true;
+        correction = UNREADABLE_CARD;
+        attempt--;
+        continue;
+      }
       if (response || attempt) throw error;
       correction = `\nCorrige cette erreur dans une réponse complète : ${error instanceof Error ? error.message : String(error)}`;
     }
@@ -240,7 +262,7 @@ export async function upgradeCore(
     const output =
       response ?? (await call(provider, coreUpgradePrompt(plan) + correction));
     try {
-      const patch = parseJson(output) as Record<string, unknown>;
+      const patch = parseClosedJson(output) as Record<string, unknown>;
       const additions = Object.fromEntries(
         plan.fields
           .filter((field) => Object.prototype.hasOwnProperty.call(patch, field))
@@ -364,7 +386,7 @@ export async function generatedFamilyBatch(
         " Pour une entrée avec onlyFields, fournis french et uniquement les sections demandées; conserve son sens. Ne réécris pas sa définition, ses exemples ou sa conjugaison.",
     );
     try {
-      const parsed = parseJson(output) as { words?: unknown[] };
+      const parsed = parseClosedJson(output) as { words?: unknown[] };
       if (!Array.isArray(parsed.words))
         throw new Error("Liste words manquante.");
       for (const input of parsed.words) {
@@ -386,7 +408,7 @@ export async function generatedFamilyBatch(
                       .map((field) => [field, patch[field]]),
                   ),
                 }
-              : input,
+              : withEmptySectionsSaid(wordDetailsSchema.parse(input)),
           );
           if (!target || core.partOfSpeech !== target.partOfSpeech)
             throw new Error("Mot ou catégorie inattendu.");

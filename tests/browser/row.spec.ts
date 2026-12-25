@@ -520,11 +520,12 @@ test.describe("messages and profile", () => {
     await expect(window).toContainText(`Mise à jour ${now.version.replace("+", ".")}`);
     await expect(window).toContainText("Bientôt");
     await expect(window.getByRole("heading", { level: 3 })).toHaveText(now.changes[0].title);
-    await window.getByRole("button", { name: "Suivante" }).click();
-    await expect(window.getByRole("heading", { level: 3 })).toHaveText(now.changes[1].title);
+    const last = now.changes.at(-1)!;
+    for (const _ of now.changes.slice(1)) await window.getByRole("button", { name: "Suivante" }).click();
+    await expect(window.getByRole("heading", { level: 3 })).toHaveText(last.title);
     // In English, on each message; the choice is kept.
     await window.getByRole("button", { name: "English" }).click();
-    await expect(window.getByRole("heading", { level: 3 })).toHaveText(now.changes[1].en.title);
+    await expect(window.getByRole("heading", { level: 3 })).toHaveText(last.en.title);
     await expect(window).toContainText(told[1].en);
     await page.reload();
     await mail.click();
