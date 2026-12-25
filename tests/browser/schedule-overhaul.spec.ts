@@ -578,14 +578,11 @@ test("automatic creation advances batches and preserves request settings", async
   await programme(page, "Nouveau programme");
   await page.getByRole("button", { name: "Continuer", exact: true }).click();
   await page.getByRole("button", { name: "Continuer", exact: true }).click();
-  // The first session is shown before anything is made; its length sets how many steps it has.
-  await expect(
-    page.getByLabel("Activités de la séance").locator("article"),
-  ).not.toHaveCount(0);
+  await page.getByRole("button", { name: "Voir mon parcours", exact: true }).click();
   // The generations panel can cover the wizard footer; collapse it first.
   if (await queueWindow(page).count()) await closeQueue(page);
   await page
-    .getByRole("button", { name: "Créer mon programme", exact: true })
+    .getByRole("button", { name: "Créer mon parcours", exact: true })
     .click();
   await expect(
     page.locator("[data-part=programme-menu]"),

@@ -407,17 +407,17 @@ for (const theme of ["light", "dark"])
       },
       { name: "path card's tip", open: async (p) => p.locator("[data-part=journey] [data-info-tip]").first().focus() },
       { name: "Recalculer, step 1", open: async (p) => programme(p, "Recalculer mon parcours") },
-      { name: "Recalculer, step 2", open: async (p) => p.getByRole("button", { name: "Continuer", exact: true }).click() },
       {
-        name: "Recalculer, step 3",
-        open: async (p) => p.getByRole("button", { name: "Continuer", exact: true }).click(),
+        name: "Recalculer, recap",
+        open: async (p) => p.getByRole("button", { name: "Voir mon parcours", exact: true }).click(),
         close: async (p) => p.getByRole("button", { name: "Retour à mon programme", exact: true }).click(),
       },
       { name: "Nouveau programme, step 1", open: async (p) => programme(p, "Nouveau programme") },
       { name: "Nouveau programme, step 2", open: async (p) => p.getByRole("button", { name: "Continuer", exact: true }).click() },
+      { name: "Nouveau programme, step 3", open: async (p) => p.getByRole("button", { name: "Continuer", exact: true }).click() },
       {
-        name: "Nouveau programme, step 3",
-        open: async (p) => p.getByRole("button", { name: "Continuer", exact: true }).click(),
+        name: "Nouveau programme, recap",
+        open: async (p) => p.getByRole("button", { name: "Voir mon parcours", exact: true }).click(),
         close: async (p) => p.getByRole("button", { name: "Retour à mon programme", exact: true }).click(),
       },
     ]);

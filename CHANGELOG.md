@@ -2,6 +2,24 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 2.0.16+4 — 2026-12-25
+
+In development.
+
+### A new way to make your programme
+
+- **Three questions, then your programme at a glance.** The pictures are the controls: cards that fill, two staircases for today’s level and your goal, a circle for each day of the week, and a dot for every day until you finish. Press a day to finish then; your daily time adapts.
+- **Your choices stay in sight** in a card beside the questions. At the end that card opens into the whole recap.
+- **« Et vous ? »**: tell it about your life in your own words, the subjects you like and those to leave out. Your days are written from it. Reading can now be strengthened too.
+- **Read your first week before you keep it**, and ask for « une autre histoire » for any day.
+- **« Recalculer mon parcours »** and « Niveau suivant » use the same screens. Recalculating opens on the pace, with the old values struck out beside the new ones.
+- There is one end date, everywhere.
+
+### Fixes
+
+- Your real pace of the last four weeks counts all your programmes, not only the current one.
+- A light day with no vocabulary activity keeps its own story when the days around it are written again.
+
 ## 2.0.16+3 — 2026-12-25
 
 In development.

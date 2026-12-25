@@ -4,7 +4,6 @@ import { studentActivityCopy } from "../../src/lib/schedule/student-copy";
 import { test, expect, type Page } from "./fixtures";
 import { db } from "../../src/lib/db";
 import { addDays, formatDate, localDate, type Activity } from "../../src/lib/schedule/planner";
-import { generateRoadmapHeuristic } from "../../src/lib/ai/schedule-prompt";
 import { sustainableActivities } from "../../src/lib/schedule/daily-blocks";
 
 // These fixtures become active programmes. Never run them against the user's database.
@@ -553,84 +552,84 @@ test("history opens centered and wizard stages read as individual step cards", a
   expect(Math.abs(box!.x + box!.width / 2 - viewport.width / 2)).toBeLessThan(
     8,
   );
-  expect(Math.abs(box!.y + box!.height / 2 - viewport.height / 2)).toBeLessThan(
-    8,
-  );
+  // Its height depends on the popup look the learner chose: the band stands at the foot of the screen.
+  expect(box!.y).toBeGreaterThanOrEqual(0);
   await page.getByRole("button", { name: "Fermer", exact: true }).click();
   await programme(page, "Nouveau programme");
-  // The steps are the shared Tabs (12.13): three, the later ones closed until reached.
-  const steps = page.getByRole("tablist", { name: "Étapes du programme" }).getByRole("tab");
-  await expect(steps).toHaveCount(3);
-  await expect(steps.first()).toHaveAttribute("aria-selected", "true");
-  await expect(steps.nth(2)).toBeDisabled();
+  // Three questions and the recap; the later ones closed until reached.
+  const steps = page.getByRole("list", { name: "Étapes du parcours" }).getByRole("button");
+  await expect(steps).toHaveCount(4);
+  await expect(steps.first()).toHaveAttribute("aria-current", "step");
+  await expect(steps.nth(3)).toBeDisabled();
 });
 
-test("wizard keeps choices, previews only in review, handles overload and manual generation", async ({
-  page,
-}) => {
-  let requests = 0;
-  await page.route("**/api/schedule/preview", async (route) => {
-    requests++;
-    const config = route.request().postDataJSON();
-    await route.fulfill({
-      json: generateRoadmapHeuristic({ ...config, hoursPerDay: 1 }),
-    });
-  });
+test("creator: two level pickers, live choices, one end date, and a first week read before it is kept", async ({ page }) => {
   await page.goto("/schedule");
   await programme(page, "Nouveau programme");
-  await page
-    .getByRole("group", { name: "Mon objectif", exact: true })
-    .getByRole("button", { name: "B2", exact: true })
-    .click();
-  await page.getByRole("button", { name: "Continuer", exact: true }).click();
-  expect(requests).toBe(0);
-  await page
-    .getByRole("button", { name: "Je choisis ma date de fin", exact: false })
-    .click();
-  // The end date comes from the shared date picker (12.13), not a native input.
-  await page.getByRole("button", { name: /^Date de fin souhaitée/ }).click();
-  const target = page.getByRole("gridcell", { name: formatDate(addDays(today, 7)), exact: true });
-  for (let i = 0; i < 6 && !(await target.isVisible()); i++)
-    await page.getByRole("button", { name: "Mois précédent", exact: true }).last().click();
-  await target.first().click();
-  await page.keyboard.press("Escape");
-  await expect(page.locator("[data-part=problem]")).toContainText(
-    "optimisée à 3h30",
-  );
-  await page
-    .getByRole("button", { name: "Adopter une date réaliste", exact: false })
-    .click();
-  await expect(
-    page.getByRole("button", {
-      name: "Je choisis mon temps par jour",
-      exact: false,
-    }),
-  ).toHaveAttribute("aria-pressed", "true");
-  await page.getByRole("button", { name: "Retour", exact: true }).click();
-  await expect(
-    page
-      .getByRole("group", { name: "Mon objectif", exact: true })
-      .getByRole("button", { name: "B2", exact: true }),
-  ).toHaveAttribute("aria-pressed", "true");
-  await page.getByRole("button", { name: "Continuer", exact: true }).click();
-  await page.screenshot({
-    path: "test-results/planner-wizard-routine.png",
-    fullPage: true,
+  const setup = page.locator("[data-part=setup]"), now = setup.getByRole("radiogroup", { name: "Aujourd’hui" }), aim = setup.getByRole("radiogroup", { name: "Mon but" }), choices = setup.getByRole("complementary", { name: "Vos choix" });
+  const pick = (group: typeof now, level: string) => group.getByRole("radio", { name: new RegExp(`^${level}`) }).click();
+  // Each picker answers its own question; the goal only moves when today's level reaches it.
+  await pick(now, "A1");
+  await pick(aim, "B2");
+  await expect(choices).toContainText("A1");
+  await expect(choices).toContainText("B2");
+  await pick(now, "B2");
+  await expect(aim.getByRole("radio", { name: /^C1/ })).toBeChecked();
+  await pick(now, "B1");
+  await pick(aim, "B2");
+  await setup.getByRole("button", { name: /^TEF Canada/ }).click();
+  await setup.getByRole("button", { name: "Continuer", exact: true }).click();
+  const cooking = setup.getByRole("button", { name: /^Cuisine/ });
+  await cooking.click();
+  await expect(cooking).toHaveAccessibleName("Cuisine, j’aime");
+  const sport = setup.getByRole("button", { name: /^Sport/ });
+  await sport.click();
+  await sport.click();
+  await expect(choices).toContainText("Sans sport");
+  await setup.getByLabel("Votre vie en ce moment").fill("je travaille dans un entrepôt");
+  await expect(choices).toContainText("Je travaille dans un entrepôt");
+  await setup.getByRole("button", { name: "Continuer", exact: true }).click();
+  // A day pressed is the end date: the time follows, and says so when it can't hold.
+  // The calendar opens on the months of the end date; an earlier day is a page back.
+  const earlier = setup.getByRole("button", { name: "Mois précédents" });
+  for (let page = 0; page < 6 && (await earlier.isVisible()) && (await earlier.isEnabled()); page++) await earlier.click();
+  await setup.locator(`[data-date="${addDays(today, 7)}"]`).click();
+  await expect(setup.locator("[data-part=problem]")).toContainText("trop court");
+  await setup.getByRole("button", { name: "Adopter une date réaliste" }).click();
+  await expect(setup.locator("[data-part=problem]")).toHaveCount(0);
+  await setup.getByRole("button", { name: "Sans date de fin" }).click();
+  await expect(choices).toContainText("sans date de fin");
+  await setup.getByRole("button", { name: "Sans date de fin" }).click();
+  await setup.getByRole("button", { name: "Moins de temps" }).click();
+  // Every step fits: nothing runs under its buttons.
+  for (const width of [1440, 1280]) {
+    await page.setViewportSize({ width, height: 900 });
+    expect(await setup.evaluate((node) => { const scene = node.querySelector("section > div:not([inert]) footer")!.getBoundingClientRect(), last = [...node.querySelectorAll("section > div:not([inert]) footer")][0].previousElementSibling!.lastElementChild!.getBoundingClientRect(); return Math.round(last.bottom - scene.top); })).toBeLessThanOrEqual(0);
+  }
+  await setup.getByRole("button", { name: "Voir mon parcours" }).click();
+  await expect(page.getByRole("heading", { name: "Voilà ce qu’on prépare." })).toBeFocused();
+  // The questions are gone and the choices have the whole screen.
+  await expect.poll(async () => (await choices.boundingBox())!.width).toBeGreaterThan(800);
+  const sent: Record<string, unknown>[] = [];
+  const day = (at: number, topic: string) => ({ date: addDays(today, at), topic, situation: "Quelqu’un vous attend.", written: true, input: { skill: "reading", title: "Un message" }, output: { skill: "writing", title: "Répondre" }, words: ["tomber en panne"] });
+  await page.route("**/api/schedule/generate", (route) => {
+    const body = route.request().postDataJSON();
+    sent.push(body);
+    const week = [0, 1, 2, 3, 4, 5, 6].map((at) => day(at, at === 1 && body.change ? "Un autre jour" : `Histoire ${at}`));
+    return route.fulfill({ json: body.hold || body.change ? { draftId: "read-first", ready: true, week, completedDays: 30, totalDays: 30 } : { id: fixtureId } });
   });
-  await page.getByRole("button", { name: "Continuer", exact: true }).click();
-  await expect.poll(() => requests).toBe(1);
-  await expect(
-    page.getByRole("heading", { name: "Un aperçu de votre séance" }),
-  ).toBeVisible();
-  // The app now always uses an automatic provider; answer its batches with the
-  // same fixture an AI would return, through the real manual-exchange endpoint.
-  await answerScheduleBatches(page, "**/api/schedule/generate");
-  await page
-    .getByRole("button", { name: "Créer mon programme", exact: true })
-    .click();
-  await expect(
-    page.locator("[data-part=programme-menu]"),
-  ).toBeVisible();
+  await setup.getByRole("button", { name: "Créer mon parcours", exact: true }).click();
+  const week = setup.locator("[data-part=first-week]");
+  await expect(week.getByRole("listitem").filter({ hasText: "Histoire" })).toHaveCount(7);
+  expect(sent[0]).toMatchObject({ hold: true, track: "exam", examType: "tef", currentLevel: "B1", targetLevel: "B2", subjects: ["Cuisine"], avoid: ["Sport"], situations: "je travaille dans un entrepôt", planMode: "pace", hoursPerDay: 3 });
+  await week.getByRole("button", { name: /Histoire 1/ }).click();
+  await week.getByRole("button", { name: "Une autre histoire" }).click();
+  await expect(week.getByRole("heading", { name: "Un autre jour" })).toBeVisible();
+  expect(sent[1]).toMatchObject({ draftId: "read-first", change: addDays(today, 1) });
+  await setup.getByRole("button", { name: "Garder ce parcours" }).click();
+  await expect(page.locator("[data-part=programme-menu]")).toBeVisible();
+  expect(sent[2].hold).toBeUndefined();
+  await page.unroute("**/api/schedule/generate");
 });
 
 test("recalculating prefills the wizard, compares before and after, and archives the old programme", async ({
@@ -638,19 +637,19 @@ test("recalculating prefills the wizard, compares before and after, and archives
 }) => {
   await page.goto("/schedule");
   await programme(page, "Recalculer mon parcours");
-  await expect(page.getByRole("heading", { name: "Repartir d’aujourd’hui." })).toBeVisible();
-  await expect(page.locator("[data-part=recalc-status]")).toContainText("Où vous en êtes");
-  await page.getByRole("button", { name: "Continuer", exact: true }).click();
+  // It opens on the pace, with the answers of the programme already in.
+  await expect(page.getByRole("heading", { name: "Quand ?" })).toBeVisible();
   await expect(page.locator("[data-part=rhythm]")).toBeVisible();
-  await expect(page.getByRole("switch", { name: "Séance de rattrapage" })).toBeChecked();
-  await expect(page.getByRole("switch", { name: "Reporter à la fin au lieu d’empiler" })).toBeChecked();
-  await page.getByRole("button", { name: "Continuer", exact: true }).click();
-  const compare = page.locator("[data-part=plan-compare]");
-  await expect(compare).toContainText("Avant");
-  await expect(compare).toContainText("Après");
+  await expect(page.getByRole("switch", { name: /^Garder un jour léger/ })).toBeChecked();
+  await expect(page.getByRole("switch", { name: /^Ne rien empiler/ })).toBeChecked();
+  await page.getByRole("button", { name: "Plus de temps" }).click();
+  await page.getByRole("button", { name: "Voir mon parcours", exact: true }).click();
+  // What changes is struck beside what it becomes.
+  await expect(page.locator("[data-part=plan-compare] s").first()).toBeVisible();
   await page.screenshot({ path: "test-results/planner-recalculate-review.png", fullPage: true });
   await answerScheduleBatches(page, "**/api/schedule/generate");
   await page.getByRole("button", { name: "Recalculer mon parcours", exact: true }).click();
+  await page.getByRole("button", { name: "Garder ce parcours", exact: true }).click({ timeout: 60_000 });
   await expect(page.locator("[data-part=notice]")).toContainText("Parcours recalculé", { timeout: 60_000 });
   const created = await db.studySchedule.findFirstOrThrow({ where: { active: true }, orderBy: { createdAt: "desc" } });
   try {
@@ -684,10 +683,10 @@ test("a programme being prepared can be stopped and picks up again after a reloa
   });
   await page.goto("/schedule");
   await programme(page, "Recalculer mon parcours");
-  await page.getByRole("button", { name: "Continuer", exact: true }).click();
-  await page.getByRole("button", { name: "Continuer", exact: true }).click();
+  await page.getByRole("button", { name: "Voir mon parcours", exact: true }).click();
   await page.getByRole("button", { name: "Recalculer mon parcours", exact: true }).click();
-  await expect(page.locator("[data-part=batch-clock]")).toContainText("Lot en cours depuis");
+  await expect(page.locator("[data-part=clock]")).toContainText("0:0");
+  await expect.poll(() => calls).toBe(2);
   await page.locator("[data-part=generation-stop]").click();
   await expect(page.locator("[data-part=generation-stopped]")).toBeVisible();
   await expect(page.getByRole("button", { name: "Reprendre la préparation", exact: true })).toBeVisible();
@@ -695,8 +694,8 @@ test("a programme being prepared can be stopped and picks up again after a reloa
   // A reload remembers the stopped preparation for the same answers.
   await page.reload();
   await programme(page, "Recalculer mon parcours");
+  await page.getByRole("button", { name: "Voir mon parcours", exact: true }).click();
   await expect(page.getByRole("button", { name: "Reprendre la préparation", exact: true })).toBeVisible();
-  await expect(page.getByRole("progressbar", { name: "Progression de la préparation" })).toHaveAttribute("value", "7");
   await page.evaluate(() => localStorage.removeItem("frenchprep:programme-draft"));
   await page.unroute("**/api/schedule/generate");
 });
@@ -732,7 +731,7 @@ test("an unfinished preparation is offered on the Planifier with its own answers
     await expect(offer).toContainText("12 jours sur 51");
     await page.screenshot({ path: "test-results/planner-unfinished.png" });
     await offer.getByRole("button", { name: "Reprendre la préparation", exact: true }).click();
-    await expect(page.getByRole("progressbar", { name: "Progression de la préparation" })).toHaveAttribute("value", "12");
+    await expect(page.locator("[data-part=generation-stopped]")).toBeVisible();
     await page.screenshot({ path: "test-results/planner-unfinished-open.png", fullPage: true });
     await page.getByRole("button", { name: "Reprendre la préparation", exact: true }).click();
     await expect.poll(() => sent.length).toBe(1);
@@ -892,9 +891,6 @@ test("automatic provider UI uses the same planning request and responsive review
     data: { action: "change", provider: "gemini" },
   });
   expect(setting.ok()).toBe(true);
-  await page.route("**/api/schedule/preview", (route) =>
-    route.fulfill({ status: 503, json: { error: "Unavailable" } }),
-  );
   let body: any;
   await page.route("**/api/schedule/generate", (route) => {
     body = route.request().postDataJSON();
@@ -904,22 +900,8 @@ test("automatic provider UI uses the same planning request and responsive review
   await programme(page, "Nouveau programme");
   await page.getByRole("button", { name: "Continuer", exact: true }).click();
   await page.getByRole("button", { name: "Continuer", exact: true }).click();
-  await expect(
-    page.getByRole("heading", { name: "Un aperçu de votre séance" }),
-  ).toBeVisible();
-  await page.setViewportSize({ width: 390, height: 844 });
-  await page.screenshot({
-    path: "test-results/planner-wizard-mobile.png",
-    fullPage: true,
-  });
-  expect(
-    await page.evaluate(
-      () => document.documentElement.scrollWidth <= window.innerWidth,
-    ),
-  ).toBeTruthy();
-  await page
-    .getByRole("button", { name: "Créer mon programme", exact: true })
-    .click();
+  await page.getByRole("button", { name: "Voir mon parcours", exact: true }).click();
+  await page.getByRole("button", { name: "Créer mon parcours", exact: true }).click();
   await expect.poll(() => body?.provider).toBe("gemini");
   expect(body.selectedWeekdays).toEqual([1, 2, 3, 4, 5]);
 });

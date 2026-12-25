@@ -47,6 +47,10 @@ The home, « Mes progrès » and « Mes erreurs » set the style the other tabs 
 14. **People who speak are a conversation:** sides, faces and colours, never one grey column. Click the thing itself to go there; the small button is only the second way.
 15. **A tool with no obvious icon has its name beside it.** What is rarely used goes in one named menu, as wide as `--popover-room` so it never scrolls sideways.
 
+16. **The picture is the control** (the plan creator, 25 Dec 2026). A first sample made of chips, tiles and switches was turned down whole: « try not to use old elements ». Choose with the drawing itself: cards that fill, stairs for a level, a circle per day that grows with the time, a dot per day up to the goal.
+17. **One question, one picker.** One staircase for « where I am » and « where I'm going » could not be used: the app had to guess which was meant. Two answers get two pickers, in two colours.
+18. **What has been chosen stays in sight**, in a small card beside the questions, and that same card opens into the recap at the end. Every step fits the screen without scrolling.
+
 **How a page gets there:** show the current page, name its one question, build a live sample on the learner's own data under `/design/<name>`, let the user choose, then build it for real and remove the sample. Check light, dark, 390 px, no data and very full data. Add what each page teaches to this list.
 
 ## Colour

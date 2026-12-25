@@ -51,7 +51,7 @@ import {
 import { useAIProvider } from "@/lib/use-ai-provider";
 import type { Provider } from "@/lib/ai/client";
 import { estimateHours } from "@/lib/ai/schedule-prompt";
-import ScheduleSetup from "./ScheduleSetup";
+import ScheduleSetup, { type SetupSource } from "./ScheduleSetup";
 import ScheduleCatchUp from "./ScheduleCatchUp";
 import ActivityDetail from "./ActivityDetail";
 import PlannerDay from "./PlannerDay";
@@ -60,7 +60,6 @@ import PlannerTop from "./PlannerTop";
 import { Grid, Week } from "./PlannerWeek";
 import { say, upper, usePlanner } from "./planner-parts";
 import ScheduleContinue, { OPEN_EXTEND_WEEKS, extendProgramme } from "./ScheduleContinue";
-import type { SetupSource } from "./PlanRecalc";
 import type { UnfinishedProgramme } from "@/lib/server/unfinished-programme";
 import StreakBadge from "@/components/game/StreakBadge";
 import FreeFrenchCard from "@/components/game/FreeFrenchCard";
@@ -132,6 +131,8 @@ type Props = {
   carriedSkills?: Record<string, number>;
   /** A preparation that stopped part-way and can be picked up again. */
   unfinished?: UnfinishedProgramme | null;
+  /** The days of the last four weeks with something validated, whatever their programme. */
+  recentDays?: ScheduleDayData[];
 };
 
 /** The unfinished preparation the learner chose not to be reminded of. */
@@ -150,6 +151,7 @@ export default function ScheduleView({
   streak,
   goalShare,
   carriedSkills = {},
+  recentDays,
   unfinished,
 }: Props) {
   const { confirm, confirmDialog } = useConfirmDialog();
@@ -269,7 +271,7 @@ export default function ScheduleView({
     !openEnded &&
     (finished || (!!lastStudyDay && lastStudyDay < today) || (benchmark > 0 && done >= benchmark * 60));
   const studyWeekdays = schedule ? inferWeekdays(schedule.profileJson, days) : [];
-  const rhythm = schedule ? realRhythm(days, today, studyWeekdays.length) : undefined;
+  const rhythm = schedule ? realRhythm(recentDays ?? days, today, studyWeekdays.length) : undefined;
   // This programme, as the recalculation wizard starts from it.
   const setupSource: SetupSource | undefined = schedule
     ? {
@@ -292,6 +294,9 @@ export default function ScheduleView({
         remainingMinutes: remaining,
         catchUp: !!catchUpSlot,
         slideMissed: !!profile.slideMissed,
+        subjects: profile.subjects as string[] | undefined,
+        avoid: profile.avoid as string[] | undefined,
+        situations: profile.situations as string | undefined,
       }
     : undefined;
   // Open-ended practice keeps going: with less than a week of sessions ahead, add two weeks in the

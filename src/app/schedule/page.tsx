@@ -2,7 +2,7 @@
 import { db } from "@/lib/db";
 import { loadStreak } from "@/lib/server/streak-data";
 import { unfinishedProgramme } from "@/lib/server/unfinished-programme";
-import { activitiesFor, readJson } from "@/lib/schedule/planner";
+import { activitiesFor, addDays, localDate, readJson } from "@/lib/schedule/planner";
 import ScheduleView from "@/components/schedule/ScheduleView";
 export const dynamic = "force-dynamic";
 
@@ -53,6 +53,8 @@ export default async function SchedulePage() {
   const unfinished = await unfinishedProgramme(active).catch(() => null);
   return (
     <ScheduleView
+      // The real pace of the last weeks counts every programme: one recalculated on Monday hasn't erased the three before.
+      recentDays={schedules.flatMap((s) => s.days.filter((d) => d.dateKey >= addDays(localDate(), -28) && activitiesFor(d).some((a) => a.checked))).map((d) => ({ ...d, completedAt: d.completedAt?.toISOString() || null }))}
       unfinished={unfinished}
       activeSchedule={
         active

@@ -15,12 +15,13 @@ export const isWritten = (activitiesJson: string) => readJson<Activity[]>(activi
 /** The story of a written day, read back from its activities, so the engine can lay the day out again. */
 export function storyOf(date: string, activitiesJson: string): DayStory | null {
   const activities = readJson<Activity[]>(activitiesJson, []), by = (role: string) => activities.find((activity) => activity.brief?.dayRole === role);
-  const mission = (by("output") ?? by("input"))?.brief?.mission, vocabulary = by("vocabulary");
-  if (!mission?.document || !vocabulary?.focusItems?.length) return null;
+  // A light day may have no vocabulary activity: its words are still the ones its document and its task were written with.
+  const source = by("output") ?? by("input"), mission = source?.brief?.mission, words = by("vocabulary")?.focusItems ?? source?.brief?.targets.words ?? [];
+  if (!mission?.document || !words.length) return null;
   const { topic, setting, situation, document, task, twist, link } = mission;
   const titles = Object.fromEntries((["input", "vocabulary", "grammar", "output"] as const).flatMap((role) => (by(role)?.title ? [[role, by(role)!.title]] : [])));
   const recall = by("exit")?.title;
-  return { date, topic, situation, document, task, words: vocabulary.focusItems, titles: { ...titles, ...(recall ? { recall } : {}) }, ...(setting ? { setting } : {}), ...(twist ? { twist } : {}), ...(link ? { link } : {}), ...(by("grammar")?.grammarTopicId ? { grammarTopicId: by("grammar")!.grammarTopicId } : {}) };
+  return { date, topic, situation, document, task, words, titles: { ...titles, ...(recall ? { recall } : {}) }, ...(setting ? { setting } : {}), ...(twist ? { twist } : {}), ...(link ? { link } : {}), ...(by("grammar")?.grammarTopicId ? { grammarTopicId: by("grammar")!.grammarTopicId } : {}) };
 }
 
 /**
@@ -56,7 +57,7 @@ export async function planWrittenDays(input: { config: CurriculumConfig; from: s
     if (day.dateKey < from || told.has(day.dateKey) || !config.lockedDates?.includes(day.dateKey) || !isWritten(day.activitiesJson)) continue;
     const activities = readJson<Activity[]>(day.activitiesJson, []), mission = activities.find((activity) => activity.brief?.mission)!.brief!.mission!;
     before.push({ date: day.dateKey, topic: mission.topic, situation: mission.situation });
-    for (const activity of activities) if (activity.brief?.dayRole === "vocabulary") for (const word of activity.focusItems ?? []) { known.add(wordKey(word)); words.push(word); }
+    for (const word of storyOf(day.dateKey, day.activitiesJson)?.words ?? []) { known.add(wordKey(word)); words.push(word); }
   }
   for (const story of Object.values(config.stories ?? {})) {
     before.push({ date: story.date, topic: story.topic, situation: story.situation });

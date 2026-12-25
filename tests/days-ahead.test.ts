@@ -6,7 +6,7 @@ import { db } from "../src/lib/db";
 import type { DayFrame } from "../src/lib/schedule/engine";
 import { firstWeekOf } from "../src/lib/schedule/first-week";
 import { advanceGeneration, changePreparedDay, createGeneration, type GenerationMeta } from "../src/lib/schedule/generation";
-import { isWritten } from "../src/lib/schedule/plan-days";
+import { isWritten, storyOf } from "../src/lib/schedule/plan-days";
 import { addDays, localDate, type Activity } from "../src/lib/schedule/planner";
 import { DAYS_BEFORE, keepDaysWritten, nextToWrite, writeProgrammeDays } from "../src/lib/server/plan-days";
 
@@ -103,4 +103,17 @@ test("before a programme is kept, its first week can be read and one day told di
   assert.deepEqual(after.filter((_, n) => n !== 2).map((day) => day.topic), week.filter((_, n) => n !== 2).map((day) => day.topic));
   await assert.rejects(changePreparedDay(draft.id, addDays(today, 90), "codex-cli", call), /ne peut pas être changé/u);
   await assert.rejects(changePreparedDay(draft.id, week[3].date, "codex-cli", async () => "{}"), /reste comme elle était/u);
+});
+
+test("a light day with no vocabulary activity is still a written day, and stays as it is when another changes", async () => {
+  const sessionMinutes = Object.fromEntries(Array.from({ length: 14 }, (_, at) => [addDays(today, at), at % 7 === 1 ? 45 : 210]));
+  const config = { ...base, totalDays: 14, idPrefix: "v5-light", sessionMinutes }, { call } = writer();
+  const meta: GenerationMeta = { version: 4, config, title: "t", summary: {}, profile: {}, cursor: 0, today, preservedDates: [] };
+  const draft = await createGeneration(meta, generateFullCurriculum(config)), first = await advanceGeneration(draft.id, "codex-cli", undefined, call);
+  const light = first.days!.filter((day) => day.totalMinutes === 45);
+  assert.ok(light.length > 1 && light.some((day) => !acts(day).some((a) => a.brief?.dayRole === "vocabulary")), "some light day has no vocabulary activity");
+  for (const day of first.days!) assert.ok(storyOf(day.dateKey, day.activitiesJson), day.dateKey);
+  const changed = await changePreparedDay(draft.id, first.days![4].dateKey, "codex-cli", async (prompt) => (await call(prompt)).replace(/"topic":"[^"]*"/u, '"topic":"Un tout autre sujet"').replace(/faire \S+/gu, "tenter chose"));
+  const topics = (days: { activitiesJson: string }[]) => days.map((day) => acts(day).find((a) => a.brief?.mission)?.brief?.mission?.topic);
+  assert.deepEqual(topics(changed).filter((_, at) => at !== 4), topics(first.days!).filter((_, at) => at !== 4));
 });
