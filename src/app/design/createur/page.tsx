@@ -1,75 +1,65 @@
 // SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 "use client";
 
-import { useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import ControlButton from "@/components/ui/ControlButton";
 import PageWash from "@/components/ui/PageWash";
 import SurfaceButton from "@/components/ui/SurfaceButton";
-import { BackIcon, ConfirmIcon, CorrectIcon, FlagIcon, NextIcon, PlannerIcon, ProfileIcon, DurationIcon, iconSize } from "@/components/ui/icons";
-import { formatMinutes } from "@/lib/schedule/planner";
-import { Goal, Habits, Horizon, Life, Skill, Stairs, Subjects, Week, WeekCircles, lg, md, say, usePlan, type Plan } from "./parts";
+import { AiIcon, BackIcon, ConfirmIcon, CorrectIcon, DurationIcon, FlagIcon, NextIcon, PlannerIcon, ProfileIcon, StopIcon, iconSize } from "@/components/ui/icons";
+import { Goal, Habits, Horizon, Levels, Life, Recap, Skill, Subjects, Week, WeekCircles, md, usePlan, type Plan } from "./parts";
 import s from "./page.module.css";
 
-/* A sample, not the app: the plan creator, drawn from the latest screens. Dates and hours are really calculated; nothing is saved. */
+/* A sample, not the app: the plan creator. The questions at the left, the choices at the right; at the end the
+ * questions leave and the choices take the whole screen. Dates and hours are really calculated; nothing is saved. */
 
-const STEPS: { name: string; Icon: typeof FlagIcon; title: (p: Plan) => ReactNode; line: string; body: (p: Plan) => ReactNode }[] = [
-  { name: "Votre but", Icon: FlagIcon, title: () => "Où allez-vous ?", line: "Touchez une carte, puis une marche.", body: (p) => <><Goal p={p} /><Card><Stairs p={p} /></Card></> },
-  { name: "Vous", Icon: ProfileIcon, title: () => "Et vous, dans tout ça ?", line: "Vos journées parleront de ce que vous vivez.", body: (p) => <><Card><Life p={p} /></Card><Card title="Vos sujets" line="Une fois, vous aimez. Deux fois, on évite."><Subjects p={p} /></Card><Card title="Un coup de pouce" line="Une compétence qui revient plus souvent, si vous voulez."><Skill p={p} /></Card></> },
-  { name: "Votre rythme", Icon: DurationIcon, title: (p) => (p.end ? <>{p.right} le <em key={p.end}>{say(p.end)}</em></> : <>{p.right}, <em>à votre rythme</em></>), line: "Changez le temps et la date bouge. Touchez un jour et le temps s’adapte.", body: (p) => <><Card><WeekCircles p={p} /></Card><Card><Horizon p={p} /></Card><Card><Habits p={p} /></Card></> },
-  { name: "Première semaine", Icon: PlannerIcon, title: (p) => (p.written === "yes" ? "Voilà votre semaine." : "Votre première semaine"), line: "Rien n’est décidé tant que vous ne la gardez pas.", body: (p) => <Week p={p} /> },
+const STEPS: { name: string; Icon: typeof FlagIcon; title: string; body: (p: Plan) => ReactNode }[] = [
+  { name: "But", Icon: FlagIcon, title: "Où allez-vous ?", body: (p) => <><Goal p={p} /><Levels p={p} /></> },
+  { name: "Vous", Icon: ProfileIcon, title: "Et vous ?", body: (p) => <><Life p={p} /><section className={s.block}><h3>Mes sujets <small>1 fois : j’aime · 2 fois : j’évite</small></h3><Subjects p={p} /></section><section className={s.block}><h3>Un coup de pouce en… <small>si vous voulez</small></h3><Skill p={p} /></section></> },
+  { name: "Rythme", Icon: DurationIcon, title: "Quand ?", body: (p) => <><WeekCircles p={p} /><Horizon p={p} /><Habits p={p} /></> },
 ];
-function Card({ title, line, children }: { title?: string; line?: string; children: ReactNode }) {
-  return <section className={s.card}>{title && <header><h3>{title}</h3><p>{line}</p></header>}{children}</section>;
-}
+const LAST = STEPS.length;
 
-/** Version 1: one scene at a time. */
-function Scenes({ p, onDone }: { p: Plan; onDone: () => void }) {
-  const [step, setStep] = useState(0), [far, setFar] = useState(0), heading = useRef<HTMLHeadingElement>(null), { title, line, body } = STEPS[step];
-  const go = (next: number) => { setStep(next); setFar(Math.max(far, next)); window.scrollTo({ top: 0, behavior: "smooth" }); requestAnimationFrame(() => heading.current?.focus({ preventScroll: true })); };
+function Creator({ again, onDone }: { again: boolean; onDone: () => void }) {
+  // Recalculating starts where it usually hurts: the pace. Everything else is already answered.
+  const p = usePlan(again), [step, setStep] = useState(again ? 2 : 0), [far, setFar] = useState(again ? LAST : 0), heading = useRef<HTMLHeadingElement>(null), ending = step === LAST, asked = STEPS[Math.min(step, LAST - 1)];
+  const go = (next: number) => { p.stop(); setStep(next); setFar(Math.max(far, next)); requestAnimationFrame(() => heading.current?.focus({ preventScroll: true })); };
+  const path = (
+    <ol className={s.path} aria-label="Étapes">
+      {[...STEPS, { name: again ? "Nouveau parcours" : "Votre parcours", Icon: PlannerIcon }].map(({ name, Icon }, at) => <li key={name} data-done={at < step || undefined}><SurfaceButton disabled={at > far + 1} aria-label={name} aria-current={at === step ? "step" : undefined} onClick={() => go(at)}><i>{at < step ? <CorrectIcon {...md} /> : <Icon {...md} />}</i>{at === step && <span>{name}</span>}</SurfaceButton></li>)}
+    </ol>
+  );
+  const title = { no: again ? "Voilà ce qui change." : "Voilà ce qu’on prépare.", writing: "Votre première semaine s’écrit…", yes: "Voilà votre première semaine." }[p.written];
   return (
-    <>
-      <ol className={s.path} aria-label="Étapes" style={{ "--at": step } as CSSProperties}>{STEPS.map(({ name, Icon }, at) => <li key={name} data-done={at < step || undefined}><SurfaceButton disabled={at > far + 1} aria-current={at === step ? "step" : undefined} onClick={() => go(at)}><i>{at < step ? <CorrectIcon {...lg} /> : <Icon {...lg} />}</i><span>{name}</span></SurfaceButton></li>)}</ol>
-      <div className={s.scene} key={step}>
-        <header className={s.title}><h1 ref={heading} tabIndex={-1}>{title(p)}</h1><p>{line}</p></header>
-        {body(p)}
+    <section className={s.stage} data-ending={ending || undefined} aria-label={again ? "Recalculer mon parcours" : "Créer mon parcours"}>
+      <div className={s.asking} inert={ending}>
+        <div>
+          <header><h1 ref={ending ? undefined : heading} tabIndex={-1} key={step}>{asked.title}</h1>{path}</header>
+          <div className={s.scene} key={Math.min(step, LAST - 1)}>{asked.body(p)}</div>
+          <footer>{step > 0 && <ControlButton variant="icon" size="row" tooltip="Retour" onClick={() => go(step - 1)}><BackIcon {...md} /></ControlButton>}<span /><ControlButton variant="primary" size="row" icon={<NextIcon {...md} />} onClick={() => go(step + 1)}>{step === LAST - 1 ? "Voir mon parcours" : "Continuer"}</ControlButton></footer>
+        </div>
       </div>
-      <Foot p={p} back={step ? () => go(step - 1) : undefined}>{step < 3 ? <ControlButton variant="primary" size="comfortable" icon={<NextIcon {...md} />} onClick={() => go(step + 1)}>{STEPS[step + 1].name}</ControlButton> : <Keep p={p} onDone={onDone} />}</Foot>
-    </>
+      <aside className={s.chosen} aria-label="Vos choix">
+        {ending && <header><h1 ref={heading} tabIndex={-1} key={p.written}>{title}</h1>{path}</header>}
+        {ending && p.written !== "no" ? <div className={s.scene} key={p.written}><Week p={p} /></div> : <Recap p={p} wide={ending} onOpen={go} />}
+        {ending && (
+          <footer>
+            <ControlButton variant="icon" size="row" tooltip="Retour" onClick={() => (p.written === "no" ? go(LAST - 1) : p.stop())}><BackIcon {...md} /></ControlButton>
+            <span>{p.written === "yes" ? "Une histoire ne vous plaît pas ? Demandez-en une autre." : p.written === "no" ? "Touchez une partie pour la changer." : "Votre parcours actuel n’a pas changé."}</span>
+            {p.written === "no" ? <ControlButton variant="primary" size="row" icon={<AiIcon {...md} />} onClick={p.write}>{again ? "Recalculer mon parcours" : "Créer mon parcours"}</ControlButton> : p.written === "writing" ? <ControlButton size="row" icon={<StopIcon {...md} />} onClick={p.stop}>Arrêter</ControlButton> : <ControlButton variant="primary" size="row" icon={<ConfirmIcon {...md} />} onClick={onDone}>Garder ce parcours</ControlButton>}
+          </footer>
+        )}
+      </aside>
+    </section>
   );
 }
-/** Version 2: the whole programme on one page, the date above everything. */
-function Whole({ p, onDone }: { p: Plan; onDone: () => void }) {
-  return (
-    <div className={s.scene}>
-      <header className={s.title} data-large><h1>{STEPS[2].title(p)}</h1><p>{formatMinutes(Math.round(p.time * 60))} par jour, {p.days.length === 7 ? "tous les jours" : `${p.days.length} jour${p.days.length > 1 ? "s" : ""} par semaine`}. Changez ce que vous voulez, la date suit.</p></header>
-      <Card><Horizon p={p} /></Card>
-      <div className={s.pair}><Card><Stairs p={p} /></Card><Card><WeekCircles p={p} /></Card></div>
-      <Goal p={p} />
-      <Card><Life p={p} /><Subjects p={p} /></Card>
-      <div className={s.pair}><Card title="Un coup de pouce" line="Une compétence qui revient plus souvent."><Skill p={p} /></Card><Card><Habits p={p} /></Card></div>
-      <header className={s.title}><h2>Votre première semaine</h2></header>
-      <Week p={p} />
-      <Foot p={p}><Keep p={p} onDone={onDone} /></Foot>
-    </div>
-  );
-}
-const Keep = ({ p, onDone }: { p: Plan; onDone: () => void }) => <ControlButton variant="primary" size="comfortable" icon={<ConfirmIcon {...md} />} disabled={p.written !== "yes"} onClick={onDone}>Garder ce parcours</ControlButton>;
-const Foot = ({ p, back, children }: { p: Plan; back?: () => void; children: ReactNode }) => (
-  <footer className={s.foot}>
-    {back && <ControlButton variant="icon" size="comfortable" tooltip="Retour" onClick={back}><BackIcon {...lg} /></ControlButton>}
-    <p><b>{p.left}</b> vers <b>{p.right}</b><span>{p.end ? say(p.end, { day: "numeric", month: "long", year: "numeric" }) : "sans date de fin"}</span><span>{formatMinutes(Math.round(p.time * 60))} par jour</span></p>
-    {children}
-  </footer>
-);
 
 export default function CreatorSample() {
-  const p = usePlan(), [look, setLook] = useState<1 | 2>(1), [done, setDone] = useState(false);
-  const View = look === 1 ? Scenes : Whole;
+  const [again, setAgain] = useState(false), [done, setDone] = useState(false);
   return (
     <main className={s.page}>
       <PageWash />
-      <nav className={s.looks} aria-label="Versions de l’exemple">{([[1, "Pas à pas"], [2, "Tout sur une page"]] as const).map(([id, name]) => <SurfaceButton key={id} aria-current={look === id ? "true" : undefined} onClick={() => { setLook(id); setDone(false); }}>{name}</SurfaceButton>)}</nav>
-      {done ? <section className={`${s.card} ${s.done}`} role="status"><i><ConfirmIcon size={iconSize.xl} aria-hidden="true" /></i><h1>C’est parti.</h1><p>Ceci est un exemple : votre vrai parcours n’a pas changé.</p><ControlButton size="row" icon={<BackIcon {...md} />} onClick={() => setDone(false)}>Revenir</ControlButton></section> : <View key={look} p={p} onDone={() => setDone(true)} />}
+      <nav className={s.kinds} aria-label="Exemple">{([[false, "Nouveau parcours"], [true, "Recalculer mon parcours"]] as const).map(([id, name]) => <SurfaceButton key={name} aria-current={again === id ? "true" : undefined} onClick={() => { setAgain(id); setDone(false); }}>{name}</SurfaceButton>)}</nav>
+      {done ? <section className={s.done} role="status"><i><ConfirmIcon size={iconSize.xl} aria-hidden="true" /></i><h1>C’est parti.</h1><p>Ceci est un exemple : votre vrai parcours n’a pas changé.</p><ControlButton size="row" icon={<BackIcon {...md} />} onClick={() => setDone(false)}>Revenir</ControlButton></section> : <Creator key={String(again)} again={again} onDone={() => setDone(true)} />}
     </main>
   );
 }
