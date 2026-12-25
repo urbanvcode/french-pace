@@ -43,10 +43,11 @@ function Screen({ words, lists, start, wrote }: { words: Word[]; lists: NamedLis
   const w = useWords(words, { ...start, lists });
   const { view } = useWordLooks();
   const address = writeAddress(w);
-  const first = useRef(true);
+  // Written only once something changed: writing on arrival would call back somebody already on their way to another page.
+  const kept = useRef(address);
   useEffect(() => {
-    if (first.current) { first.current = false; return; }
-    const timer = setTimeout(() => { wrote(address); window.history.replaceState(null, "", `/vocabulary?${address}`); }, 250);
+    if (kept.current === address) return;
+    const timer = setTimeout(() => { kept.current = address; wrote(address); window.history.replaceState(null, "", `/vocabulary?${address}`); }, 250);
     return () => clearTimeout(timer);
   }, [address, wrote]);
   // The frequent words have no progress or date to put in columns.

@@ -42,6 +42,7 @@ Grammar and vocabulary rebuilt, a programme that writes each day as a story, lon
 ### Fixed
 
 - A reading made of messages shows who wrote and when again, and no line of a dialogue can go missing.
+- Leaving Vocabulaire right after opening it no longer brings you back to it, and « Retour » from an analysis always finds the correction you were on.
 - A series of exercises is no longer cancelled over one disputed question: that question leaves, the others stay.
 - Vocabulary activities no longer fail over one sentence, and workshops no longer give the answer away in brackets.
 - « Série assurée ! » and new badges come as soon as an activity is validated.

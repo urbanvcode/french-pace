@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 "use client";
 
+import { markReturn } from "@/lib/quiz/correction-return";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import ControlButton, { ControlLink } from "@/components/ui/ControlButton";
@@ -34,6 +35,8 @@ export function ResultsAnalyseAction({ attempt, saved, compact = false }: { atte
         onClick={async () => {
           setStarting(true);
           if (pays) await requestAnalysis(attempt, provider).catch(() => undefined);
+          // Marked now, not once the analysis has loaded: « Retour » may be pressed before.
+          markReturn(attempt.id);
           router.push(analysisHref(attempt));
         }}
       >
@@ -52,6 +55,8 @@ export function ResultsAnalyseAction({ attempt, saved, compact = false }: { atte
       onClick={async () => {
         setStarting(true);
         await requestAnalysis(attempt, provider).catch(() => undefined);
+        // Marked now, not once the analysis has loaded: « Retour » may be pressed before.
+        markReturn(attempt.id);
         router.push(analysisHref(attempt));
       }}
     >
@@ -90,6 +95,8 @@ export function ResultsQuestionAction({
           setStarting(true);
           await requestAnalysis(attempt, provider, [questionId]).catch(() => undefined);
         }
+        // Marked now, not once the analysis has loaded: « Retour » may be pressed before.
+        markReturn(attempt.id);
         router.push(href);
       }}
     >

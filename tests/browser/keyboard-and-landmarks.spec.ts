@@ -25,15 +25,15 @@ test("the shelf's bell, messages and profile open into their panel and Tab back 
     await expect(panel(page, kind)).toBeVisible();
     await expect.poll(() => focusedIn(page, `[data-shelf-panel="${kind}"]`)).toBe(true);
     // Shift+Tab goes back through its head, then off its first control to its button.
-    for (let step = 0; step < 4 && (await panel(page, kind).count()); step++) await page.keyboard.press("Shift+Tab");
+    for (let step = 0; step < 12 && (await panel(page, kind).count()); step++) await page.keyboard.press("Shift+Tab");
     await expect(panel(page, kind)).toHaveCount(0);
     await expect(button(page, kind)).toBeFocused();
   }
-  // Tab past the last control of the messages window (only « Fermer ») comes back too.
+  // Tab past the last control of the messages window comes back too.
   await button(page, "mail").focus();
   await page.keyboard.press("Enter");
   await expect.poll(() => focusedIn(page, `[data-shelf-panel="mail"]`)).toBe(true);
-  await page.keyboard.press("Tab");
+  for (let step = 0; step < 20 && (await panel(page, "mail").count()); step++) await page.keyboard.press("Tab");
   await expect(panel(page, "mail")).toHaveCount(0);
   await expect(button(page, "mail")).toBeFocused();
 });

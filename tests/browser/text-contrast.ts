@@ -107,8 +107,11 @@ export async function measureTextContrast(
         }
         if (cut) continue;
         // Text under the row that floats over the page scrolls clear of it: what is drawn there is the row.
-        const over = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2)?.closest("[data-floating-layer]");
-        if (over && !over.contains(parent)) continue;
+        const covered = [...document.querySelectorAll("[data-floating-piece]")].some((piece) => {
+          const box = piece.getBoundingClientRect();
+          return !piece.contains(parent) && box.width > 0 && rect.left < box.right && rect.right > box.left && rect.top < box.bottom && rect.bottom > box.top;
+        });
+        if (covered) continue;
         found.push({
           text: text.slice(0, 44),
           rect: [rect.left, rect.top, rect.width, rect.height],
