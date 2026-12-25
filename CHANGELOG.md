@@ -2,6 +2,15 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 2.0.16+5 — 2026-12-25
+
+In development.
+
+### Fixes
+
+- In the programme creator, nothing runs under the buttons any more: with the menu folded, in a narrow window, or when an end date is too short.
+- The day circles keep their size when an end date asks for more hours than a day can hold.
+
 ## 2.0.16+4 — 2026-12-25
 
 In development.

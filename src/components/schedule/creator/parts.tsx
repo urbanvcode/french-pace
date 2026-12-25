@@ -88,7 +88,7 @@ export function WeekCircles({ p }: { p: Creating }) {
         <p><b key={Math.round(p.time * 60)}>{formatMinutes(Math.round(p.time * 60))}</b><span>par jour</span></p>
         <ControlButton variant="icon" size="comfortable" tooltip="Plus de temps" disabled={p.time >= 3.5} onClick={() => p.longer(1)}><AddIcon {...lg} /></ControlButton>
       </div>
-      <div className={s.circles} role="group" aria-label="Vos jours" style={{ "--size": 0.52 + (p.time / 3.5) * 0.48 } as CSSProperties}>
+      <div className={s.circles} role="group" aria-label="Vos jours" style={{ "--size": 0.52 + Math.min(1, p.time / 3.5) * 0.48 } as CSSProperties}>
         {DAYS.map((name, at) => { const on = p.days.includes(at + 1), half = on && p.catchUp && p.days.length > 1 && p.days.at(-1) === at + 1; return <SurfaceButton key={name} aria-pressed={on} data-half={half || undefined} aria-label={`${name}${half ? ", séance plus courte" : ""}`} onClick={() => p.day(at + 1)}><i /><span><span>{name}</span><abbr>{name.slice(0, 3)}</abbr></span></SurfaceButton>; })}
       </div>
       <div className={s.word} data-part="rhythm">

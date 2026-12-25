@@ -568,6 +568,19 @@ test("creator: two level pickers, live choices, one end date, and a first week r
   await programme(page, "Nouveau programme");
   const setup = page.locator("[data-part=setup]"), now = setup.getByRole("radiogroup", { name: "Aujourd’hui" }), aim = setup.getByRole("radiogroup", { name: "Mon but" }), choices = setup.getByRole("complementary", { name: "Vos choix" });
   const pick = (group: typeof now, level: string) => group.getByRole("radio", { name: new RegExp(`^${level}`) }).click();
+  // Every step fits, at any width: nothing runs under its buttons, and no day circle outgrows its place.
+  const fits = async () => {
+    for (const width of [1920, 1470, 1280]) {
+      await page.setViewportSize({ width, height: 900 });
+      await expect.poll(() => setup.evaluate((node) => {
+        const footer = node.querySelector("section > div:not([inert]) footer")!, scene = footer.previousElementSibling!;
+        const over = Math.max(...[...scene.children].map((part) => part.getBoundingClientRect().bottom)) - footer.getBoundingClientRect().top;
+        const wide = Math.max(0, ...[...node.querySelectorAll('[aria-label="Vos jours"] button')].map((day) => day.querySelector("i")!.getBoundingClientRect().width - day.getBoundingClientRect().width));
+        return Math.max(Math.round(over), Math.round(wide));
+      }), `at ${width}`).toBeLessThanOrEqual(0);
+    }
+  };
+  await fits();
   // Each picker answers its own question; the goal only moves when today's level reaches it.
   await pick(now, "A1");
   await pick(aim, "B2");
@@ -579,6 +592,7 @@ test("creator: two level pickers, live choices, one end date, and a first week r
   await pick(aim, "B2");
   await setup.getByRole("button", { name: /^TEF Canada/ }).click();
   await setup.getByRole("button", { name: "Continuer", exact: true }).click();
+  await fits();
   const cooking = setup.getByRole("button", { name: /^Cuisine/ });
   await cooking.click();
   await expect(cooking).toHaveAccessibleName("Cuisine, j’aime");
@@ -595,17 +609,14 @@ test("creator: two level pickers, live choices, one end date, and a first week r
   for (let page = 0; page < 6 && (await earlier.isVisible()) && (await earlier.isEnabled()); page++) await earlier.click();
   await setup.locator(`[data-date="${addDays(today, 7)}"]`).click();
   await expect(setup.locator("[data-part=problem]")).toContainText("trop court");
+  await fits();
   await setup.getByRole("button", { name: "Adopter une date réaliste" }).click();
   await expect(setup.locator("[data-part=problem]")).toHaveCount(0);
   await setup.getByRole("button", { name: "Sans date de fin" }).click();
   await expect(choices).toContainText("sans date de fin");
   await setup.getByRole("button", { name: "Sans date de fin" }).click();
   await setup.getByRole("button", { name: "Moins de temps" }).click();
-  // Every step fits: nothing runs under its buttons.
-  for (const width of [1440, 1280]) {
-    await page.setViewportSize({ width, height: 900 });
-    expect(await setup.evaluate((node) => { const scene = node.querySelector("section > div:not([inert]) footer")!.getBoundingClientRect(), last = [...node.querySelectorAll("section > div:not([inert]) footer")][0].previousElementSibling!.lastElementChild!.getBoundingClientRect(); return Math.round(last.bottom - scene.top); })).toBeLessThanOrEqual(0);
-  }
+  await fits();
   await setup.getByRole("button", { name: "Voir mon parcours" }).click();
   await expect(page.getByRole("heading", { name: "Voilà ce qu’on prépare." })).toBeFocused();
   // The questions are gone and the choices have the whole screen.
