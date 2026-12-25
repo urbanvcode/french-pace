@@ -1,0 +1,1512 @@
+{
+ "title": "Y et en",
+ "oneLine": {
+  "fr": "*Y* remplace souvent un lieu ou « à + chose ». *En* remplace souvent « de + chose » ou accompagne une quantité.",
+  "en": "Use *y* for places or things introduced by à. Use *en* for things introduced by de or with quantities."
+ },
+ "picture": {
+  "type": "swap",
+  "pairs": [
+   {
+    "from": "Je vais *à la banque*.",
+    "to": "J'*y* vais.",
+    "en": "I'm going *there*."
+   },
+   {
+    "from": "J'achète *du pain*.",
+    "to": "J'*en* achète.",
+    "en": "I'm buying *some*."
+   }
+  ]
+ },
+ "example": {
+  "fr": "J'*y* vais et j'*en* achète deux.",
+  "en": "I'm going *there* and buying two *of them*."
+ },
+ "uses": [
+  {
+   "when": {
+    "fr": "Un lieu où vous allez",
+    "en": "Somewhere you're going"
+   },
+   "example": {
+    "fr": "Le marché ? J'*y* vais samedi.",
+    "en": "The market? I'm going *there* on Saturday."
+   }
+  },
+  {
+   "when": {
+    "fr": "Un lieu où vous êtes",
+    "en": "Somewhere you are"
+   },
+   "example": {
+    "fr": "Lyon ? J'*y* habite depuis trois ans.",
+    "en": "Lyon? I've lived *there* for three years."
+   }
+  },
+  {
+   "when": {
+    "fr": "À + une chose",
+    "en": "À followed by a thing"
+   },
+   "example": {
+    "fr": "Votre proposition ? J'*y* réfléchis.",
+    "en": "Your proposal? I'm thinking *about it*."
+   }
+  },
+  {
+   "when": {
+    "fr": "De + une chose",
+    "en": "De followed by a thing"
+   },
+   "example": {
+    "fr": "Ce projet ? On *en* parle demain.",
+    "en": "That project? We're talking *about it* tomorrow."
+   }
+  },
+  {
+   "when": {
+    "fr": "Une quantité",
+    "en": "An amount or a number"
+   },
+   "example": {
+    "fr": "Des enfants ? J'*en* ai deux.",
+    "en": "Kids? I have two."
+   }
+  }
+ ],
+ "notWhen": [
+  {
+   "when": {
+    "fr": "Vous pensez à une personne",
+    "en": "You're thinking about someone"
+   },
+   "use": "à lui, à elle",
+   "example": {
+    "fr": "Ma sœur ? Je pense *à elle*.",
+    "en": "My sister? I'm thinking *about her*."
+   }
+  },
+  {
+   "when": {
+    "fr": "Vous téléphonez à une personne",
+    "en": "You're calling someone"
+   },
+   "use": "lui, leur",
+   "example": {
+    "fr": "Mes parents ? Je *leur* téléphone dimanche.",
+    "en": "My parents? I'm calling *them* on Sunday."
+   }
+  },
+  {
+   "when": {
+    "fr": "Vous parlez d'une personne précise",
+    "en": "You're discussing a specific person"
+   },
+   "use": "de lui, d'elle",
+   "example": {
+    "fr": "Paul ? On parle *de lui*.",
+    "en": "Paul? We're talking *about him*."
+   }
+  }
+ ],
+ "compare": [
+  {
+   "a": {
+    "fr": "J'*y* vais.",
+    "en": "I'm going *there*."
+   },
+   "aSays": {
+    "fr": "Je vais à la gare.",
+    "en": "I'm heading to the station."
+   },
+   "b": {
+    "fr": "J'*en* viens.",
+    "en": "I'm coming *from there*."
+   },
+   "bSays": {
+    "fr": "Je viens de la gare.",
+    "en": "I'm coming from the station."
+   }
+  },
+  {
+   "a": {
+    "fr": "J'*y* pense.",
+    "en": "I'm thinking *about it*."
+   },
+   "aSays": {
+    "fr": "Je pense à mon voyage.",
+    "en": "I'm thinking about my trip."
+   },
+   "b": {
+    "fr": "J'*en* parle.",
+    "en": "I'm talking *about it*."
+   },
+   "bSays": {
+    "fr": "Je parle de mon voyage.",
+    "en": "I'm talking about my trip."
+   }
+  },
+  {
+   "a": {
+    "fr": "J'*en* prends.",
+    "en": "I'll take *some*."
+   },
+   "aSays": {
+    "fr": "Je prends des pommes.",
+    "en": "I'm taking some apples."
+   },
+   "b": {
+    "fr": "J'*en* prends *trois*.",
+    "en": "I'll take *three* *of them*."
+   },
+   "bSays": {
+    "fr": "Je prends trois pommes.",
+    "en": "I'm taking three apples."
+   }
+  }
+ ],
+ "formation": [
+  {
+   "name": {
+    "fr": "Choisir y",
+    "en": "Choosing y"
+   },
+   "say": {
+    "fr": "Cherchez un lieu, ou « à » avec une chose. Remplacez ces mots par *y*.",
+    "en": "Find a place, or à followed by a thing. Replace it with *y*."
+   },
+   "moves": [
+    {
+     "from": "aller ~au bureau~",
+     "to": "*y* aller"
+    },
+    {
+     "from": "vivre ~en France~",
+     "to": "*y* vivre"
+    },
+    {
+     "from": "penser ~à ce problème~",
+     "to": "*y* penser"
+    },
+    {
+     "from": "répondre ~à ce message~",
+     "to": "*y* répondre"
+    }
+   ],
+   "learn": [
+    {
+     "a": "penser à",
+     "b": "y penser"
+    },
+    {
+     "a": "réfléchir à",
+     "b": "y réfléchir"
+    },
+    {
+     "a": "répondre à",
+     "b": "y répondre"
+    },
+    {
+     "a": "participer à",
+     "b": "y participer"
+    },
+    {
+     "a": "croire à",
+     "b": "y croire"
+    },
+    {
+     "a": "s'intéresser à",
+     "b": "s'y intéresser"
+    }
+   ]
+  },
+  {
+   "name": {
+    "fr": "Choisir en",
+    "en": "Choosing en"
+   },
+   "say": {
+    "fr": "Cherchez « de », « du », « de la » ou « des ». *En* peut remplacer tout le groupe.",
+    "en": "Look for de, du, de la or des. *En* can replace the whole phrase."
+   },
+   "moves": [
+    {
+     "from": "parler ~de ce film~",
+     "to": "*en* parler"
+    },
+    {
+     "from": "revenir ~du travail~",
+     "to": "*en* revenir"
+    },
+    {
+     "from": "boire ~de l'eau~",
+     "to": "*en* boire"
+    },
+    {
+     "from": "acheter ~des fleurs~",
+     "to": "*en* acheter"
+    }
+   ],
+   "learn": [
+    {
+     "a": "parler de",
+     "b": "en parler"
+    },
+    {
+     "a": "avoir besoin de",
+     "b": "en avoir besoin"
+    },
+    {
+     "a": "avoir envie de",
+     "b": "en avoir envie"
+    },
+    {
+     "a": "profiter de",
+     "b": "en profiter"
+    },
+    {
+     "a": "se souvenir de",
+     "b": "s'en souvenir"
+    },
+    {
+     "a": "venir de ce lieu",
+     "b": "en venir"
+    }
+   ]
+  },
+  {
+   "name": {
+    "fr": "Garder la quantité",
+    "en": "Keeping the quantity"
+   },
+   "say": {
+    "fr": "Mettez *en* avant le verbe. Gardez le nombre ou la quantité après.",
+    "en": "Put *en* before the verb. Keep the number or amount after it."
+   },
+   "moves": [
+    {
+     "from": "prendre une ~place~",
+     "to": "*en* prendre une"
+    },
+    {
+     "from": "acheter deux ~billets~",
+     "to": "*en* acheter deux"
+    },
+    {
+     "from": "boire beaucoup ~de café~",
+     "to": "*en* boire beaucoup"
+    },
+    {
+     "from": "avoir assez ~de temps~",
+     "to": "*en* avoir assez"
+    }
+   ]
+  }
+ ],
+ "sentences": [
+  {
+   "name": "aller",
+   "shapes": [
+    {
+     "name": {
+      "fr": "Oui",
+      "en": "Positive"
+     },
+     "tell": {
+      "fr": "*Y* va juste avant « vais ».",
+      "en": "Put *y* right before vais."
+     },
+     "pieces": [
+      "J'",
+      "*y",
+      "vais."
+     ],
+     "en": "I'm going *there*."
+    },
+    {
+     "name": {
+      "fr": "Non",
+      "en": "Negative"
+     },
+     "tell": {
+      "fr": "*Y* va entre « n' » et « vais ».",
+      "en": "Put *y* between n' and vais."
+     },
+     "pieces": [
+      "Je",
+      "+n'",
+      "*y",
+      "vais",
+      "+pas."
+     ],
+     "en": "I'm not going *there*."
+    },
+    {
+     "name": {
+      "fr": "Question",
+      "en": "Question"
+     },
+     "tell": {
+      "fr": "Avec « est-ce que », *y* reste avant « vais ».",
+      "en": "After est-ce que, *y* stays before vais."
+     },
+     "pieces": [
+      "+Est-ce que",
+      "j'",
+      "*y",
+      "vais ?"
+     ],
+     "en": "Am I going *there*?"
+    },
+    {
+     "name": {
+      "fr": "Au passé",
+      "en": "Past tense"
+     },
+     "tell": {
+      "fr": "Au passé composé, *y* va avant « suis ».",
+      "en": "In the passé composé, *y* goes before suis."
+     },
+     "pieces": [
+      "J'",
+      "*y",
+      "+suis",
+      "allé."
+     ],
+     "en": "I went *there*."
+    },
+    {
+     "name": {
+      "fr": "Deux verbes",
+      "en": "Two verbs"
+     },
+     "tell": {
+      "fr": "*Y* va juste avant l'infinitif « aller ».",
+      "en": "Put *y* right before the infinitive aller."
+     },
+     "pieces": [
+      "Je",
+      "+veux",
+      "*y",
+      "aller."
+     ],
+     "en": "I want to go *there*."
+    },
+    {
+     "name": {
+      "fr": "Un ordre",
+      "en": "Giving instructions"
+     },
+     "tell": {
+      "fr": "*Y* va après « allez », avec un trait d'union.",
+      "en": "Put *y* after allez with a hyphen."
+     },
+     "pieces": [
+      "Allez",
+      "*-y !"
+     ],
+     "en": "Go *there*!"
+    }
+   ]
+  },
+  {
+   "name": "parler",
+   "shapes": [
+    {
+     "name": {
+      "fr": "Oui",
+      "en": "Positive"
+     },
+     "tell": {
+      "fr": "*En* va juste avant « parle ».",
+      "en": "Put *en* right before parle."
+     },
+     "pieces": [
+      "J'",
+      "*en",
+      "parle."
+     ],
+     "en": "I'm talking *about it*."
+    },
+    {
+     "name": {
+      "fr": "Non",
+      "en": "Negative"
+     },
+     "tell": {
+      "fr": "*En* va entre « n' » et « parle ».",
+      "en": "Put *en* between n' and parle."
+     },
+     "pieces": [
+      "Je",
+      "+n'",
+      "*en",
+      "parle",
+      "+pas."
+     ],
+     "en": "I'm not talking *about it*."
+    },
+    {
+     "name": {
+      "fr": "Question",
+      "en": "Question"
+     },
+     "tell": {
+      "fr": "Avec « est-ce que », *en* reste avant « parle ».",
+      "en": "After est-ce que, *en* stays before parle."
+     },
+     "pieces": [
+      "+Est-ce que",
+      "j'",
+      "*en",
+      "parle ?"
+     ],
+     "en": "Should I talk *about it*?"
+    },
+    {
+     "name": {
+      "fr": "Au passé",
+      "en": "Past tense"
+     },
+     "tell": {
+      "fr": "Au passé composé, *en* va avant « ai ».",
+      "en": "In the passé composé, *en* goes before ai."
+     },
+     "pieces": [
+      "J'",
+      "*en",
+      "+ai",
+      "parlé."
+     ],
+     "en": "I talked *about it*."
+    },
+    {
+     "name": {
+      "fr": "Deux verbes",
+      "en": "Two verbs"
+     },
+     "tell": {
+      "fr": "*En* va juste avant l'infinitif « parler ».",
+      "en": "Put *en* right before the infinitive parler."
+     },
+     "pieces": [
+      "Je",
+      "+veux",
+      "*en",
+      "parler."
+     ],
+     "en": "I want to talk *about it*."
+    },
+    {
+     "name": {
+      "fr": "Un ordre",
+      "en": "Giving instructions"
+     },
+     "tell": {
+      "fr": "*En* va après « parlez », avec un trait d'union.",
+      "en": "Put *en* after parlez with a hyphen."
+     },
+     "pieces": [
+      "Parlez",
+      "*-en !"
+     ],
+     "en": "Talk *about it*!"
+    }
+   ]
+  },
+  {
+   "name": "prendre",
+   "shapes": [
+    {
+     "name": {
+      "fr": "Oui",
+      "en": "Positive"
+     },
+     "tell": {
+      "fr": "*En* va avant « prends » et *deux* reste après.",
+      "en": "Put *en* before prends and keep *deux* after it."
+     },
+     "pieces": [
+      "J'",
+      "*en",
+      "prends",
+      "*deux."
+     ],
+     "en": "I'll take *two* *of them*."
+    },
+    {
+     "name": {
+      "fr": "Non",
+      "en": "Negative"
+     },
+     "tell": {
+      "fr": "*En* va avant « prends » et *deux* après « pas ».",
+      "en": "Put *en* before prends and *deux* after pas."
+     },
+     "pieces": [
+      "Je",
+      "+n'",
+      "*en",
+      "prends",
+      "+pas",
+      "*deux."
+     ],
+     "en": "I'm not taking *two* *of them*."
+    },
+    {
+     "name": {
+      "fr": "Question",
+      "en": "Question"
+     },
+     "tell": {
+      "fr": "*En* reste avant « prends » et *deux* reste après.",
+      "en": "Keep *en* before prends and *deux* after it."
+     },
+     "pieces": [
+      "+Est-ce que",
+      "j'",
+      "*en",
+      "prends",
+      "*deux ?"
+     ],
+     "en": "Should I take *two* *of them*?"
+    },
+    {
+     "name": {
+      "fr": "Au passé",
+      "en": "Past tense"
+     },
+     "tell": {
+      "fr": "*En* va avant « ai » et *deux* après « pris ».",
+      "en": "Put *en* before ai and *deux* after pris."
+     },
+     "pieces": [
+      "J'",
+      "*en",
+      "+ai",
+      "pris",
+      "*deux."
+     ],
+     "en": "I took *two* *of them*."
+    },
+    {
+     "name": {
+      "fr": "Deux verbes",
+      "en": "Two verbs"
+     },
+     "tell": {
+      "fr": "*En* va avant « prendre » et *deux* reste après.",
+      "en": "Put *en* before prendre and *deux* after it."
+     },
+     "pieces": [
+      "Je",
+      "+vais",
+      "*en",
+      "prendre",
+      "*deux."
+     ],
+     "en": "I'm going to take *two* *of them*."
+    },
+    {
+     "name": {
+      "fr": "Un ordre",
+      "en": "Giving instructions"
+     },
+     "tell": {
+      "fr": "*En* suit « prenez » et *deux* vient à la fin.",
+      "en": "Attach *en* to prenez and put *deux* last."
+     },
+     "pieces": [
+      "Prenez",
+      "*-en",
+      "*deux !"
+     ],
+     "en": "Take *two* *of them*!"
+    }
+   ]
+  }
+ ],
+ "rules": [
+  {
+   "name": {
+    "fr": "Un lieu avec y",
+    "en": "Y for places"
+   },
+   "rule": {
+    "fr": "*Y* remplace le lieu où vous êtes. Il remplace aussi le lieu où vous allez.",
+    "en": "Use *y* for where you are or where you're going."
+   },
+   "examples": [
+    {
+     "fr": "Au bureau ? J'*y* suis déjà.",
+     "en": "At the office? I'm already *there*."
+    },
+    {
+     "fr": "Chez le médecin ? J'*y* vais demain.",
+     "en": "The doctor's? I'm going *there* tomorrow."
+    }
+   ],
+   "words": [
+    "à",
+    "au",
+    "aux",
+    "en",
+    "dans",
+    "chez",
+    "sur"
+   ]
+  },
+  {
+   "name": {
+    "fr": "Un lieu avec en",
+    "en": "En for where you're from"
+   },
+   "rule": {
+    "fr": "*En* remplace le lieu d'où vous venez.",
+    "en": "Use *en* for the place you're coming from."
+   },
+   "examples": [
+    {
+     "fr": "La salle de sport ? J'*en* sors.",
+     "en": "The gym? I'm just leaving."
+    },
+    {
+     "fr": "Le Portugal ? J'*en* reviens.",
+     "en": "Portugal? I've just come back *from there*."
+    }
+   ]
+  },
+  {
+   "name": {
+    "fr": "À ou de ?",
+    "en": "À or de?"
+   },
+   "rule": {
+    "fr": "Avec une chose, regardez le mot après le verbe. Souvent, « à » donne *y* et « de » donne *en*.",
+    "en": "For things, check which word follows the verb. À often gives you *y*, and de gives you *en*."
+   },
+   "examples": [
+    {
+     "fr": "Je pense à ce poste. J'*y* pense souvent.",
+     "en": "I'm considering that job. I think *about it* often."
+    },
+    {
+     "fr": "J'ai besoin de repos. J'*en* ai besoin.",
+     "en": "I need rest. I need *it*."
+    }
+   ]
+  },
+  {
+   "name": {
+    "fr": "Du, de la, des",
+    "en": "When you mean some"
+   },
+   "rule": {
+    "fr": "*En* remplace aussi « du pain » ou « des pommes ».",
+    "en": "Use *en* for things like some bread or some apples."
+   },
+   "examples": [
+    {
+     "fr": "Vous voulez du café ? J'*en* veux bien.",
+     "en": "Would you like coffee? I'd love *some*."
+    },
+    {
+     "fr": "Vous avez des œufs ? J'*en* ai.",
+     "en": "Do you have eggs? I have *some*."
+    }
+   ],
+   "words": [
+    "du",
+    "de la",
+    "de l'",
+    "des"
+   ]
+  },
+  {
+   "name": {
+    "fr": "La quantité reste",
+    "en": "Keep the quantity"
+   },
+   "rule": {
+    "fr": "Gardez le nombre ou la quantité avec *en*. Gardez aussi *un* ou *une*.",
+    "en": "Keep the amount when you use *en*. That includes *one*."
+   },
+   "examples": [
+    {
+     "fr": "Une voiture ? J'*en* ai *une*.",
+     "en": "A car? I have *one*."
+    },
+    {
+     "fr": "Du café ? J'*en* bois *beaucoup*.",
+     "en": "Coffee? I drink *a lot* *of it*."
+    }
+   ],
+   "words": [
+    "un",
+    "une",
+    "deux",
+    "beaucoup",
+    "peu",
+    "assez",
+    "trop",
+    "plus",
+    "moins"
+   ]
+  },
+  {
+   "name": {
+    "fr": "Avant le bon verbe",
+    "en": "Before the right verb"
+   },
+   "rule": {
+    "fr": "*Y* et *en* vont souvent avant le verbe. Avec « vouloir », placez-les avant l'infinitif qui suit.",
+    "en": "*Y* and *en* usually come before the verb. With vouloir, put them before the following infinitive."
+   },
+   "examples": [
+    {
+     "fr": "Je veux *y* retourner.",
+     "en": "I want to go back *there*."
+    },
+    {
+     "fr": "Je veux *en* acheter.",
+     "en": "I want to buy *some*."
+    }
+   ]
+  },
+  {
+   "name": {
+    "fr": "Au passé composé",
+    "en": "In the passé composé"
+   },
+   "rule": {
+    "fr": "*Y* et *en* vont avant « avoir » ou « être ».",
+    "en": "Put *y* and *en* before the form of avoir or être."
+   },
+   "examples": [
+    {
+     "fr": "Nous *y* sommes restés deux jours.",
+     "en": "We stayed *there* for two days."
+    },
+    {
+     "fr": "J'*en* ai vendu trois.",
+     "en": "I sold three *of them*."
+    }
+   ]
+  },
+  {
+   "name": {
+    "fr": "Quand vous donnez un ordre",
+    "en": "When giving instructions"
+   },
+   "rule": {
+    "fr": "Pour un ordre, placez *y* ou *en* après le verbe. Avec « ne… pas », placez-le avant le verbe.",
+    "en": "In positive commands, attach *y* or *en* after the verb. In negative commands, put it before."
+   },
+   "examples": [
+    {
+     "fr": "Prenez-*en* un !",
+     "en": "Take one!"
+    },
+    {
+     "fr": "N'*en* prenez pas !",
+     "en": "Don't take *any*!"
+    }
+   ]
+  }
+ ],
+ "traps": [
+  {
+   "wrong": "Je pense *en*.",
+   "right": "J'*y* pense.",
+   "why": {
+    "fr": "On dit « penser à quelque chose ».",
+    "en": "The French phrase is penser à quelque chose."
+   },
+   "trick": {
+    "fr": "Retenez « penser à » avec « *y* penser ».",
+    "en": "Learn penser à together with *y* penser."
+   }
+  },
+  {
+   "wrong": "Je *y* vais.",
+   "right": "J'*y* vais.",
+   "why": {
+    "fr": "« Je » devient « j' » devant *y* et *en*.",
+    "en": "Je becomes j' before *y* and *en*."
+   },
+   "trick": {
+    "fr": "Apprenez « j'*y* vais » et « j'*en* veux » ensemble.",
+    "en": "Learn j'*y* vais and j'*en* veux together."
+   }
+  },
+  {
+   "wrong": "Des billets ? J'ai *deux*.",
+   "right": "Des billets ? J'*en* ai *deux*.",
+   "why": {
+    "fr": "Ici, *en* remplace « billets » et *deux* reste.",
+    "en": "Here, *en* stands for tickets and *two* stays."
+   },
+   "trick": {
+    "fr": "Retenez « j'*en* ai » avant le nombre.",
+    "en": "Start with j'*en* ai, then add the number."
+   }
+  },
+  {
+   "wrong": "J'*en* veux acheter.",
+   "right": "Je veux *en* acheter.",
+   "why": {
+    "fr": "Ici, *en* va avec « acheter ».",
+    "en": "Here, *en* belongs with acheter."
+   },
+   "trick": {
+    "fr": "Gardez « *en* acheter » ensemble après « je veux ».",
+    "en": "Keep *en* acheter together after je veux."
+   }
+  },
+  {
+   "wrong": "J'ai *en* pris deux.",
+   "right": "J'*en* ai pris deux.",
+   "why": {
+    "fr": "Au passé composé, *en* va avant « ai ».",
+    "en": "In the passé composé, *en* goes before ai."
+   },
+   "trick": {
+    "fr": "Commencez par « j'*en* ai », puis ajoutez « pris deux ».",
+    "en": "Start with j'*en* ai, then add pris deux."
+   }
+  }
+ ],
+ "tips": [
+  {
+   "name": {
+    "fr": "Où ou d'où ?",
+    "en": "Where or where from?"
+   },
+   "say": {
+    "fr": "Demandez-vous « où ? » pour *y* et « d'où ? » pour *en*.",
+    "en": "Think where for *y* and where from for *en*."
+   },
+   "show": [
+    {
+     "fr": "Vous allez où ? À Paris. J'*y* vais.",
+     "en": "Where are you going? Paris. I'm going *there*.",
+     "ok": true
+    },
+    {
+     "fr": "Vous revenez d'où ? De Paris. J'*en* reviens.",
+     "en": "Where from? Paris. I'm coming back *from there*.",
+     "ok": true
+    }
+   ]
+  },
+  {
+   "name": {
+    "fr": "Retrouvez les mots",
+    "en": "Bring the words back"
+   },
+   "say": {
+    "fr": "Retrouvez la phrase avec « à » ou « de » pour choisir.",
+    "en": "Say the full phrase with à or de first."
+   },
+   "show": [
+    {
+     "fr": "Je réponds *à ce message*. J'*y* réponds.",
+     "en": "I'm replying *to this message*. I'm replying *to it*.",
+     "ok": true
+    },
+    {
+     "fr": "Je parle *de ce message*. J'*en* parle.",
+     "en": "I'm talking *about this message*. I'm talking *about it*.",
+     "ok": true
+    }
+   ]
+  },
+  {
+   "name": {
+    "fr": "Même pour un",
+    "en": "Even for one"
+   },
+   "say": {
+    "fr": "Pour dire combien, gardez *en*, même avec *un* ou *une*.",
+    "en": "Keep *en* when giving a number, even for *one*."
+   },
+   "show": [
+    {
+     "fr": "Un frère ? J'*en* ai *un*.",
+     "en": "A brother? I have *one*.",
+     "ok": true
+    },
+    {
+     "fr": "Une sœur ? J'*en* ai *une*.",
+     "en": "A sister? I have *one*.",
+     "ok": true
+    }
+   ]
+  },
+  {
+   "name": {
+    "fr": "Avec ou sans pas",
+    "en": "Commands with and without pas"
+   },
+   "say": {
+    "fr": "Dans un ordre avec « pas », remettez *y* avant le verbe.",
+    "en": "In a negative command, move *y* back before the verb."
+   },
+   "show": [
+    {
+     "fr": "Allez-*y* maintenant !",
+     "en": "Go *there* now!",
+     "ok": true
+    },
+    {
+     "fr": "N'*y* allez pas maintenant !",
+     "en": "Don't go *there* now!",
+     "ok": true
+    }
+   ]
+  }
+ ],
+ "english": {
+  "same": [
+   {
+    "en": "I work *there*.",
+    "fr": "J'*y* travaille."
+   },
+   {
+    "en": "Would you like *some*?",
+    "fr": "Vous *en* voulez ?"
+   }
+  ],
+  "trick": [
+   {
+    "en": "I'm thinking *about it*.",
+    "not": "J'*en* pense.",
+    "fr": "J'*y* pense.",
+    "why": {
+     "fr": "En français, on dit « penser à ».",
+     "en": "French uses penser à here."
+    }
+   },
+   {
+    "en": "I'm talking *about it*.",
+    "not": "J'*y* parle.",
+    "fr": "J'*en* parle.",
+    "why": {
+     "fr": "En français, on dit « parler de ».",
+     "en": "French uses parler de here."
+    }
+   },
+   {
+    "en": "I have *three*.",
+    "not": "J'ai *trois*.",
+    "fr": "J'*en* ai *trois*.",
+    "why": {
+     "fr": "Ici, le français garde *en* avec le nombre.",
+     "en": "French needs *en* here, even with a number."
+    }
+   }
+  ]
+ },
+ "scene": {
+  "place": {
+   "fr": "Au bureau, avant la pause de midi.",
+   "en": "At the office, just before lunch."
+  },
+  "lines": [
+   {
+    "who": "Sarah",
+    "fr": "Vous allez à la boulangerie ?",
+    "en": "Are you going to the bakery?"
+   },
+   {
+    "who": "Marc",
+    "fr": "Oui, j'*y* vais dans cinq minutes.",
+    "en": "Yes, I'm heading *there* in five minutes."
+   },
+   {
+    "who": "Sarah",
+    "fr": "Vous pouvez prendre des sandwichs ?",
+    "en": "Can you pick up some sandwiches?"
+   },
+   {
+    "who": "Marc",
+    "fr": "Bien sûr. Vous *en* voulez combien ?",
+    "en": "Sure. How *many* do you want?"
+   },
+   {
+    "who": "Sarah",
+    "fr": "J'*en* voudrais deux, au poulet.",
+    "en": "I'd like *two*, both chicken."
+   },
+   {
+    "who": "Marc",
+    "fr": "D'accord, j'*en* prends deux.",
+    "en": "OK, I'll get *two*."
+   }
+  ],
+  "guess": {
+   "question": {
+    "fr": "Où va Marc et que va-t-il acheter pour Sarah ?",
+    "en": "Where's Marc going, and what's he getting for Sarah?"
+   },
+   "options": [
+    {
+     "fr": "À la boulangerie, pour acheter deux sandwichs.",
+     "en": "To the bakery for two sandwiches."
+    },
+    {
+     "fr": "À la boulangerie, pour acheter cinq sandwichs.",
+     "en": "To the bakery for five sandwiches."
+    },
+    {
+     "fr": "Au supermarché, pour acheter deux sandwichs.",
+     "en": "To the supermarket for two sandwiches."
+    }
+   ],
+   "answer": 0,
+   "why": {
+    "fr": "Marc va *à la boulangerie*. Sarah veut *deux sandwichs*.",
+    "en": "Marc's going *to the bakery*. Sarah wants *two sandwiches*."
+   }
+  }
+ },
+ "build": [
+  {
+   "goal": {
+    "fr": "Vous allez au marché. Dites quand vous *y* allez.",
+    "en": "You're going to the market. Say when you're going *there*."
+   },
+   "pieces": [
+    "allons",
+    "demain.",
+    "Nous",
+    "*y*"
+   ],
+   "answer": "Nous *y* allons demain."
+  },
+  {
+   "goal": {
+    "fr": "Vous achetez des billets. Dites que vous *en* achetez trois.",
+    "en": "You're buying tickets. Say you're buying *three*."
+   },
+   "pieces": [
+    "trois.",
+    "achetons",
+    "*en*",
+    "Nous"
+   ],
+   "answer": "Nous *en* achetons trois."
+  },
+  {
+   "goal": {
+    "fr": "Vous pensez à cette offre. Vous voulez encore *y* réfléchir.",
+    "en": "You're considering the offer. You want to think *it* over some more."
+   },
+   "pieces": [
+    "réfléchir.",
+    "encore",
+    "Je",
+    "*y*",
+    "veux"
+   ],
+   "answer": "Je veux encore *y* réfléchir."
+  }
+ ],
+ "situations": [
+  {
+   "where": {
+    "fr": "Au téléphone avec un collègue.",
+    "en": "On the phone with a coworker."
+   },
+   "task": {
+    "fr": "Votre collègue demande si vous allez souvent au bureau. Dites quels jours vous *y* allez.",
+    "en": "Your coworker asks how often you go to the office. Say which days you go *in*."
+   },
+   "starts": [
+    "Je vais au bureau…",
+    "J'*y* vais…",
+    "Je n'*y* vais pas…"
+   ],
+   "model": {
+    "fr": "J'*y* vais le lundi et le jeudi. Je n'*y* vais pas le vendredi.",
+    "en": "I go *in* on Mondays and Thursdays. I don't go *in* on Fridays."
+   }
+  },
+  {
+   "where": {
+    "fr": "Au marché, devant les fruits.",
+    "en": "At a fruit stand at the market."
+   },
+   "task": {
+    "fr": "Vous achetez des pommes et des poires. Dites combien vous *en* voulez.",
+    "en": "You're buying apples and pears. Say how *many* you want."
+   },
+   "starts": [
+    "Pour les pommes, j'*en* voudrais…",
+    "Pour les poires, j'*en* prends…",
+    "Vous *en* avez…"
+   ],
+   "model": {
+    "fr": "Pour les pommes, j'*en* voudrais six. Pour les poires, j'*en* prends quatre.",
+    "en": "I'd like *six* apples. I'll take *four* pears."
+   }
+  },
+  {
+   "where": {
+    "fr": "TCF, oral, tâche 2. Vous cherchez une salle de sport.",
+    "en": "TCF speaking, task 2. You're looking for a gym."
+   },
+   "task": {
+    "fr": "Je travaille dans une salle de sport. Posez des questions sur les cours et les horaires.",
+    "en": "I work at a gym. Ask me about classes and opening hours."
+   },
+   "starts": [
+    "Est-ce que je peux *y* venir…",
+    "Des cours de yoga, vous *en* proposez…",
+    "Est-ce que je peux *en* essayer…"
+   ],
+   "model": {
+    "fr": "Est-ce que je peux *y* venir le dimanche ? Des cours de yoga, vous *en* proposez combien par semaine ?",
+    "en": "Can I go *there* on Sundays? How *many* yoga classes do you offer per week?"
+   }
+  }
+ ],
+ "examples": [
+  {
+   "fr": "Vous habitez à Lyon ? Oui, j'*y* habite.",
+   "en": "Do you live in Lyon? Yes, I live *there*."
+  },
+  {
+   "fr": "Vous pensez à votre retraite ? Oui, j'*y* pense.",
+   "en": "Do you think about retirement? Yes, I think *about it*."
+  },
+  {
+   "fr": "Vous parlez du projet ? Oui, nous *en* parlons.",
+   "en": "Are you discussing the project? Yes, we're talking *about it*."
+  },
+  {
+   "fr": "Vous avez des enfants ? Oui, j'*en* ai deux.",
+   "en": "Do you have children? Yes, I have *two*."
+  },
+  {
+   "fr": "Vous revenez de Paris ? Oui, j'*en* reviens.",
+   "en": "Are you coming back from Paris? Yes, I'm coming back *from there*."
+  },
+  {
+   "fr": "Vous voulez du café ? Prenez-*en* !",
+   "en": "Would you like some coffee? Help yourself *to some*!"
+  }
+ ],
+ "bank": [
+  {
+   "context": "Vous allez à la poste ? Oui, j'___ vais.",
+   "options": [
+    "en",
+    "y",
+    "la"
+   ],
+   "answer": 1,
+   "why": {
+    "fr": "Je vais à la poste. J'*y* vais.",
+    "en": "I'm going to the post office. I'm going *there*."
+   }
+  },
+  {
+   "context": "Vous revenez du marché ? Oui, j'___ reviens.",
+   "options": [
+    "en",
+    "y",
+    "le"
+   ],
+   "answer": 0,
+   "why": {
+    "fr": "Je reviens du marché. J'*en* reviens.",
+    "en": "I'm coming back from the market. I'm coming back *from there*."
+   }
+  },
+  {
+   "context": "Vous pensez à votre examen ? Oui, j'___ pense souvent.",
+   "options": [
+    "le",
+    "en",
+    "y"
+   ],
+   "answer": 2,
+   "why": {
+    "fr": "Je pense à mon examen. J'*y* pense souvent.",
+    "en": "I think about my exam. I think *about it* a lot."
+   }
+  },
+  {
+   "context": "Vous téléphonez à votre mère ? Oui, je ___ téléphone.",
+   "options": [
+    "y",
+    "lui",
+    "en"
+   ],
+   "answer": 1,
+   "why": {
+    "fr": "Je téléphone à ma mère. Je *lui* téléphone.",
+    "en": "I'm calling my mother. I'm calling *her*."
+   }
+  },
+  {
+   "context": "Vous avez besoin de votre voiture ? Oui, j'___ ai besoin.",
+   "options": [
+    "en",
+    "y",
+    "la"
+   ],
+   "answer": 0,
+   "why": {
+    "fr": "J'ai besoin de ma voiture. J'*en* ai besoin.",
+    "en": "I need my car. I need *it*."
+   }
+  },
+  {
+   "context": "Vous prenez combien de billets ? J'___ prends trois.",
+   "options": [
+    "y",
+    "les",
+    "en"
+   ],
+   "answer": 2,
+   "why": {
+    "fr": "Je prends trois billets. J'*en* prends *trois*.",
+    "en": "I'm getting three tickets. I'm getting *three*."
+   }
+  },
+  {
+   "context": "Vous connaissez cette chanson ? Oui, je ___ connais par cœur.",
+   "options": [
+    "la",
+    "y",
+    "en"
+   ],
+   "answer": 0,
+   "why": {
+    "fr": "Je connais cette chanson. Je *la* connais par cœur.",
+    "en": "I know this song. I know *it* by heart."
+   }
+  },
+  {
+   "context": "Vous voulez du sucre ? Non, je n'___ veux pas.",
+   "options": [
+    "y",
+    "en",
+    "le"
+   ],
+   "answer": 1,
+   "why": {
+    "fr": "Je ne veux pas de sucre. Je n'*en* veux pas.",
+    "en": "I don't want sugar. I don't want *any*."
+   }
+  },
+  {
+   "context": "Vous êtes allé au Canada ? Oui, j'___ suis allé en juin.",
+   "options": [
+    "en",
+    "le",
+    "y"
+   ],
+   "answer": 2,
+   "why": {
+    "fr": "Au passé composé, *y* vient avant « suis ». J'*y* suis allé en juin.",
+    "en": "Put *y* before « suis ». I went *there* in June."
+   }
+  },
+  {
+   "context": "Vous avez acheté des timbres ? Oui, j'___ ai acheté dix.",
+   "options": [
+    "en",
+    "les",
+    "y"
+   ],
+   "answer": 0,
+   "why": {
+    "fr": "Au passé composé, *en* vient avant « ai ». J'*en* ai acheté dix.",
+    "en": "Put *en* before « ai ». I bought *ten*."
+   }
+  },
+  {
+   "context": "Vous voyez vos voisins ? Oui, je ___ vois chaque matin.",
+   "options": [
+    "en",
+    "y",
+    "les"
+   ],
+   "answer": 2,
+   "why": {
+    "fr": "Je vois mes voisins. Je *les* vois chaque matin.",
+    "en": "I see my neighbors. I see *them* every morning."
+   }
+  },
+  {
+   "context": "Vous voulez aller au musée ? Oui, je veux ___.",
+   "options": [
+    "aller y",
+    "y aller",
+    "en aller"
+   ],
+   "answer": 1,
+   "why": {
+    "fr": "Ici, *y* vient avant l'infinitif « aller ». Je veux *y* aller.",
+    "en": "Put *y* right before « aller ». I want to go *there*."
+   }
+  },
+  {
+   "context": "Vous pouvez acheter du pain ? Oui, je peux ___.",
+   "options": [
+    "en acheter",
+    "acheter en",
+    "y acheter"
+   ],
+   "answer": 0,
+   "why": {
+    "fr": "Ici, *en* vient avant l'infinitif « acheter ». Je peux *en* acheter.",
+    "en": "Put *en* right before « acheter ». I can buy *some*."
+   }
+  },
+  {
+   "context": "Vous pensez à votre sœur ? Oui, je pense souvent ___.",
+   "options": [
+    "y",
+    "en",
+    "à elle"
+   ],
+   "answer": 2,
+   "why": {
+    "fr": "Je pense à ma sœur. Je pense souvent *à elle*.",
+    "en": "I think about my sister. I often think *about her*."
+   }
+  },
+  {
+   "context": "Vous voulez des biscuits ? Servez-vous, prenez-___ deux !",
+   "options": [
+    "y",
+    "en",
+    "les"
+   ],
+   "answer": 1,
+   "why": {
+    "fr": "Ici, *en* vient après le verbe. Prenez-*en* deux !",
+    "en": "Here, *en* goes after the verb. Take *two*!"
+   }
+  },
+  {
+   "context": "Le bureau est fermé aujourd'hui. N'___ allez pas !",
+   "options": [
+    "y",
+    "en",
+    "le"
+   ],
+   "answer": 0,
+   "why": {
+    "fr": "Allez-*y* ! N'*y* allez pas !",
+    "en": "Go *there*! Don't go *there*!"
+   }
+  }
+ ],
+ "renewed": {
+  "scene": {
+   "place": {
+    "fr": "À l'atelier, après le déjeuner.",
+    "en": "At the workshop, after lunch."
+   },
+   "lines": [
+    {
+     "who": "Nina",
+     "fr": "Tu retournes à l'atelier ?",
+     "en": "Are you going back to the workshop?"
+    },
+    {
+     "who": "Tom",
+     "fr": "Oui, j'*y* retourne après le déjeuner.",
+     "en": "Yes, I'm going back *there* after lunch."
+    },
+    {
+     "who": "Nina",
+     "fr": "Tu peux acheter des pinceaux ?",
+     "en": "Can you buy some paintbrushes?"
+    },
+    {
+     "who": "Tom",
+     "fr": "Bien sûr. Tu *en* veux combien ?",
+     "en": "Of course. How *many* do you want?"
+    },
+    {
+     "who": "Nina",
+     "fr": "J'*en* voudrais trois, s'il te plaît.",
+     "en": "I'd like *three*, please."
+    },
+    {
+     "who": "Tom",
+     "fr": "D'accord, j'*en* prends trois.",
+     "en": "OK, I'll get *three*."
+    }
+   ],
+   "guess": {
+    "question": {
+     "fr": "Où va Tom et combien de pinceaux achète-t-il ?",
+     "en": "Where is Tom going, and how many paintbrushes is he buying?"
+    },
+    "options": [
+     {
+      "fr": "À l'atelier, pour acheter cinq pinceaux.",
+      "en": "To the workshop to buy five paintbrushes."
+     },
+     {
+      "fr": "À l'atelier, pour acheter trois pinceaux.",
+      "en": "To the workshop to buy three paintbrushes."
+     },
+     {
+      "fr": "À la gare, pour acheter trois pinceaux.",
+      "en": "To the station to buy three paintbrushes."
+     }
+    ],
+    "answer": 1,
+    "why": {
+     "fr": "Tom retourne *à l'atelier*. Nina veut *trois pinceaux*.",
+     "en": "Tom is going back *to the workshop*. Nina wants *three paintbrushes*."
+    }
+   }
+  },
+  "examples": [
+   {
+    "fr": "Vous allez au théâtre ? Oui, nous *y* allons samedi.",
+    "en": "Are you going to the theater? Yes, we're going *there* Saturday."
+   },
+   {
+    "fr": "Tu tiens à cette idée ? Oui, j'*y* tiens.",
+    "en": "Do you care about this idea? Yes, I care *about it*."
+   },
+   {
+    "fr": "Vous avez besoin de farine ? Oui, nous *en* avons besoin.",
+    "en": "Do you need flour? Yes, we need *some*."
+   },
+   {
+    "fr": "Elle a des cousins ? Oui, elle *en* a trois.",
+    "en": "Does she have cousins? Yes, she has *three*."
+   },
+   {
+    "fr": "Tu sors de la réunion ? Oui, j'*en* sors.",
+    "en": "Are you leaving the meeting? Yes, I'm leaving *it*."
+   },
+   {
+    "fr": "Tu veux des fraises ? Oui, j'*en* prends.",
+    "en": "Would you like strawberries? Yes, I'll have *some*."
+   }
+  ]
+ },
+ "before": [
+  [
+   "articles",
+   "Le, un, au"
+  ],
+  [
+   "cod-coi",
+   "Le, la, lui"
+  ]
+ ]
+}
