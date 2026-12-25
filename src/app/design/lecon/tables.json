@@ -1,0 +1,254 @@
+[
+ {
+  "verb": "faire",
+  "auxiliary": "avoir",
+  "rows": [
+   {
+    "person": "j’",
+    "auxiliary": "avais",
+    "form": "fait",
+    "stem": 0
+   },
+   {
+    "person": "tu",
+    "auxiliary": "avais",
+    "form": "fait",
+    "stem": 0
+   },
+   {
+    "person": "il/elle/on",
+    "auxiliary": "avait",
+    "form": "fait",
+    "stem": 0
+   },
+   {
+    "person": "nous",
+    "auxiliary": "avions",
+    "form": "fait",
+    "stem": 0
+   },
+   {
+    "person": "vous",
+    "auxiliary": "aviez",
+    "form": "fait",
+    "stem": 0
+   },
+   {
+    "person": "ils/elles",
+    "auxiliary": "avaient",
+    "form": "fait",
+    "stem": 0
+   }
+  ]
+ },
+ {
+  "verb": "avoir",
+  "auxiliary": "avoir",
+  "rows": [
+   {
+    "person": "j’",
+    "auxiliary": "avais",
+    "form": "eu",
+    "stem": 0
+   },
+   {
+    "person": "tu",
+    "auxiliary": "avais",
+    "form": "eu",
+    "stem": 0
+   },
+   {
+    "person": "il/elle/on",
+    "auxiliary": "avait",
+    "form": "eu",
+    "stem": 0
+   },
+   {
+    "person": "nous",
+    "auxiliary": "avions",
+    "form": "eu",
+    "stem": 0
+   },
+   {
+    "person": "vous",
+    "auxiliary": "aviez",
+    "form": "eu",
+    "stem": 0
+   },
+   {
+    "person": "ils/elles",
+    "auxiliary": "avaient",
+    "form": "eu",
+    "stem": 0
+   }
+  ]
+ },
+ {
+  "verb": "être",
+  "auxiliary": "avoir",
+  "rows": [
+   {
+    "person": "j’",
+    "auxiliary": "avais",
+    "form": "été",
+    "stem": 0
+   },
+   {
+    "person": "tu",
+    "auxiliary": "avais",
+    "form": "été",
+    "stem": 0
+   },
+   {
+    "person": "il/elle/on",
+    "auxiliary": "avait",
+    "form": "été",
+    "stem": 0
+   },
+   {
+    "person": "nous",
+    "auxiliary": "avions",
+    "form": "été",
+    "stem": 0
+   },
+   {
+    "person": "vous",
+    "auxiliary": "aviez",
+    "form": "été",
+    "stem": 0
+   },
+   {
+    "person": "ils/elles",
+    "auxiliary": "avaient",
+    "form": "été",
+    "stem": 0
+   }
+  ]
+ },
+ {
+  "verb": "prendre",
+  "auxiliary": "avoir",
+  "rows": [
+   {
+    "person": "j’",
+    "auxiliary": "avais",
+    "form": "pris",
+    "stem": 0
+   },
+   {
+    "person": "tu",
+    "auxiliary": "avais",
+    "form": "pris",
+    "stem": 0
+   },
+   {
+    "person": "il/elle/on",
+    "auxiliary": "avait",
+    "form": "pris",
+    "stem": 0
+   },
+   {
+    "person": "nous",
+    "auxiliary": "avions",
+    "form": "pris",
+    "stem": 0
+   },
+   {
+    "person": "vous",
+    "auxiliary": "aviez",
+    "form": "pris",
+    "stem": 0
+   },
+   {
+    "person": "ils/elles",
+    "auxiliary": "avaient",
+    "form": "pris",
+    "stem": 0
+   }
+  ]
+ },
+ {
+  "verb": "partir",
+  "auxiliary": "être",
+  "rows": [
+   {
+    "person": "j’",
+    "auxiliary": "étais",
+    "form": "parti·e",
+    "stem": 0
+   },
+   {
+    "person": "tu",
+    "auxiliary": "étais",
+    "form": "parti·e",
+    "stem": 0
+   },
+   {
+    "person": "il/elle/on",
+    "auxiliary": "était",
+    "form": "parti·e",
+    "stem": 0
+   },
+   {
+    "person": "nous",
+    "auxiliary": "étions",
+    "form": "parti·e·s",
+    "stem": 0
+   },
+   {
+    "person": "vous",
+    "auxiliary": "étiez",
+    "form": "parti·e·s",
+    "stem": 0
+   },
+   {
+    "person": "ils/elles",
+    "auxiliary": "étaient",
+    "form": "parti·e·s",
+    "stem": 0
+   }
+  ]
+ },
+ {
+  "verb": "se lever",
+  "auxiliary": "être",
+  "rows": [
+   {
+    "person": "je",
+    "auxiliary": "m’étais",
+    "form": "levé·e",
+    "stem": 0
+   },
+   {
+    "person": "tu",
+    "auxiliary": "t’étais",
+    "form": "levé·e",
+    "stem": 0
+   },
+   {
+    "person": "il/elle/on",
+    "auxiliary": "s’était",
+    "form": "levé·e",
+    "stem": 0
+   },
+   {
+    "person": "nous",
+    "auxiliary": "nous étions",
+    "form": "levé·e·s",
+    "stem": 0
+   },
+   {
+    "person": "vous",
+    "auxiliary": "vous étiez",
+    "form": "levé·e·s",
+    "stem": 0
+   },
+   {
+    "person": "ils/elles",
+    "auxiliary": "s’étaient",
+    "form": "levé·e·s",
+    "stem": 0
+   }
+  ]
+ }
+]
