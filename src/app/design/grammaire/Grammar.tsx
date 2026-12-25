@@ -15,16 +15,16 @@ import s from "./page.module.css";
 
 /** What the programme has done with a notion: how many times, when last, and when it comes back. */
 export type Met = { times: number; last: string | null; next: string | null };
-type Lesson = { id: string; title: string; level: string; format: string; topicIds: string[] };
+export type Lesson = { id: string; title: string; level: string; format: string; topicIds: string[] };
 type Place = "notions" | "lessons" | "index";
-type Shown = { topic?: GrammarTopic; subject?: string };
+export type Shown = { topic?: GrammarTopic; subject?: string };
 const STEP = 12;
-const familyOf = (id: string) => GRAMMAR_CATEGORIES.find((family) => family.id === id);
-const day = (key: string, options: Intl.DateTimeFormatOptions = { weekday: "long", day: "numeric" }) => new Intl.DateTimeFormat("fr-FR", options).format(new Date(`${key.slice(0, 10)}T12:00:00`));
-const lessonHref = (item: LabHistoryItem) => (item.format === "original" ? `/grammar/${item.id}` : item.id.startsWith("studio:") ? `/grammar?lesson=${encodeURIComponent(item.id.slice(7))}` : `/grammar-lab/${item.id}`);
+export const familyOf = (id: string) => GRAMMAR_CATEGORIES.find((family) => family.id === id);
+export const day = (key: string, options: Intl.DateTimeFormatOptions = { weekday: "long", day: "numeric" }) => new Intl.DateTimeFormat("fr-FR", options).format(new Date(`${key.slice(0, 10)}T12:00:00`));
+export const lessonHref = (item: LabHistoryItem) => (item.format === "original" ? `/grammar/${item.id}` : item.id.startsWith("studio:") ? `/grammar?lesson=${encodeURIComponent(item.id.slice(7))}` : `/grammar-lab/${item.id}`);
 
 /** A sentence with what it teaches lit. */
-const Example = ({ id }: { id: string }) => <span lang="fr">{EXAMPLES[id].split("*").map((part, at) => (at % 2 ? <mark key={at}>{part}</mark> : part))}</span>;
+export const Example = ({ id }: { id: string }) => <span lang="fr">{EXAMPLES[id].split("*").map((part, at) => (at % 2 ? <mark key={at}>{part}</mark> : part))}</span>;
 
 export default function Grammar({ shelf, lessons, met, today }: { shelf: LabHistoryItem[]; lessons: Lesson[]; met: Record<string, Met>; today: string }) {
   const [place, setPlace] = useState<Place>("notions"), [query, setQuery] = useState(""), [family, setFamily] = useState("all"), [level, setLevel] = useState("all"), [sort, setSort] = useState<"level" | "az">("level"), [limit, setLimit] = useState(STEP), [shown, setShown] = useState<Shown | null>(null);
@@ -127,7 +127,7 @@ function Map({ family, level, onPick, onOpen, lessonOf, met }: { family: string;
   );
 }
 
-function Lessons({ items, onConcept }: { items: LabHistoryItem[]; onConcept?: (name: string) => void }) {
+export function Lessons({ items, onConcept }: { items: LabHistoryItem[]; onConcept?: (name: string) => void }) {
   return (
     <div className={s.lessons}>
       {items.map((item, at) => {
@@ -150,7 +150,7 @@ function Lessons({ items, onConcept }: { items: LabHistoryItem[]; onConcept?: (n
     </div>
   );
 }
-function MyLessons({ items, onConcept }: { items: LabHistoryItem[]; onConcept: (name: string) => void }) {
+export function MyLessons({ items, onConcept }: { items: LabHistoryItem[]; onConcept: (name: string) => void }) {
   const [level, setLevel] = useState("all"), list = items.filter((item) => level === "all" || item.level === level);
   return (
     <section className={s.part}>
@@ -165,7 +165,7 @@ function MyLessons({ items, onConcept }: { items: LabHistoryItem[]; onConcept: (
 
 const bare = (label: string) => { const name = label.split(" · ")[0].replace(/^(?:le |la |les |l[’'])/i, "").trim(); return name.charAt(0).toLocaleUpperCase("fr") + name.slice(1); };
 /** The index at the end of a book: every point my lessons explain, and which lesson to open for it. */
-function Index({ items, query }: { items: LabHistoryItem[]; query: string }) {
+export function Index({ items, query }: { items: LabHistoryItem[]; query: string }) {
   const [chosen, setChosen] = useState("");
   const all = useMemo(() => {
     const found = new globalThis.Map<string, { name: string; meaning: string; lessons: LabHistoryItem[] }>();
@@ -198,7 +198,7 @@ function Index({ items, query }: { items: LabHistoryItem[]; query: string }) {
 }
 
 /** One notion, or a question of one's own: open its lesson, or have one made. */
-function NotionWindow({ shown, lesson, seen, when, onClose }: { shown: Shown | null; lesson?: Lesson; seen?: Met; when: (key: string) => string; onClose: () => void }) {
+export function NotionWindow({ shown, lesson, seen, when, onClose }: { shown: Shown | null; lesson?: Lesson; seen?: Met; when: (key: string) => string; onClose: () => void }) {
   const frame = useRef<HTMLDialogElement>(null), [level, setLevel] = useState("B1"), [subject, setSubject] = useState(""), [need, setNeed] = useState(""), [own, setOwn] = useState(false), [making, setMaking] = useState(false), topic = shown?.topic;
   useEffect(() => {
     if (shown) { setLevel(shown.topic?.level ?? "B1"); setSubject(shown.subject ?? ""); setNeed(""); setOwn(false); setMaking(false); frame.current?.showModal(); } else frame.current?.close();
