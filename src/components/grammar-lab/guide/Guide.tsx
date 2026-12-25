@@ -2,28 +2,42 @@
 "use client";
 
 import { createContext, useContext, useEffect, useState, type CSSProperties, type ReactNode } from "react";
+import { ControlLink } from "@/components/ui/ControlButton";
 import SurfaceButton from "@/components/ui/SurfaceButton";
 import TooltipButton from "@/components/ui/TooltipButton";
-import { AddIcon, BackIcon, ConfirmIcon, CloseIcon, CompareIcon, CorrectIcon, DialogueIcon, FormulaIcon, HintIcon, IdeaIcon, LessonIcon, ListenIcon, NextIcon, PlayIcon, PreviousIcon, RefreshIcon, RuleIcon, SentenceIcon, TenseIcon, TranslateIcon, TrapIcon, VerbConstructionIcon, iconSize } from "@/components/ui/icons";
+import { AddIcon, AskQuizIcon, BackIcon, ConfirmIcon, CloseIcon, CompareIcon, CorrectIcon, DialogueIcon, FormulaIcon, HintIcon, IdeaIcon, LessonIcon, LoadingIcon, ListenIcon, NextIcon, PlayIcon, PreviousIcon, RefreshIcon, RuleIcon, SentenceIcon, TenseIcon, TranslateIcon, TrapIcon, VerbConstructionIcon, TaskIcon, EditIcon, iconSize } from "@/components/ui/icons";
 import h from "@/components/vocabulary/words/Head.module.css";
 import { playFrenchAudio } from "@/lib/audioSettings";
-import type { LessonData, Question, Scene, Spot, Two } from "./format";
-import s from "./Lesson.module.css";
+import { ErrorMessage, post } from "@/components/ui";
+import GrammarInteractiveText from "@/components/grammar/GrammarInteractiveText";
+import { NOTION_NAMES } from "@/lib/grammar-lab/notions";
+import { bare as bareText, joined, type Guide as LessonData, type Question, type Renewed, type Scene, type Spot, type Two } from "@/lib/grammar-guide/format";
+import type { GuideLesson } from "@/lib/grammar-guide/to-studio";
+import { openTutor } from "@/lib/tutor/open";
+import { useAIProvider } from "@/lib/use-ai-provider";
+import StudioEditor from "../StudioEditor";
+import StudioPractice from "../StudioPractice";
+import StudioProductionReview from "../StudioProductionReview";
+import s from "./Guide.module.css";
 
 const md = { size: iconSize.md, "aria-hidden": true } as const, lg = { size: iconSize.lg, "aria-hidden": true } as const;
 const English = createContext(false);
-const Shared = createContext<LessonData>(null!);
-const useLesson = () => useContext(Shared);
+/** The lesson, the scenes it has gathered, and the way to ask for another. */
+type Shared = { lesson: LessonData; id: string; level: string; whole: GuideLesson; scenes: Renewed[]; renew: () => Promise<boolean>; renewing: boolean; failed: string };
+const Shared = createContext<Shared>(null!);
+const useShared = () => useContext(Shared), useLesson = () => useShared().lesson;
 const tight = (text: string) => text.replace(/ ([?:!;»])/g, "\u00a0$1").replace(/« /g, "«\u00a0").replace(/'/g, "’");
 
-const lit = (text: string) => text.split(/([*~][^*~]+[*~])/).map((part, at) => (part[0] === "*" ? <mark key={at}>{part.slice(1, -1)}</mark> : part[0] === "~" ? <s key={at}>{part.slice(1, -1)}</s> : part));
-const bareText = (text: string) => text.replace(/[*~]/g, "");
+const parts = (text: string, words: (text: string) => ReactNode) => text.split(/([*~][^*~]+[*~])/).map((part, at) => (part[0] === "*" ? <mark key={at}>{words(part.slice(1, -1))}</mark> : part[0] === "~" ? <s key={at}>{part.slice(1, -1)}</s> : <span key={at}>{words(part)}</span>));
+const lit = (text: string) => parts(text, (part) => part);
+/** The same, and every French word opens its card: never inside a button, which has its own click. */
+const live = (text: string) => parts(text, (part) => <GrammarInteractiveText text={part} contextText={bareText(text)} wordTabStops={false} />);
 /** What the lesson says, in one language or the other, a line for each sentence. */
-const Say = ({ t }: { t: Two }) => { const english = useContext(English), text = english ? t.en : tight(t.fr); return <span className={s.say} lang={english ? "en" : "fr"}>{text.split(/(?<=[.?!])\s+(?=[\p{Lu}«“])/u).map((line, at) => <span key={at}>{lit(line)}</span>)}</span>; };
+const Say = ({ t, plain }: { t: Two; plain?: boolean }) => { const english = useContext(English), text = english ? t.en : tight(t.fr); return <span className={s.say} lang={english ? "en" : "fr"}>{text.split(/(?<=[.?!])\s+(?=[\p{Lu}«“])/u).map((line, at) => <span key={at}>{english || plain ? lit(line) : live(line)}</span>)}</span>; };
 /** A French sentence with what is taught lit; its English underneath when it is wanted, lit in the same place. */
 function Fr({ t, size }: { t: Two; size?: "big" | "small" }) {
   const english = useContext(English);
-  return <span className={s.fr} data-size={size}><b lang="fr">{lit(tight(t.fr))}</b>{english && t.en && <i lang="en">{lit(t.en)}</i>}</span>;
+  return <span className={s.fr} data-size={size}><b lang="fr">{live(tight(t.fr))}</b>{english && t.en && <i lang="en">{lit(t.en)}</i>}</span>;
 }
 /** Where things stand on the line of time, beside the moment being told. */
 const Line = ({ spot }: { spot: Spot }) => (
@@ -34,51 +48,90 @@ const Line = ({ spot }: { spot: Spot }) => (
 );
 const Pager = ({ at, of, go }: { at: number; of: number; go: (to: number) => void }) => <span className={s.pager}><TooltipButton tooltip="Précédent" aria-label="Précédent" disabled={!at} onClick={() => go(at - 1)}><PreviousIcon {...lg} /></TooltipButton>{at + 1}/{of}<TooltipButton tooltip="Suivant" aria-label="Suivant" disabled={at >= of - 1} onClick={() => go(at + 1)}><NextIcon {...lg} /></TooltipButton></span>;
 
-export default function Lesson({ lesson, other }: { lesson: LessonData; other: string[] }) {
-  const [part, setPart] = useState<"learn" | "sheet">("learn"), [english, setEnglish] = useState(false);
+type Part = "learn" | "sheet" | "exercises";
+type Saved = { part: Part; step: number; chapter: string; done: boolean };
+const ENGLISH = "frenchprep:grammar-english", placeKey = (id: string) => `frenchprep:grammar-guide:${id}`;
+const stored = <T,>(key: string, otherwise: T): T => { try { return (JSON.parse(localStorage.getItem(key) || "null") as T) ?? otherwise; } catch { return otherwise; } };
+const store = (key: string, value: unknown) => { try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* this visit only */ } };
+
+/** One grammar lesson: understood a step at a time, then a page to come back to, then exercises. `inPlace`: in a window over an activity. */
+export default function Guide({ lesson, inPlace = false }: { lesson: GuideLesson; inPlace?: boolean }) {
+  const { provider, ready } = useAIProvider();
+  const [place, setPlace] = useState<Saved>({ part: inPlace ? "sheet" : "learn", step: 0, chapter: "idea", done: false }), [english, setEnglish] = useState(false), [open, setOpen] = useState(false);
+  const [scenes, setScenes] = useState<Renewed[]>([]), [renewing, setRenewing] = useState(false), [failed, setFailed] = useState("");
+  // Where one was; a lesson already gone through opens on its page, which is what one comes back for.
+  useEffect(() => {
+    const saved = stored<Saved | null>(placeKey(lesson.id), null), asked = new URLSearchParams(window.location.search).get("mode") === "practice" && !inPlace;
+    setEnglish(stored(ENGLISH, false));
+    if (inPlace) setPlace((now) => ({ ...now, chapter: saved?.chapter ?? now.chapter }));
+    else if (saved) setPlace({ ...saved, part: asked ? "exercises" : saved.done && saved.part === "learn" ? "sheet" : saved.part });
+    else if (asked) setPlace((now) => ({ ...now, part: "exercises" }));
+    setOpen(true);
+    let active = true;
+    fetch(`/api/grammar-lab/studio/scene?lessonId=${encodeURIComponent(lesson.id)}`, { cache: "no-store" }).then((response) => (response.ok ? response.json() : { scenes: [] })).then((data) => active && setScenes(data.scenes)).catch(() => {});
+    return () => { active = false; };
+  }, [lesson.id, inPlace]);
+  const move = (change: Partial<Saved>) => {
+    // « ?mode=practice » was for arriving: a reload stays where one has gone since.
+    if (change.part && !inPlace) { const url = new URL(window.location.href); url.searchParams.delete("mode"); window.history.replaceState(null, "", url); }
+    setPlace((now) => { const next = { ...now, ...change }; if (!inPlace) store(placeKey(lesson.id), next); return next; });
+  };
+  const renew = async () => {
+    setRenewing(true); setFailed("");
+    try { const { scene } = await post<{ scene: Renewed }>("/api/grammar-lab/studio/scene", { lessonId: lesson.id, provider, requestId: crypto.randomUUID() }); setScenes((all) => [...all, scene]); return true; } catch (cause) { setFailed(cause instanceof Error ? cause.message : "La scène n’a pas pu être écrite."); return false; } finally { setRenewing(false); }
+  };
+  const teaching = [`Leçon « ${lesson.title} », niveau ${lesson.level}.`, lesson.guide.oneLine.fr, ...lesson.guide.rules.map((rule) => `${rule.name.fr} : ${rule.rule.fr} Ex. : ${rule.examples[0].fr}`)].map(bareText).join("\n");
   return (
-    <Shared.Provider value={lesson}><English.Provider value={english}>
-      <div className={s.page}>
-        <header className={h.head}>
-          <h1>{lesson.title}</h1>
-          <div role="navigation" aria-label="Parties de la leçon">
-            {([["learn", "Comprendre", PlayIcon], ["sheet", "La fiche", LessonIcon]] as const).map(([id, label, Icon]) => <SurfaceButton key={id} href={`#${id}`} aria-current={part === id ? "page" : undefined} onClick={(event) => { event.preventDefault(); setPart(id); }}><i><Icon size={iconSize.xl} /></i>{label}</SurfaceButton>)}
-          </div>
-          <SurfaceButton className={h.review} role="switch" aria-checked={english} data-on={english || undefined} onClick={() => setEnglish(!english)}><i><TranslateIcon size={iconSize.lg} /></i>{english ? "English on" : "English"}</SurfaceButton>
-        </header>
-        <SurfaceButton href={other[0]} className={s.other}>Voir aussi : {other[1]}</SurfaceButton>
-        {part === "learn" ? <Learn onSheet={() => setPart("sheet")} /> : <Sheet />}
-      </div>
-    </English.Provider></Shared.Provider>
+    <Shared.Provider value={{ lesson: lesson.guide, id: lesson.id, level: lesson.level, whole: lesson, scenes, renew: ready ? renew : async () => false, renewing: renewing || !ready, failed }}>
+      <English.Provider value={english}>
+        <div className={s.page} data-studio-lesson={lesson.id} data-in-place={inPlace || undefined}>
+          <header className={h.head}>
+            {inPlace ? <span /> : <span className={s.title}><ControlLink variant="icon" size="row" href="/grammar" tooltip="Toutes les leçons" aria-label="Toutes les leçons"><BackIcon {...md} /></ControlLink><h1>{lesson.title}</h1></span>}
+            <div role="navigation" aria-label="Parties de la leçon">
+              {([["learn", "Comprendre", PlayIcon], ["sheet", "La fiche", LessonIcon], ["exercises", "Exercices", TaskIcon]] as const).map(([id, label, Icon]) => <SurfaceButton key={id} href={`#${id}`} aria-current={place.part === id ? "page" : undefined} onClick={(event: { preventDefault: () => void }) => { event.preventDefault(); move({ part: id }); }}><i><Icon size={iconSize.xl} /></i>{label}</SurfaceButton>)}
+            </div>
+            <span className={s.side}>
+              <TooltipButton tooltip="Poser une question sur la leçon" aria-label="Poser une question sur la leçon" className={s.round} onClick={() => openTutor({ context: { kind: "lesson-sentence", title: lesson.title, text: teaching, href: `/grammar?lesson=${lesson.id}` } })}><AskQuizIcon size={iconSize.xl} /></TooltipButton>
+              <SurfaceButton className={h.review} role="switch" aria-checked={english} aria-label="Explications en anglais" data-on={english || undefined} onClick={() => { setEnglish(!english); store(ENGLISH, !english); }}><i><TranslateIcon size={iconSize.lg} /></i>English</SurfaceButton>
+            </span>
+          </header>
+          {!open ? <section className={s.stage} aria-busy="true" /> : place.part === "learn" ? <Learn first={place.step} onStep={(step, last) => move(last ? { step: 0, done: true } : { step })} onSheet={() => move({ part: "sheet", step: 0, done: true })} /> : place.part === "sheet" ? <Sheet first={place.chapter} onChapter={(chapter) => move({ chapter })} /> : <StudioPractice key={lesson.id} lesson={lesson} />}
+        </div>
+      </English.Provider>
+    </Shared.Provider>
   );
 }
 
 /* ---- Comprendre: seen, guessed, explained, tried. One idea on the screen at a time. ---- */
 const draw = <T,>(from: T[], many: number) => [...from].sort(() => Math.random() - 0.5).slice(0, many);
-function Learn({ onSheet }: { onSheet: () => void }) {
-  const lesson = useLesson(), scenes: Scene[] = [lesson.scene, ...(lesson.renewed ? [lesson.renewed.scene] : [])];
-  const [step, setStep] = useState(0), [which, setWhich] = useState(0), [guess, setGuess] = useState<number | null>(null), [asked, setAsked] = useState(lesson.bank.slice(0, 4));
-  const scene = scenes[which];
+function Learn({ first, onStep, onSheet }: { first: number; onStep: (step: number, last: boolean) => void; onSheet: () => void }) {
+  const lesson = useLesson(), shared = useShared(), scenes: Scene[] = [lesson.scene, ...shared.scenes.map((one) => one.scene)];
+  const [step, go] = useState(first), [which, setWhich] = useState(shared.scenes.length), [guess, setGuess] = useState<number | null>(null), [asked, setAsked] = useState(lesson.bank.slice(0, 4));
+  const scene = scenes[Math.min(which, scenes.length - 1)];
   useEffect(() => setAsked(draw(lesson.bank, 4)), [lesson]);
-  const renew = () => { setWhich((which + 1) % scenes.length); setGuess(null); setAsked(draw(lesson.bank, 4)); };
+  // The newest scene is the one to work on: it may arrive just after the page.
+  useEffect(() => { setWhich(shared.scenes.length); setGuess(null); }, [shared.scenes.length]);
+  const renew = async () => { if (await shared.renew()) { setAsked(draw(lesson.bank, 4)); if (step > 1) setStep(0); } };
   const steps: { name: Two; body: ReactNode }[] = [
     { name: scene.place, body: <ol className={s.talk} key={which}>{scene.lines.map((line, at) => <li key={at} data-side={line.who === scene.lines[0].who ? "left" : "right"} style={{ "--n": at } as CSSProperties}><small>{line.who}</small><Fr t={line} size="small" /><Hear text={line.fr} /></li>)}</ol> },
-    { name: scene.guess.question, body: <Choice key={which} options={scene.guess.options.map((option, at) => <Say key={at} t={option} />)} answer={scene.guess.answer} why={scene.guess.why} picked={guess} onPick={setGuess} /> },
+    { name: scene.guess.question, body: <Choice key={which} options={scene.guess.options.map((option, at) => <Say key={at} t={option} plain />)} answer={scene.guess.answer} why={scene.guess.why} picked={guess} onPick={setGuess} /> },
     { name: { fr: "La règle", en: "The rule" }, body: <Story /> },
     { name: { fr: "Quelle différence ?", en: "What’s the difference?" }, body: <Pair pair={lesson.compare[0]} /> },
-    { name: { fr: "On le construit", en: "How to build it" }, body: lesson.conjugation ? <Together /> : <Making part={lesson.formation[0]} /> },
+    { name: { fr: "On le construit", en: "How to build it" }, body: lesson.conjugation?.tables.some((table) => table.auxiliary) ? <Together /> : <Making part={lesson.formation[0]} /> },
     { name: { fr: "On fait des phrases", en: "Make sentences" }, body: <Sentences /> },
     { name: { fr: "Remettez dans l’ordre", en: "Put it in order" }, body: <Build tasks={lesson.build} /> },
     { name: { fr: "Choisissez", en: "Choose" }, body: <Quiz questions={asked} /> },
     { name: { fr: "Attention", en: "Watch out" }, body: <Trap trap={lesson.traps[0]} /> },
     { name: { fr: "À vous", en: "Your turn" }, body: <Turn task={lesson.situations[which % lesson.situations.length].task} model={lesson.situations[which % lesson.situations.length].model} onSheet={onSheet} key={which} /> },
   ];
+  const setStep = (to: number) => { go(to); onStep(to, to === steps.length - 1); };
   return (
     <section className={s.stage} aria-label="Comprendre">
       <header>
         <div role="progressbar" aria-label="Avancée" aria-valuemin={1} aria-valuemax={steps.length} aria-valuenow={step + 1}>{steps.map((one, at) => <i key={at} data-done={at <= step || undefined} />)}</div>
-        <SurfaceButton className={s.quiet} onClick={renew}><RefreshIcon {...md} />Nouvelle scène</SurfaceButton>
+        <Renew busy={shared.renewing} onClick={() => void renew()}>Nouvelle scène</Renew>
       </header>
+      <ErrorMessage message={shared.failed} report="Grammar: a new scene" />
       <div className={s.scene} key={step}><h2><Say t={steps[step].name} /></h2>{steps[step].body}</div>
       <footer>
         <TooltipButton tooltip="Retour" aria-label="Retour" className={s.round} disabled={!step} onClick={() => setStep(step - 1)}><BackIcon {...lg} /></TooltipButton>
@@ -87,6 +140,7 @@ function Learn({ onSheet }: { onSheet: () => void }) {
     </section>
   );
 }
+const Renew = ({ busy, onClick, children }: { busy: boolean; onClick: () => void; children: ReactNode }) => <SurfaceButton className={s.quiet} disabled={busy} aria-busy={busy} onClick={onClick}>{busy ? <LoadingIcon {...md} className="motion-turn" /> : <RefreshIcon {...md} />}{children}</SurfaceButton>;
 function Choice({ ask, options, answer, why, picked, onPick }: { ask?: ReactNode; options: ReactNode[]; answer: number; why: Two; picked: number | null; onPick: (at: number) => void }) {
   return (
     <div className={s.choice}>
@@ -102,7 +156,7 @@ function Quiz({ questions }: { questions: Question[] }) {
   return <div className={s.quiz}><Choice key={at} ask={<p className={s.ask} lang="fr">{tight(one.context).split("___").map((part, index) => <span key={index}>{index > 0 && <u data-filled={done !== undefined || undefined}>{done !== undefined ? tight(one.options[one.answer]) : "\u2003\u2003\u2003"}</u>}{part}</span>)}</p>} options={one.options.map((option) => <span key={option} lang="fr">{tight(option)}</span>)} answer={one.answer} why={one.why} picked={done ?? null} onPick={(choice) => setPicked({ ...picked, [at]: choice })} /><Pager at={at} of={questions.length} go={setAt} /></div>;
 }
 function Build({ tasks }: { tasks: { goal: Two; pieces: string[]; answer: string }[] }) {
-  const [at, setAt] = useState(0), [placed, setPlaced] = useState<number[]>([]), task = tasks[at], plain = bareText(task.answer), said = bareText(placed.map((index) => task.pieces[index]).join(" ")), full = placed.length === task.pieces.length, right = said === plain;
+  const [at, setAt] = useState(0), [placed, setPlaced] = useState<number[]>([]), task = tasks[at], plain = bareText(task.answer), said = joined(placed.map((index) => task.pieces[index])), full = placed.length === task.pieces.length, right = said === plain || bareText(placed.map((index) => task.pieces[index]).join(" ")) === plain;
   return (
     <div className={s.build}>
       <p className={s.text}><Say t={task.goal} /></p>
@@ -141,16 +195,17 @@ function Hear({ text }: { text: string }) {
 }
 
 /* ---- Formation: how it is made, one move at a time. ---- */
-type Part = LessonData["formation"][number];
+type Move = LessonData["formation"][number];
 const Plus = () => <NextIcon {...lg} className={s.plus} />;
 /** Something goes, something comes; and below, what is simply learnt. */
-function Making({ part }: { part: Part }) {
-  const wide = part.moves.length > 3 || part.moves.some((move) => bareText(move.from).length > 13);
+function Making({ part }: { part: Move }) {
+  // Whole sentences take a line each; a few letters stand side by side.
+  const long = part.moves.some((move) => Math.max(bareText(move.from).length, bareText(move.to).length) > 21), wide = part.moves.length > 3 || part.moves.some((move) => bareText(move.from).length > 13);
   return (
     <div className={s.make}>
       <p className={s.text}><Say t={part.say} /></p>
-      <ul className={s.moves} data-wide={wide || undefined} data-one={part.moves.length === 1 || undefined} lang="fr">{part.moves.map((move, at) => <li key={at} style={{ "--n": at } as CSSProperties}><span>{lit(tight(move.from))}</span><Plus /><b>{lit(tight(move.to))}</b></li>)}</ul>
-      {part.learn && <ul className={s.learn} data-long={part.learn.some((one) => one.a.length > 10) || undefined} lang="fr">{part.learn.map((one) => <li key={one.a + one.b}><small>{tight(one.a)}</small><b>{lit(tight(one.b))}</b></li>)}</ul>}
+      <ul className={s.moves} data-wide={wide || undefined} data-long={long || undefined} data-one={(!long && part.moves.length === 1) || undefined} lang="fr">{part.moves.map((move, at) => <li key={at} style={{ "--n": at } as CSSProperties}><span>{lit(tight(move.from))}</span><Plus /><b>{lit(tight(move.to))}</b></li>)}</ul>
+      {part.learn && <ul className={s.learn} data-many={part.learn.length > 4 || undefined} data-long={part.learn.some((one) => one.a.length > 10 || bareText(one.b).length > 14) || undefined} lang="fr">{part.learn.map((one) => <li key={one.a + one.b}><small>{tight(one.a)}</small><b>{lit(tight(one.b))}</b></li>)}</ul>}
     </div>
   );
 }
@@ -174,13 +229,14 @@ function Together() {
   );
 }
 function Formation() {
-  const lesson = useLesson(), [at, setAt] = useState(0), names = [...lesson.formation.map((part) => part.name), ...(lesson.conjugation ? [{ fr: "ensemble", en: "together" }] : [])];
-  return <div className={s.formation}><div className={s.parts} role="tablist" aria-label="Formation">{names.map((name, index) => <SurfaceButton key={index} role="tab" aria-selected={at === index} onClick={() => setAt(index)}><i>{index + 1}</i><Say t={name} /></SurfaceButton>)}</div>{lesson.formation[at] ? <Making key={at} part={lesson.formation[at]} /> : <Together />}</div>;
+  const lesson = useLesson(), [at, setAt] = useState(0), names = [...lesson.formation.map((part) => part.name), ...(lesson.conjugation?.tables.some((table) => table.auxiliary) ? [{ fr: "ensemble", en: "together" }] : [])];
+  return <div className={s.formation}><div className={s.parts} role="tablist" aria-label="Formation">{names.map((name, index) => <SurfaceButton key={index} role="tab" aria-selected={at === index} onClick={() => setAt(index)}><i>{index + 1}</i><Say t={name} plain /></SurfaceButton>)}</div>{lesson.formation[at] ? <Making key={at} part={lesson.formation[at]} /> : <Together />}</div>;
 }
 /** New sentences each time: these are Luna's, the explanation never depends on them. */
 function Examples() {
-  const lesson = useLesson(), all = [lesson.examples, ...(lesson.renewed ? [lesson.renewed.examples] : [])], [which, setWhich] = useState(0);
-  return <div className={s.when}><ul key={which}>{all[which].map((one, at) => <li key={at} data-wide="" style={{ "--n": at } as CSSProperties}><Fr t={one} size="small" /><Hear text={one.fr} /></li>)}</ul><SurfaceButton className={s.quiet} data-start="" onClick={() => setWhich((which + 1) % all.length)}><RefreshIcon {...md} />D’autres phrases</SurfaceButton></div>;
+  const lesson = useLesson(), shared = useShared(), all = [lesson.examples, ...shared.scenes.map((one) => one.examples)], [which, setWhich] = useState(all.length - 1);
+  useEffect(() => setWhich(shared.scenes.length), [shared.scenes.length]);
+  return <div className={s.when}><ul key={which}>{all[Math.min(which, all.length - 1)].map((one, at) => <li key={at} data-wide="" style={{ "--n": at } as CSSProperties}><Fr t={one} size="small" /><Hear text={one.fr} /></li>)}</ul><div className={s.tools}><Renew busy={shared.renewing} onClick={() => void shared.renew()}>D’autres phrases</Renew>{all.length > 1 && <Pager at={which} of={all.length} go={setWhich} />}</div><ErrorMessage message={shared.failed} report="Grammar: new examples" /></div>;
 }
 
 /* ---- La fiche: everything, one chapter at a time, to come back to. ---- */
@@ -190,13 +246,13 @@ const GROUPS = [
   ["La pratique", [["use", "En situation", DialogueIcon], ["examples", "Exemples", SentenceIcon], ["traps", "Pièges", TrapIcon], ["tips", "Astuces", HintIcon], ["recall", "Se tester", ConfirmIcon]]],
 ] as const;
 const CHAPTERS = GROUPS.flatMap(([, list]) => [...list]);
-function Sheet() {
-  const [chapter, setChapter] = useState<string>("idea"), [at, setAt] = useState(0), sheet = useLesson();
+function Sheet({ first, onChapter }: { first: string; onChapter: (chapter: string) => void }) {
+  const [chapter, setChapter] = useState<string>(CHAPTERS.some(([id]) => id === first) ? first : "idea"), [at, setAt] = useState(0), sheet = useLesson();
   const many = ({ compare: sheet.compare.length, choices: sheet.rules.length, traps: sheet.traps.length, tips: sheet.tips.length, use: sheet.situations.length } as Record<string, number>)[chapter];
   const [, name] = CHAPTERS.find(([id]) => id === chapter)!, rule = sheet.rules[at], tip = sheet.tips[at];
   const title: Record<string, Two | undefined> = { choices: rule?.name, tips: tip?.name, use: sheet.situations[at]?.where };
   const body: Record<string, () => ReactNode> = {
-    idea: () => <><Story />{sheet.before && <p className={s.before}>À revoir avant{sheet.before.map(([id, label]) => <SurfaceButton key={id} href={`/grammar?topicId=${id}`}>{label}</SurfaceButton>)}</p>}</>,
+    idea: () => <><Story />{!!sheet.before?.length && <p className={s.before}>À revoir avant{sheet.before.map((id) => <SurfaceButton key={id} href={`/grammar?topicId=${id}`}>{NOTION_NAMES[id]}</SurfaceButton>)}</p>}</>,
     when: () => <When />,
     compare: () => <Pair pair={sheet.compare[at]} />,
     formation: () => <Formation />,
@@ -212,7 +268,7 @@ function Sheet() {
   };
   return (
     <section className={s.book} aria-label="La fiche">
-      <nav aria-label="Sommaire de la fiche">{GROUPS.map(([group, list]) => <div key={group} role="group" aria-label={group}><p>{group}</p>{list.filter(([id]) => id !== "verbs" || sheet.conjugation).map(([id, label, Mark]) => <SurfaceButton key={id} aria-current={chapter === id ? "true" : undefined} onClick={() => { setChapter(id); setAt(0); }}><Mark {...lg} />{label}</SurfaceButton>)}</div>)}</nav>
+      <nav aria-label="Sommaire de la fiche">{GROUPS.map(([group, list]) => <div key={group} role="group" aria-label={group}><p>{group}</p>{list.filter(([id]) => id !== "verbs" || sheet.conjugation).map(([id, label, Mark]) => <SurfaceButton key={id} aria-current={chapter === id ? "true" : undefined} onClick={() => { setChapter(id); setAt(0); onChapter(id); }}><Mark {...lg} />{label}</SurfaceButton>)}</div>)}</nav>
       <article key={chapter}>
         <header><h2>{title[chapter] ? <Say t={title[chapter]!} /> : name}</h2>{many > 1 && <Pager at={at} of={many} go={setAt} />}</header>
         <div key={at}>{body[chapter]()}</div>
@@ -236,12 +292,12 @@ function When() {
 }
 /** One sentence, turned into a no, a never, a question: what is added stands out, the verb stays put. */
 function Sentences() {
-  const { sentences } = useLesson(), [at, setAt] = useState(0), [shape, setShape] = useState(0), one = sentences[at], now = one.shapes[Math.min(shape, one.shapes.length - 1)], bare = now.pieces.map((piece) => piece.replace(/^[+*]+/, "")), said = bare.reduce((text, piece) => text + (text && !/[’']$/.test(text) && !/^-/.test(piece) ? " " : "") + piece, "");
+  const { sentences } = useLesson(), [at, setAt] = useState(0), [shape, setShape] = useState(0), one = sentences[at], now = one.shapes[Math.min(shape, one.shapes.length - 1)], bare = now.pieces.map((piece) => bareText(piece).replace(/^\+/, "")), said = joined(now.pieces);
   return (
     <div className={s.make}>
       <div role="group" aria-label="Verbe">{sentences.map((item, index) => <SurfaceButton key={item.name} lang="fr" aria-pressed={at === index} onClick={() => { setAt(index); setShape(Math.min(shape, item.shapes.length - 1)); }}>{item.name}</SurfaceButton>)}</div>
-      <div className={s.shapes} role="radiogroup" aria-label="Forme de la phrase">{one.shapes.map((item, index) => <SurfaceButton key={index} role="radio" aria-checked={now === item} onClick={() => setShape(index)}><Say t={item.name} /></SurfaceButton>)}</div>
-      <ol className={s.track} lang="fr" key={`${at}${shape}`}>{now.pieces.map((piece, index) => <li key={index} data-stuck={/^-/.test(bare[index]) || undefined} data-kind={piece[0] === "+" ? "added" : piece[0] === "*" ? "verb" : undefined}>{tight(bare[index])}</li>)}</ol>
+      <div className={s.shapes} role="radiogroup" aria-label="Forme de la phrase">{one.shapes.map((item, index) => <SurfaceButton key={index} role="radio" aria-checked={now === item} onClick={() => setShape(index)}><Say t={item.name} plain /></SurfaceButton>)}</div>
+      <ol className={s.track} lang="fr" key={`${at}${shape}`}>{now.pieces.map((piece, index) => <li key={index} data-stuck={/^-/.test(bare[index]) || undefined} data-kind={piece.includes("*") ? "verb" : piece[0] === "+" ? "added" : undefined} data-new={piece[0] === "+" || undefined}>{tight(bare[index])}</li>)}</ol>
       <div className={s.told}><span><Say t={now.tell} /></span><Hear text={said} /></div>
       <Only>{lit(now.en)}</Only>
     </div>
@@ -251,12 +307,22 @@ function Sentences() {
 const Only = ({ children }: { children: ReactNode }) => (useContext(English) ? <p className={s.text} data-soft="" lang="en">{children}</p> : null);
 /** What it is for in a real day: a thing to say, three ways to begin, and one way to do it. */
 function Situation({ one }: { one: LessonData["situations"][number] }) {
-  const [open, setOpen] = useState(false);
+  const { whole, id } = useShared(), [open, setOpen] = useState(false), [writing, setWriting] = useState(false), key = `${placeKey(id)}:text`, [text, setText] = useState("");
+  useEffect(() => setText(stored(key, "")), [key]);
+  if (writing) return (
+    <div className={s.write}>
+      <p className={s.text}><Say t={one.task} /></p>
+      <StudioEditor id="guide-writing" label="Votre texte" editorKey={`studio-${id}-guided-writing`} activity={{ title: whole.title, instructions: bareText(one.task.fr) }} multiline value={text} onChange={(value) => { setText(value); store(key, value); }} maxLength={1800} placeholder="Votre texte…" />
+      <StudioProductionReview lessonId={id} text={text} />
+      <SurfaceButton className={s.quiet} onClick={() => setWriting(false)}><BackIcon {...md} />Retour</SurfaceButton>
+    </div>
+  );
   return (
     <div className={s.make}>
       <p className={s.text}><Say t={one.task} /></p>
       {open ? <blockquote className={s.model}><Fr t={one.model} /><Hear text={one.model.fr} /></blockquote> : <ul className={s.starts} lang="fr">{one.starts.map((start) => <li key={start}>{lit(tight(start))}</li>)}</ul>}
       <SurfaceButton className={s.go} onClick={() => setOpen(!open)}>{open ? "Cacher l’exemple" : "Voir un exemple"}<i>{open ? <BackIcon {...lg} /> : <SentenceIcon {...lg} />}</i></SurfaceButton>
+      <SurfaceButton className={s.quiet} onClick={() => setWriting(true)}><EditIcon {...md} />L’écrire et le faire relire</SurfaceButton>
     </div>
   );
 }
@@ -268,11 +334,11 @@ function Recall() {
 function Verbs() {
   const { tables, look } = useLesson().conjugation!, [at, setAt] = useState(0), [she, setShe] = useState(false), table = tables[at], agrees = table.auxiliary === "être";
   const form = (value: string) => { const [stem, ...ends] = value.split("·"); return <>{stem}{ends.length > 0 && <mark>{ends.filter((end) => end !== "e" || she).join("")}</mark>}</>; };
-  const person = (value: string) => (value === "il/elle/on" ? (she && agrees ? "elle" : agrees ? "il" : "il, elle") : value === "ils/elles" ? (she && agrees ? "elles" : agrees ? "ils" : "ils, elles") : value);
+  const person = (value: string) => (value === "il/elle/on" ? (she && agrees ? "elle" : agrees ? "il" : "il, elle") : value === "ils/elles" ? (she && agrees ? "elles" : agrees ? "ils" : "ils, elles") : value.replace("il/elle/on", "il/elle"));
   return (
     <div className={s.verbs}>
       <div role="group" aria-label="Verbes">{tables.map((one, index) => <SurfaceButton key={one.verb} lang="fr" aria-pressed={index === at} onClick={() => setAt(index)}>{one.verb.replace("'", "’")}</SurfaceButton>)}</div>
-      <dl key={`${at}${she}`} lang="fr">{table.rows.map((row, index) => { const cut = /^(.*?)(ais|ait|ions|iez|aient)$/.exec(row.auxiliary); return <div key={index} style={{ "--n": index } as CSSProperties}><dt>{person(row.person)}</dt><dd>{cut ? <>{cut[1]}<mark>{cut[2]}</mark></> : row.auxiliary} {form(row.form)}</dd></div>; })}</dl>
+      <dl key={`${at}${she}`} lang="fr">{table.rows.map((row, index) => { const cut = /^(.*?)(ais|ait|ions|iez|aient)$/.exec(row.auxiliary); return <div key={index} style={{ "--n": index } as CSSProperties}><dt>{person(row.person)}</dt><dd>{cut ? <>{cut[1]}<mark>{cut[2]}</mark></> : row.auxiliary} {!row.auxiliary && row.stem ? <>{row.form.slice(0, row.stem)}<mark>{row.form.slice(row.stem)}</mark></> : form(row.form)}</dd></div>; })}</dl>
       <footer><p className={s.text}><Say t={look} /></p>{agrees && <span role="group" aria-label="Qui parle"><SurfaceButton aria-pressed={!she} onClick={() => setShe(false)}>Un homme</SurfaceButton><SurfaceButton aria-pressed={she} onClick={() => setShe(true)}>Une femme</SurfaceButton></span>}</footer>
     </div>
   );

@@ -2,6 +2,21 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 2.0.16+7 — 2026-12-25
+
+In development.
+
+### Grammar lessons, from the ground up
+
+- **« Comprendre »**: a scene, a guess, the rule, the difference, how it is built, sentences to put in order, a choice, a trap, then your turn. One idea on the screen at a time.
+- **« La fiche »**, to come back to: when to use it, comparisons, how the form is made before the table that lists it, sentences turned into a no, a question or an order, rules, traps, tips, English beside French, real situations and a short test.
+- **Explanations in simple French, or in English** with one press. The English explains the point, it doesn’t translate.
+- **A new scene and new sentences** whenever you come back; the explanation never changes.
+- Words open their card, sentences can be heard, a question goes to the tutor with the lesson attached, and a text of yours can be read and corrected.
+- A lesson you have finished opens on its page, and one you left opens where you were.
+- Astra writes each lesson once; every exercise is then solved by a reader without the key, and what isn’t certain is left out. If Astra can’t write, the lesson says so instead of being given to Luna. The choice is in Réglages › Dialogues et textes.
+- Your earlier lessons open as before. « Refaire la leçon » gives one the new form.
+
 ## 2.0.16+6 — 2026-12-25
 
 In development.

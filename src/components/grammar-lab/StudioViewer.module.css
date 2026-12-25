@@ -116,6 +116,15 @@
 .studio figure {
   margin: 0;
 }
+/* A lesson of 25 December 2026 and after: its page has its own look. */
+.guide {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+  width: 100%;
+  max-width: 1320px;
+  margin-inline: auto;
+}
 .topbar {
   display: flex;
   align-items: center;

@@ -172,7 +172,7 @@ export async function initializeStudioExercises(lessonId: string) {
     titleFrench: lesson.practice.questions
       ? "Première mise en pratique"
       : "Série découverte",
-    instructionsFrench: "Six façons de mettre cette notion en pratique.",
+    instructionsFrench: lesson.practice.questions ? "Les exercices de la leçon." : "Six façons de mettre cette notion en pratique.",
     questions,
     format: "mixed",
     focus: "",

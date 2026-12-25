@@ -88,7 +88,7 @@ export function featureOfRoute(path: string, action = ""): string {
   if (p.startsWith("/api/vocabulary/")) return "vocabulary-other";
   if (p === "/api/grammar-lab/studio/lessons/generate") return "studio-lesson";
   if (p === "/api/grammar-lab/studio/exercises/generate") return "studio-exercises";
-  if (p === "/api/grammar-lab/studio/examples") return "studio-examples";
+  if (p === "/api/grammar-lab/studio/examples" || p === "/api/grammar-lab/studio/scene") return "studio-examples";
   if (p === "/api/grammar-lab/studio/writing") return "studio-writing";
   if (p.startsWith("/api/grammar-lab")) return "grammar-lab";
   if (p === "/api/grammar/generate") return "grammar-lesson";

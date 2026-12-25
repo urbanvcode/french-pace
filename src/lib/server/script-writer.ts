@@ -12,6 +12,7 @@ const file = () => dataPath("script-writer.json");
 const writer = z.enum(["astra", "luna"]);
 export const scriptSettingsSchema = z.object({
   plan: writer,
+  grammar: writer,
   listening: writer,
   speaking: writer,
   reading: writer,
@@ -20,7 +21,7 @@ export const scriptSettingsSchema = z.object({
   keep: z.number().int().min(KEEP_RANGE.min).max(KEEP_RANGE.max),
 });
 const storedSchema = z.object({
-  settings: z.object({ plan: writer.catch(RECOMMENDED.plan), listening: writer.catch(RECOMMENDED.listening), speaking: writer.catch(RECOMMENDED.speaking), reading: writer.catch(RECOMMENDED.reading), writing: writer.catch(RECOMMENDED.writing), cap: scriptSettingsSchema.shape.cap.catch(RECOMMENDED.cap), keep: scriptSettingsSchema.shape.keep.catch(RECOMMENDED.keep) }).catch({ ...RECOMMENDED }),
+  settings: z.object({ plan: writer.catch(RECOMMENDED.plan), grammar: writer.catch(RECOMMENDED.grammar), listening: writer.catch(RECOMMENDED.listening), speaking: writer.catch(RECOMMENDED.speaking), reading: writer.catch(RECOMMENDED.reading), writing: writer.catch(RECOMMENDED.writing), cap: scriptSettingsSchema.shape.cap.catch(RECOMMENDED.cap), keep: scriptSettingsSchema.shape.keep.catch(RECOMMENDED.keep) }).catch({ ...RECOMMENDED }),
   told: z.boolean().catch(false),
   uses: z.array(z.string()).catch([]),
   last: z.object({ reason: z.enum(["cap", "allowance", "refused"]), at: z.string() }).nullable().catch(null),
@@ -47,23 +48,34 @@ export const changeScriptSettings = async (next: Partial<ScriptSettings>) => vie
 /**
  * One script. Astra writes it unless the learner chose Luna, the week's cap is reached or little of the
  * Codex allowance is left; and if Astra can't, for whatever reason, Luna does. It never fails for being Astra.
+ * `only`: for what is written once and kept, a grammar lesson. Written by Luna on 25 December 2026 because the week's
+ * cap was reached, one taught a false rule: better no lesson, and why. `counted: false`: a second part of the same work.
  */
-export async function writeScript(area: ScriptArea, prompt: string, options: Omit<GenerateOptions, "feature" | "task">): Promise<string> {
+const UNWRITTEN: Record<Exclude<WriterReason, "chosen">, string> = {
+  cap: "Astra a atteint votre limite de la semaine, et une leçon s’écrit une seule fois : elle n’a pas été confiée à Luna. Augmentez la limite, ou choisissez Luna, dans Réglages › Dialogues et textes.",
+  allowance: "Votre limite Codex de la semaine a atteint la part que vous gardez : la leçon attend qu’elle se renouvelle. Vous pouvez changer cette part, ou choisir Luna, dans Réglages › Dialogues et textes.",
+  refused: "Astra n’a pas répondu. Réessayez dans un moment, ou choisissez Luna pour les leçons dans Réglages › Dialogues et textes.",
+};
+export async function writeScript(area: ScriptArea, prompt: string, { only = false, counted = true, ...options }: Omit<GenerateOptions, "feature" | "task"> & { only?: boolean; counted?: boolean }): Promise<string> {
   const luna = () => generate("codex-cli", prompt, { ...options, feature: "spoken-script", task: "atelier-writing" });
   const state = await read();
   const { writer, reason } = pickWriter(area, state.settings, state.uses, state.settings[area] === "astra" && state.settings.keep ? ((await codexLimits())?.weekLeft ?? null) : null, Date.now());
   const note = (why: WriterReason) => why === "chosen" ? null : { reason: why, at: new Date().toISOString() };
   if (writer === "luna") {
-    if (reason !== "chosen") await change(() => ({ last: note(reason) }));
+    if (reason !== "chosen") {
+      if (only) throw new Error(UNWRITTEN[reason]);
+      await change(() => ({ last: note(reason) }));
+    }
     return luna();
   }
-  await change((now) => ({ uses: [...recentUses(now.uses, Date.now()), new Date().toISOString()] }));
+  if (counted) await change((now) => ({ uses: [...recentUses(now.uses, Date.now()), new Date().toISOString()] }));
   try {
     const reply = await generate("codex-cli", prompt, { ...options, feature: "spoken-script", task: "spoken-script" });
     await change(() => ({ last: null }));
     return reply;
   } catch (error) {
     if (classifyGenerationError(error) === "cancelled" || options.signal?.aborted) throw error;
+    if (only) throw new Error(UNWRITTEN.refused, { cause: error });
     await change(() => ({ last: note("refused") }));
     return luna();
   }

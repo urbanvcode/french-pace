@@ -4,19 +4,23 @@ import {
   studioReplacementSource,
 } from "@/lib/grammar-lab/studio-replacement";
 import { z } from "zod";
-import { generate, providers } from "@/lib/ai/client";
+import { generate, providers, turnDeadline } from "@/lib/ai/client";
 import { withAIQueue, reportAIQueueStage } from "@/lib/ai/request-queue";
 import { labRequestSchema } from "@/lib/grammar-lab/generation";
-import { generateStudioLesson } from "@/lib/grammar-lab/studio-generation";
+import { guideLesson } from "@/lib/grammar-guide/to-studio";
+import { writeGuide } from "@/lib/grammar-guide/write";
+import { writeScript } from "@/lib/server/script-writer";
 import {
   ensureStudioRevision,
   resolveStudioLesson,
 } from "@/lib/grammar-lab/studio-exercises";
 import { db } from "@/lib/db";
-import { GRAMMAR_TOPICS } from "@/lib/grammar-topics";
+import { GRAMMAR_TOPICS, inferGrammarClassification } from "@/lib/grammar-topics";
 import { failure, jsonBody } from "@/lib/http";
 import { publicStudioLesson } from "@/lib/grammar-lab/studio-public";
-export const maxDuration = 600;
+export const maxDuration = 900;
+/** One reply of the model, not counting its wait for a place. */
+const TURN_MS = 8 * 60_000;
 async function handler(req: Request) {
   try {
     const body = labRequestSchema
@@ -43,12 +47,15 @@ async function handler(req: Request) {
         href: `/grammar?lesson=${id}`,
       });
     }
-    const result = await generateStudioLesson(
-      { ...body, topic: topic?.title || body.topic },
-      id,
-      (p) => generate(body.provider, p, { feature: "studio-lesson", task: "grammar-analysis" }),
-      (stage) => reportAIQueueStage(`Studio · ${stage}`),
-    );
+    let written = 0;
+    const name = topic?.title || body.topic,
+      call = (prompt: string, writes: boolean) => {
+        const deadlines = [turnDeadline(TURN_MS)];
+        // With Codex the lesson is Astra's; any other connection writes it itself. Luna reads it.
+        return writes && body.provider === "codex-cli" ? writeScript("grammar", prompt, { deadlines, only: true, counted: !written++ }) : generate(body.provider, prompt, { feature: "studio-lesson", task: writes ? "study-content" : "atelier-check", deadlines });
+      },
+      { guide, review } = await writeGuide({ topic: name, level: body.level, context: body.context }, { write: (prompt) => call(prompt, true), check: (prompt) => call(prompt, false) }, (stage) => reportAIQueueStage(`Studio · ${stage}`)),
+      result = { lesson: guideLesson(guide, { id, level: body.level, category: topic?.category ?? inferGrammarClassification(name).category }), metadata: { version: "guide-1", request: { topic: name, level: body.level, context: body.context }, review: { approved: true, ...review } } };
     await reportAIQueueStage("Studio · Enregistrer la leçon");
     await ensureStudioRevision(result.lesson, {
       ...result.metadata,

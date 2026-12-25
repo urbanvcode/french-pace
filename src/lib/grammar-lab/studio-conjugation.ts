@@ -1,21 +1,8 @@
 // SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { z } from "zod";
+import { STUDIO_PARADIGMS } from "./studio-paradigms";
 
-/** Paradigms a Studio lesson may display; labels match the lexicon builder. */
-export const STUDIO_PARADIGMS = [
-  "Présent",
-  "Imparfait",
-  "Passé simple",
-  "Futur simple",
-  "Passé composé",
-  "Plus-que-parfait",
-  "Futur antérieur",
-  "Conditionnel présent",
-  "Conditionnel passé",
-  "Subjonctif présent",
-  "Subjonctif passé",
-  "Impératif présent",
-] as const;
+export { STUDIO_PARADIGMS };
 
 /** The author chooses the paradigm and verbs; forms always come from the lexicon. */
 export const studioConjugationRequestSchema = z.object({

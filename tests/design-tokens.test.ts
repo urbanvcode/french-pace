@@ -309,6 +309,8 @@ test("soft green means a right answer, so only right-answer styles may read it",
     "src/components/flashcards/speaking/Speaking.module.css",
     // The Défi's right pairs and sentence (8 Dec 2026).
     "src/components/game/serie/DefiGame.module.css",
+    // A grammar lesson: the right option, the right sentence beside the mistake (25 Dec 2026).
+    "src/components/grammar-lab/guide/Guide.module.css",
     // The Aide scenes show a right answer being found (16 Dec 2026).
     "src/components/help/scenes/scenes.module.css",
     "src/components/help/scenes/skills.module.css",

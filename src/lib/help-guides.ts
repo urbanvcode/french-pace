@@ -662,8 +662,8 @@ export const guides: Guide[] = [
         "If a lesson already exists on that topic: « Ouvrir la leçon ». Otherwise « Créer la leçon ». All your lessons are in « Mes leçons », and the Index finds a precise point.",
       ),
       T(
-        "Une leçon se lit étape par étape (Apprendre), puis se pratique (Exercices).",
-        "A lesson is read step by step (Apprendre), then practised (Exercices).",
+        "Une leçon se découvre pas à pas (Comprendre), puis se relit quand vous voulez (La fiche) et se pratique (Exercices). « English » donne les explications en anglais, « Nouvelle scène » change les exemples.",
+        "A lesson is discovered step by step (Comprendre), read again whenever you like (La fiche) and practised (Exercices). « English » gives the explanations in English, « Nouvelle scène » changes the examples.",
       ),
     ],
     tips: [

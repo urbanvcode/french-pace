@@ -28,6 +28,7 @@ export default function ScriptWriterSetting({ en }: { en: boolean }) {
   const save = async (change: Parameters<typeof choose>[0]) => { await choose(change); setHeld({}); };
   const areas: { id: ScriptArea; label: string; meta: string }[] = [
     { id: "plan", label: say("Programme", "Parcours"), meta: say("The days of your programme: what happens, the document, the task, the expressions.", "Les jours de votre parcours : ce qui se passe, le document, la tâche, les expressions.") },
+    { id: "grammar", label: say("Grammar lessons", "Leçons de grammaire"), meta: say("The explanation and the exercises, written once. New scenes come from Luna.", "L’explication et les exercices, écrits une seule fois. Les nouvelles scènes viennent de Luna.") },
     { id: "listening", label: say("Listening", "Écoutes"), meta: say("What people say in the audio.", "Ce que disent les gens dans l’audio.") },
     { id: "speaking", label: say("Speaking", "Oral"), meta: say("The other person’s lines and your model answers.", "Les répliques de l’autre et vos réponses modèles.") },
     { id: "reading", label: say("Reading", "Lectures"), meta: say("The texts you read. Their questions stay with Luna.", "Les textes à lire. Leurs questions restent avec Luna.") },

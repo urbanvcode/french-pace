@@ -33,6 +33,8 @@ import s from "./StudioViewer.module.css";
 import GrammarInteractiveText from "@/components/grammar/GrammarInteractiveText";
 import StudioEditor from "./StudioEditor";
 import StudioPractice from "./StudioPractice";
+import Guide from "./guide/Guide";
+import { hasGuide } from "@/lib/grammar-guide/to-studio";
 import GrammarTab from "./tab/GrammarTab";
 import type { GrammarHome } from "@/lib/server/grammar-home";
 import ModeSwitch from "@/components/ui/ModeSwitch";
@@ -1362,9 +1364,11 @@ export function StudioLessonOverlay({ id, title, open, onClose }: { id: string; 
     >
       <ErrorMessage message={error} />
       {lesson ? (
-        <div className={`${s.studio} ${s.inPlace}`} data-grammar-studio>
-          <StudioExperience lesson={lesson} inPlace />
-        </div>
+        hasGuide(lesson) ? <Guide lesson={lesson} inPlace /> : (
+          <div className={`${s.studio} ${s.inPlace}`} data-grammar-studio>
+            <StudioExperience lesson={lesson} inPlace />
+          </div>
+        )
       ) : (
         !error && <Skeleton lines={6} label="Chargement de la leçon" />
       )}
@@ -1411,6 +1415,12 @@ function StudioContent({ home }: { home: GrammarHome | null }) {
   }, [requested]);
   if (!requested) return home ? <GrammarTab home={home} /> : <p className={s.wordHint} role="status">Chargement…</p>;
   const lesson = generated || STUDIO_LESSONS.find((l) => l.id === lessonId);
+  if (lesson && hasGuide(lesson)) return (
+    <div className={s.guide} data-grammar-studio>
+      <PageWash skill="grammar" />
+      <Guide key={lesson.id} lesson={lesson} />
+    </div>
+  );
   return (
     <div
       className={s.studio}

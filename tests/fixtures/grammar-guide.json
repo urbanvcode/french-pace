@@ -1500,13 +1500,7 @@
   ]
  },
  "before": [
-  [
-   "articles",
-   "Le, un, au"
-  ],
-  [
-   "cod-coi",
-   "Le, la, lui"
-  ]
+  "articles",
+  "cod-coi"
  ]
 }
