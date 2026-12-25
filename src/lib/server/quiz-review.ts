@@ -71,10 +71,15 @@ export async function reviewAndRepairQuiz(
       };
     if (pass < 2)
       current = await repair(JSON.stringify(review.issues), current);
-    else
+    else {
+      // A question still in dispute leaves the series: the others are sound, and nobody waits again for one.
+      const disputed = new Set(review.issues.map((issue) => issue.questionId)), questions = current.questions.filter((question) => !disputed.has(question.id));
+      if (questions.length >= 3 && questions.length >= current.questions.length / 2)
+        return { set: { ...current, questions }, metadata: { version: QUIZ_REVIEW_VERSION, passes: pass + 1, reviewedAt: new Date().toISOString() } };
       throw new Error(
         `Le quiz comporte encore des problèmes après ses réparations : ${review.issues.map((issue) => `${issue.questionId} : ${issue.reason}`).join(" ; ")}. Aucune série n’a été enregistrée.`,
       );
+    }
   }
   throw new Error(
     "Le quiz comporte encore des problèmes après sa réparation. Aucune série n’a été enregistrée.",

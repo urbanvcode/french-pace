@@ -1623,8 +1623,8 @@ export const guides: Guide[] = [
         "The bell: what's ready or failed, today's plan, streak reminders, the weekly recap, milestones and new versions. What waits for you comes first; several of a kind fold into one line, and the tick puts one away.",
       ),
       T(
-        "Messages : une place réservée, à venir.",
-        "Messages: a place kept for later.",
+        "Messages : ce que chaque nouvelle version apporte, en images, avec le détail à un clic. Chaque message se range ou se supprime.",
+        "Messages: what each new version brings, in pictures, with the detail one click away. Every message can be folded or deleted.",
       ),
       T(
         "Vous : votre nom, une image et un décor (certains se gagnent en apprenant), votre semaine, et l'allure de l'application.",

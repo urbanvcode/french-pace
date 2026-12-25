@@ -138,7 +138,7 @@ async function handler(req: Request) {
       (p) => generate(input.provider, p, { feature: "studio-exercises", task: "grammar-analysis" }),
       validate,
       undefined,
-      { maxAttempts: 2 },
+      { maxAttempts: 3 },
     );
     await reportAIQueueStage("Studio · Vérifier les questions et les réponses");
     const reviewed = await reviewAndRepairQuiz(

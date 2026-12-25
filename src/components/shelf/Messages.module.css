@@ -1,0 +1,195 @@
+/* SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0 */
+.window {
+  color: var(--ink);
+}
+.window :where(h2, h3, p, ul, ol, figure) {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.window.window h3 {
+  font-size: var(--type-3xl);
+  font-weight: 750;
+  line-height: 1.1;
+  letter-spacing: -0.04em;
+}
+.window :is(b, small) {
+  display: block;
+}
+.window small {
+  color: var(--ink-muted);
+  font-size: var(--type-base);
+  line-height: 1.4;
+}
+/* 1. one at a time */
+/* The language of the message, part of its coloured page. */
+.language {
+  display: flex;
+  width: fit-content;
+  padding: 3px;
+  border-radius: var(--r-pill);
+  background: color-mix(in srgb, var(--tone) 12%, transparent);
+}
+.language button {
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--r-pill);
+  color: color-mix(in srgb, var(--tone) 82%, var(--ink));
+  font-size: var(--type-sm);
+  font-weight: 600;
+  transition: background var(--motion-base);
+}
+.language [aria-pressed="true"] {
+  background: var(--surface-card);
+  font-weight: 700;
+}
+.slide {
+  padding: var(--space-5);
+  border-radius: var(--r-xl);
+  background: color-mix(in srgb, var(--tone) 14%, var(--surface-card));
+  transition: background var(--motion-slow);
+}
+.slide > div:not(.language) {
+  min-height: 17.5rem;
+}
+.slide figure {
+  margin-top: calc(-1 * var(--space-2));
+  margin-bottom: var(--space-5);
+}
+.window .slide h3 {
+  color: color-mix(in srgb, var(--tone) 82%, var(--ink));
+}
+.slide p {
+  margin-top: var(--space-2);
+  font-size: var(--type-lg);
+  line-height: 1.45;
+}
+.slide footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: var(--space-4);
+}
+.slide ol {
+  display: flex;
+  gap: var(--space-2);
+}
+.slide ol button {
+  display: block;
+  width: 0.7rem;
+  height: 0.7rem;
+  border-radius: var(--r-pill);
+  background: color-mix(in srgb, var(--tone) 30%, var(--surface-card));
+  transition: width var(--motion-base) var(--motion-ease-out);
+}
+.slide ol [aria-current] {
+  width: 1.9rem;
+  background: color-mix(in srgb, var(--tone) 75%, var(--surface-card));
+}
+
+.list {
+  display: grid;
+  gap: var(--space-1);
+}
+.head,
+.folded {
+  --control-tint: var(--ink-muted);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+.head {
+  padding: 0 0 var(--space-2) var(--space-2);
+}
+.head span {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-3);
+}
+.head b {
+  font-size: var(--type-lg);
+}
+.list > li:not(:first-child, .folded) {
+  margin-top: var(--space-3);
+}
+.list > .folded {
+  margin-top: var(--space-2);
+  padding-right: var(--space-2);
+  border-radius: var(--r-xl);
+  background: color-mix(in srgb, var(--tone) 12%, var(--surface-card));
+  transition: background var(--motion-base);
+}
+.list > .folded:hover {
+  background: color-mix(in srgb, var(--tone) 20%, var(--surface-card));
+}
+.folded > button {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+  padding: var(--space-3);
+  border-radius: inherit;
+  text-align: left;
+}
+.folded i {
+  flex: none;
+  width: 5.5rem;
+  padding: var(--space-1);
+  border-radius: var(--r-md);
+  background: color-mix(in srgb, var(--tone) 14%, var(--surface-card));
+}
+.folded b {
+  color: color-mix(in srgb, var(--tone) 82%, var(--ink));
+  font-size: var(--type-lg);
+  font-weight: 700;
+  line-height: 1.2;
+}
+.window :is(.folded, .head) small {
+  flex: none;
+  font-size: var(--type-sm);
+}
+.undo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-2);
+  color: var(--ink-muted);
+}
+
+/* What is still to come: in outline, as the whole window was. */
+.soon {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  margin-top: var(--space-4);
+  padding: var(--space-4);
+  border: 2px dashed color-mix(in srgb, var(--skill-speaking) 30%, var(--surface-card));
+  border-radius: var(--r-xl);
+}
+.soon i {
+  display: flex;
+  flex: none;
+}
+.soon u {
+  width: 2.2rem;
+  aspect-ratio: 1;
+  border: 3px solid var(--surface-card);
+  border-radius: var(--r-circle);
+  background: color-mix(in srgb, var(--tone) 32%, var(--surface-card));
+}
+.soon u + u {
+  margin-left: -0.9rem;
+}
+.soon b {
+  font-size: var(--type-base);
+}
+.window .soon small {
+  font-size: var(--type-sm);
+}
+
+.more {
+  display: flex;
+  justify-content: flex-end;
+  padding: var(--space-3) 0;
+}

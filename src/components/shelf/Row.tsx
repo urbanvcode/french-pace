@@ -23,6 +23,9 @@ import { openTutor } from "@/lib/tutor/open";
 import { useLinkOpened } from "@/lib/use-link-opened";
 import type { WordContextResult } from "@/lib/word-context-result";
 import MessagesWindow from "./MessagesWindow";
+import UpdateStory from "./UpdateStory";
+import { useMessages } from "./useMessages";
+import type { AppMessage } from "@/lib/app-messages";
 import NoticesWindow from "./NoticesWindow";
 import QueueWindow from "./QueueWindow";
 import SoundWindow from "./SoundWindow";
@@ -78,7 +81,7 @@ function useRowLook() {
 const ICONS = { tutor: TutorNavIcon, queue: CardsIcon, bell: NoticeIcon, mail: MessageTaskIcon, user: ProfileIcon } as const;
 
 /** A mark: one family of line icons, each in the middle of its circle. The making turns while it works, the bell swings when something arrives. */
-function Sign({ id, arrivals, count, queue, face }: { id: Exclude<Panel, "sound">; arrivals: number; count: number; queue: { state: QueueState; fresh: boolean }; face: LearnerProfile }) {
+function Sign({ id, arrivals, count, queue, face }: { id: Exclude<Panel, "sound">; arrivals: number; /** What waits under the bell or in the messages. */ count: number; queue: { state: QueueState; fresh: boolean }; face: LearnerProfile }) {
   const Icon = id === "queue" && queue.fresh ? CorrectIcon : ICONS[id];
   return (
     <i data-work={id === "queue" ? queue.state : undefined} data-sign={id}>
@@ -90,7 +93,7 @@ function Sign({ id, arrivals, count, queue, face }: { id: Exclude<Panel, "sound"
         // A new arrival is a new bell, so it swings again.
         <Icon key={`mark-${id === "bell" ? arrivals : 0}`} size={iconSize.lg} aria-hidden="true" data-arrived={arrivals || undefined} className={id === "queue" && queue.fresh ? "motion-mark" : undefined} data-job-done={(id === "queue" && queue.fresh) || undefined} />
       )}
-      {id === "bell" && count > 0 && (
+      {count > 0 && (
         <em key={`count-${count}`} className="motion-mark" data-unread>
           {count}
         </em>
@@ -156,6 +159,8 @@ export default function Row() {
   const [view, setView] = useState<View>("main");
   const [question, setQuestion] = useState("");
   const [result, setResult] = useState<WordContextResult | null>(null);
+  const messages = useMessages();
+  const [story, setStory] = useState<AppMessage | null>(null);
   const place = useRef<HTMLDivElement>(null);
   const drawer = useRef<HTMLElement>(null);
 
@@ -287,6 +292,12 @@ export default function Row() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, unread.length, notices.length]);
   const count = open === "bell" ? 0 : unread.length;
+  const mail = open === "mail" ? 0 : messages.unread.length;
+  const waiting = count + mail;
+  useEffect(() => {
+    if (open === "mail" && messages.unread.length) messages.readAll();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, messages.unread.length]);
   // The bell's count only changes its name, which a screen reader doesn't read out: say it once on an arrival.
   const [announced, setAnnounced] = useState("");
   useEffect(() => {
@@ -299,7 +310,9 @@ export default function Row() {
   const under = items.filter((job) => ["queued", "processing", "paused", "pausing", "waiting_input"].includes(job.status)).length;
   const { saved } = profile;
   const label = (id: Panel) =>
-    id === "bell" && count
+    id === "mail" && mail
+      ? `Messages : ${mail} non ${mail === 1 ? "lu" : "lus"}`
+      : id === "bell" && count
       ? `Notifications : ${count} non ${count === 1 ? "lue" : "lues"}`
       : id === "queue" && under
         ? `Préparations : ${under} en cours`
@@ -323,7 +336,7 @@ export default function Row() {
     style: tint(LOOKS[id].tone),
     onClick: () => show(id),
   });
-  const sign = (id: Exclude<Panel, "sound">) => <Sign id={id} arrivals={id === "bell" ? arrivals : 0} count={count} queue={{ state, fresh }} face={saved} />;
+  const sign = (id: Exclude<Panel, "sound">) => <Sign id={id} arrivals={id === "bell" ? arrivals : 0} count={id === "bell" ? count : id === "mail" ? mail : 0} queue={{ state, fresh }} face={saved} />;
   const openResult = (next: WordContextResult) => {
     setResult(next);
     close();
@@ -336,6 +349,7 @@ export default function Row() {
 
   return (
     <>
+      {story && <UpdateStory message={story} english={messages.english} onEnglish={messages.setEnglish} onClose={() => setStory(null)} />}
       {result && <WordContextResultDialog result={result} onClose={() => setResult(null)} />}
       <FloatingLayer>
         <MarkLook.Provider value="drawn">
@@ -394,7 +408,7 @@ export default function Row() {
                       {open === "sound" && sound && <SoundWindow sound={sound} />}
                       {open === "queue" && <QueueWindow queue={queue} view={view} go={setView} onOpen={openResult} />}
                       {open === "bell" && <NoticesWindow notices={notices} isNew={(notice: Notice) => wasNew.includes(notice.id)} retry={notifications.retry} away={notifications.dismiss} onOpen={openResult} />}
-                      {open === "mail" && <MessagesWindow />}
+                      {open === "mail" && <MessagesWindow messages={messages} onStory={(message) => { setStory(message); close(); }} />}
                       {open === "user" && <YouWindow profile={profile} view={view} go={setView} />}
                     </div>
                   </>
@@ -440,7 +454,7 @@ export default function Row() {
               <div className={r.one} data-floating-piece data-shelf-capsule>
                 <TooltipButton
                   tooltip={open || fan ? "Fermer" : "Tuteur, préparations, nouvelles, vous"}
-                  aria-label={open || fan ? "Fermer" : count ? `Tout : ${count} non ${count === 1 ? "lue" : "lues"}` : "Tout"}
+                  aria-label={open || fan ? "Fermer" : waiting ? `Tout : ${waiting} ${waiting === 1 ? "nouveauté" : "nouveautés"}` : "Tout"}
                   aria-expanded={!!open || fan}
                   data-shelf-button="hub"
                   data-work={state}
@@ -449,7 +463,7 @@ export default function Row() {
                   onClick={() => (open || fan ? close() : setFan(true))}
                 >
                   {open || fan ? <CloseIcon size={iconSize.xl} aria-hidden="true" /> : <AllActivitiesIcon size={iconSize.xl} aria-hidden="true" />}
-                  {!open && !fan && count > 0 && <em data-unread>{count}</em>}
+                  {!open && !fan && waiting > 0 && <em data-unread>{waiting}</em>}
                 </TooltipButton>
                 {!fan && sound && <Mini sound={sound} open={open === "sound"} onOpen={() => show("sound")} />}
                 {!fan && !open && !sound && shows && lead && (

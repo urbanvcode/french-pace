@@ -1,17 +1,20 @@
 // SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 "use client";
 
-import { Fragment, useEffect, useRef, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
+import { Fragment, useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
 import PracticeAudioButton from "@/components/PracticeAudioButton";
 import type { ReviewItem } from "@/components/quiz-system/results";
+import { ErrorMessage } from "@/components/ui";
+import ControlButton from "@/components/ui/ControlButton";
 import SurfaceButton from "@/components/ui/SurfaceButton";
-import { AnnouncementIcon, DialogueIcon, LessonIcon, iconSize } from "@/components/ui/icons";
+import TooltipButton from "@/components/ui/TooltipButton";
+import { AnnouncementIcon, DialogueIcon, LessonIcon, RefreshIcon, TranslateIcon, iconSize } from "@/components/ui/icons";
 import InteractiveText from "@/components/vocabulary/InteractiveText";
 import { readingPassageTitle } from "@/lib/schedule/reading-passage-title";
-import { instructionsWithDocument } from "@/lib/schedule/student-copy";
+import { conversationIn, unmarked } from "@/lib/schedule/student-copy";
 import { speakerGender } from "./DialogueText";
 import ListeningAvatar from "./ListeningAvatar";
-import ReadingPassageTranslation from "./ReadingPassageTranslation";
+import { useReadingEnglish } from "./reading-english";
 import s from "./ReadingDesk.module.css";
 
 type Passage = { title: string; text: string; genre?: string; englishTranslation?: string };
@@ -66,7 +69,7 @@ export default function ReadingDesk({ passages, review, open, onOpen, children }
   const page = useRef<HTMLElement>(null), questions = useRef<HTMLDivElement>(null);
   const lit = review.flatMap((item) => (item.evidence ?? []).map((one): Lit => ({ id: item.id, number: item.number, quote: one.quote, right: item.verdict === "correct", on: item.id === open })));
   const words = passages.reduce((sum, { text }) => sum + text.split(/\s+/).filter(Boolean).length, 0);
-  const talks = passages.map(({ text }) => instructionsWithDocument(text).turns), talk = passages.length === 1 && talks[0].length >= 2;
+  const talks = passages.map(({ text }) => conversationIn(text)), talk = passages.length === 1 && talks[0].turns.length >= 2;
   const genre = passages.length > 1 ? (passages.length === 2 ? "Deux textes" : `${passages.length} textes`) : (passages[0]?.genre ?? (talk ? "Dialogue" : "Texte"));
   const Genre = talk ? DialogueIcon : /annonce/i.test(genre) ? AnnouncementIcon : LessonIcon;
   // A conversation scrolls in its own box, to the words that prove the answer in view.
@@ -74,6 +77,8 @@ export default function ReadingDesk({ passages, review, open, onOpen, children }
     const box = page.current?.querySelector<HTMLElement>("[data-talk]"), proof = box?.querySelector("[data-proof][data-on]");
     if (box && proof) box.scrollTo({ top: box.scrollTop + proof.getBoundingClientRect().top - box.getBoundingClientRect().top - box.clientHeight / 3 });
   }, [open]);
+  const [english, setEnglish] = useState<number[]>([]);
+  const tools = (side: number) => <Tools passage={passages[side]} name={passages.length > 1 ? `le texte ${"ABCDEFG"[side]}` : "le texte"} english={english.includes(side)} onEnglish={() => setEnglish(english.includes(side) ? english.filter((one) => one !== side) : [...english, side])} />;
   const show = (id: string) => {
     onOpen(id);
     requestAnimationFrame(() => questions.current?.scrollIntoView({ block: "center", behavior: calm() ? "auto" : "smooth" }));
@@ -83,39 +88,52 @@ export default function ReadingDesk({ passages, review, open, onOpen, children }
       <section ref={page} className={s.page} aria-label={passages.length > 1 ? "Les textes" : "Le texte"} data-reading-page>
         <header>
           <p><i><Genre size={iconSize.lg} aria-hidden="true" /></i><span><b>{genre}</b><small>{words} mots · environ {Math.max(1, Math.round(words / 130))} min de lecture</small></span></p>
-          {passages.length === 1 && <Tools passage={passages[0]} name="le texte" />}
+          {passages.length === 1 && tools(0)}
         </header>
         {lit.length > 0 && <TextLine passages={passages} lit={lit} onOpen={show} />}
         <div className={s.texts} data-two={passages.length > 1 || undefined}>
-          {passages.map((passage, side) => {
-            const turns = talks[side], speakers = [...new Set(turns.map((turn) => turn.speaker))];
-            const title = readingPassageTitle(passage.title, passages.length);
-            return (
-              <article key={side} data-side={side || undefined} data-conversation={turns.length >= 2 || undefined}>
-                <div className={s.title}><h2><InteractiveText text={title} contextText={passage.text} /></h2>{passages.length > 1 && <Tools passage={passage} name={`le texte ${"ABCD"[side]}`} />}</div>
-                {turns.length >= 2 ? (
-                  <ol className={s.talk} data-talk tabIndex={0} aria-label="Le dialogue">
-                    {turns.map((turn, index) => {
-                      const order = speakers.indexOf(turn.speaker);
-                      return <li key={index} data-right={order % 2 || undefined}>{turns[index - 1]?.speaker !== turn.speaker && <ListeningAvatar seed={`${passage.title}:${side}:${turn.speaker}`} gender={speakerGender(turn.speaker, order)} small />}<p><b>{turn.speaker}</b><Words text={turn.text} whole={passage.text} lit={lit} onOpen={show} /></p></li>;
-                    })}
-                  </ol>
-                ) : passage.text.split(/\n\s*\n/).map((paragraph, index) => <p key={index}><Words text={paragraph} whole={passage.text} lit={lit} onOpen={show} /></p>)}
-              </article>
-            );
-          })}
+          {passages.map((passage, side) => <TextArticle key={side} passage={passage} side={side} many={passages.length} talk={talks[side]} lit={lit} onOpen={show} english={english.includes(side)} tools={tools(side)} />)}
         </div>
       </section>
       <div ref={questions}>{children}</div>
     </div>
   );
 }
-const Tools = ({ passage, name }: { passage: Passage; name: string }) => (
+const Tools = ({ passage, name, english, onEnglish }: { passage: Passage; name: string; english: boolean; onEnglish: () => void }) => (
   <div className={s.tools}>
-    <PracticeAudioButton text={passage.text} label="Écouter le texte" accessibleLabel={`Écouter ${name}`} buttonClassName={s.listen} />
-    <ReadingPassageTranslation text={passage.text} english={passage.englishTranslation} />
+    <PracticeAudioButton text={unmarked(passage.text)} label="Écouter le texte" accessibleLabel={`Écouter ${name}`} buttonClassName={s.listen} />
+    <TooltipButton tooltip={english ? "Cacher l’anglais" : "Lire avec l’anglais"} aria-label={`Lire ${name} avec l’anglais`} aria-pressed={english} className={s.listen} onClick={onEnglish}><TranslateIcon size={iconSize.md} aria-hidden="true" /></TooltipButton>
   </div>
 );
+const blocks = (text: string) => text.split(/\n\s*\n/).map((part) => part.trim()).filter(Boolean);
+const English = ({ children }: { children?: string }) => (children ? <span lang="en" className={`${s.english} motion-fade-in`} data-english>{children}</span> : null);
+/** One text, as itself or as the conversation it is, its English under each part of it when it is wanted. */
+function TextArticle({ passage, side, many, talk: { lead, turns }, lit, onOpen, english, tools }: { passage: Passage; side: number; many: number; talk: ReturnType<typeof conversationIn>; lit: Lit[]; onOpen: (id: string) => void; english: boolean; tools: ReactNode }) {
+  const speakers = [...new Set(turns.map((turn) => turn.speaker))], title = readingPassageTitle(passage.title, many), talking = turns.length >= 2;
+  const { english: whole, waiting, error, retry } = useReadingEnglish(unmarked(passage.text), passage.englishTranslation, english);
+  // Part by part when both have the same parts (the English may start with its title); else in one piece, under the text.
+  const said = talking && whole ? conversationIn(whole) : null, parts = talking ? [] : blocks(unmarked(passage.text)), all = whole ? blocks(unmarked(whole)) : [];
+  const titled = !talking && all.length === parts.length + 1, inEnglish = titled ? all.slice(1) : all, matched = talking ? said?.turns.length === turns.length : inEnglish.length === parts.length;
+  return (
+    <article data-side={side || undefined} data-conversation={talking || undefined}>
+      <div className={s.title}><h2><InteractiveText text={title} contextText={passage.text} /><English>{titled ? all[0] : undefined}</English></h2>{many > 1 && tools}</div>
+      {talking ? (
+        <>
+          {lead.map((line, index) => <p key={index}><Words text={line} whole={passage.text} lit={lit} onOpen={onOpen} />{matched && <English>{said?.lead[index]}</English>}</p>)}
+          <ol className={s.talk} data-talk tabIndex={0} aria-label="Le dialogue">
+            {turns.map((turn, index) => {
+              const order = speakers.indexOf(turn.speaker);
+              return <li key={index} data-right={order % 2 || undefined}>{turns[index - 1]?.speaker !== turn.speaker && <ListeningAvatar seed={`${passage.title}:${side}:${turn.speaker}`} gender={speakerGender(turn.speaker, order)} small />}<p><b>{turn.speaker}{turn.about && <small>{turn.about}</small>}</b><Words text={turn.text} whole={passage.text} lit={lit} onOpen={onOpen} />{matched && <English>{said?.turns[index].text}</English>}</p></li>;
+            })}
+          </ol>
+        </>
+      ) : parts.map((paragraph, index) => <p key={index}><Words text={paragraph} whole={passage.text} lit={lit} onOpen={onOpen} />{matched && <English>{inEnglish[index]}</English>}</p>)}
+      {whole && !matched && <p className={s.whole}><English>{unmarked(whole)}</English></p>}
+      {waiting && <p role="status" className={s.whole}>La traduction arrive…</p>}
+      {error && <div className={s.whole}><ErrorMessage message={error} report="Reading: translation" /><ControlButton size="row" icon={<RefreshIcon size={iconSize.md} aria-hidden="true" />} onClick={retry}>Réessayer</ControlButton></div>}
+    </article>
+  );
+}
 
 /** The one text a question is about: where its proof is, or the only one there is. */
 export const textOfItem = (item: Pick<ReviewItem, "evidence">, passages: Passage[]) =>

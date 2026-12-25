@@ -491,7 +491,7 @@ export function interactivePrompt(format = "mixed", focus = ""): string {
       listen_build:
         "responseType=tiles; audioText et expectedAnswer contiennent la phrase française identique; tokens mélangés reconstruisent expectedAnswer; question donne seulement la consigne, questionEnglish seulement le sens anglais, sans inclure les consignes anglaises ni la réponse française.",
       conversation_gaps:
-        "responseType=conversation; turns contient 4 à 8 répliques naturelles entre A et B; gaps contient 3 à 6 lacunes valides présentes une seule fois dans le même ordre, chez les deux interlocuteurs.",
+        "responseType=conversation; turns contient 4 à 8 répliques naturelles {speaker: \"A\" ou \"B\", french, english}; french contient les marqueurs {{g1}}, {{g2}}, {{g3}}… exactement une fois chacun, dans l’ordre, au moins un chez A et un chez B; english donne le sens complet de la réplique; gaps contient 3 à 6 entrées {id: \"g1\", options, correctIndex} dans le même ordre que les marqueurs, options de 2 à 4 formes distinctes dont une seule convient.",
     };
     const unknown = selected.filter((item) => !formatGuidance[item]);
     if (unknown.length)

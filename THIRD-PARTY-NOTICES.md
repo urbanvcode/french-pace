@@ -246,7 +246,7 @@ The packages that ship with the app, with their licences. `node scripts/generate
 | `gopd` | 1.2.0 | MIT |
 | `has-symbols` | 1.1.0 | MIT |
 | `hasown` | 2.0.4 | MIT |
-| `hono` | 4.13.23 | MIT |
+| `hono` | 4.13.28 | MIT |
 | `htmlparser2` | 10.1.0 | MIT |
 | `http-errors` | 2.0.1 | MIT |
 | `https-proxy-agent` | 7.0.6 | MIT |

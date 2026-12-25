@@ -63,3 +63,29 @@ export function instructionsWithDocument(text: string) {
     }),
   };
 }
+
+export type SaidBy = { speaker: string; /** Who they are and when they wrote, when the text says it. */ about?: string; text: string };
+/** « **Chantal, groupe des bénévoles — 8 h 42** »: who wrote, and when, on a line of its own above the message. */
+const MESSAGE_HEAD = /^\*{0,2}(\p{Lu}[^*\n:!?]{1,70}?)\s+[—–-]\s+((?:\p{L}+[\s,]+){0,4}\d{1,2}(?:\s?[h:]\s?(?:\d{2})?)?(?:\s?[ap]\.?m\.?)?)\s*\*{0,2}$/u;
+/** The text without the marks of a file: they are for the page to show, never to read. */
+export const unmarked = (text: string) => text.replace(/\*\*/g, "");
+
+/**
+ * A reading text as a conversation, when it is one: messages under their heads, or « Nadia : Bonjour » lines.
+ * No word is ever left out: what comes before the first turn is in `lead`, a line without a name goes on with the turn above.
+ */
+export function conversationIn(text: string): { lead: string[]; turns: SaidBy[] } {
+  const lines = text.trim().split(/\n+/).map((line) => line.trim()).filter(Boolean), lead: string[] = [], turns: SaidBy[] = [], none = { lead: [], turns: [] };
+  const heads = lines.filter((line) => MESSAGE_HEAD.test(line)).length;
+  for (const line of lines) {
+    const head = heads >= 2 ? line.match(MESSAGE_HEAD) : null, said = heads >= 2 ? null : unmarked(line).match(DIALOGUE_LINE), last = turns.at(-1);
+    if (head) { const [speaker, ...role] = head[1].split(","); turns.push({ speaker: speaker.trim(), about: [role.join(",").trim(), head[2].trim()].filter(Boolean).join(" · "), text: "" }); }
+    else if (said) turns.push({ speaker: said[1].trim(), text: said[2].trim() });
+    else if (last) last.text = `${last.text}\n${unmarked(line)}`.trim();
+    else lead.push(unmarked(line));
+  }
+  if (turns.length < 2 || turns.some((turn) => !turn.text)) return none;
+  // « Lieu : … », « À noter : … » in an article or a notice are not people talking.
+  if (!heads && (turns.length < (lines.length - lead.length) / 2 || (turns.length > 2 && new Set(turns.map((turn) => turn.speaker)).size === turns.length))) return none;
+  return { lead, turns };
+}

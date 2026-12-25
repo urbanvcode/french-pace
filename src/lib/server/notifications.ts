@@ -1,9 +1,7 @@
 // SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
-import appPackage from "../../../package.json";
-import appUpdates from "@/lib/app-updates.json";
 import { parseActivities } from "@/lib/dashboard-summary";
 import { db } from "@/lib/db";
-import { availableUpdateNotice, updateNotice, type ServerNotice } from "@/lib/notifications";
+import { availableUpdateNotice, type ServerNotice } from "@/lib/notifications";
 import { updateInfo } from "@/lib/server/update-check";
 import { localDate } from "@/lib/schedule/planner";
 import { loadPatterns } from "@/lib/server/answer-patterns";
@@ -96,6 +94,6 @@ async function mistakeNotices(now: Date): Promise<ServerNotice[]> {
 /** One source failing leaves the others. Nothing here writes, and nothing calls an AI. */
 export async function loadServerNotices(now = new Date()): Promise<ServerNotice[]> {
   const parts = await Promise.allSettled([planNotices(now), wordNotices(now), mistakeNotices(now), encouragementNotices(now)]);
-  const update = updateNotice(appPackage.version, appUpdates);
-  return [...parts.flatMap((part) => (part.status === "fulfilled" ? part.value : [])), ...(update ? [update] : [])];
+  // What this version brings is told in « Messages » (app-messages.ts), not here.
+  return parts.flatMap((part) => (part.status === "fulfilled" ? part.value : []));
 }

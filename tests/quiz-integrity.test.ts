@@ -231,23 +231,10 @@ test("independent review repairs once, rejects malformed reviews and never saves
     ),
   );
   assert.equal(invalidCalls, 2);
-  await assert.rejects(() =>
-    reviewAndRepairQuiz(
-      draft,
-      {},
-      async () =>
-        JSON.stringify({
-          approved: false,
-          issues: [
-            {
-              questionId: "q1",
-              reason: "Le problème demeure dans la question.",
-            },
-          ],
-        }),
-      async () => draft,
-    ),
-  );
+  // One question still in dispute at the end leaves; when most of them are, nothing is saved.
+  const disputing = (...ids: string[]) => reviewAndRepairQuiz(draft, {}, async () => JSON.stringify({ approved: false, issues: ids.map((questionId) => ({ questionId, reason: "Le problème demeure dans la question." })) }), async () => draft);
+  assert.deepEqual((await disputing("q1")).set.questions.map((one) => one.id), ["q2", "q3", "q4"]);
+  await assert.rejects(() => disputing("q1", "q2"));
 });
 
 test("dialogue gap label drift resolves only when requested formats permit gap fills", async () => {

@@ -30,8 +30,9 @@ export function guideLesson(guide: Guide, { id, level, category }: { id: string;
   const family = LAB_CATEGORY_FAMILIES[category][0] as StudioLesson["concepts"][number]["family"], say = (text: Two) => bare(text.fr);
   const concepts: StudioLesson["concepts"] = [{ id: POINT, label: guide.title, description: say(guide.oneLine), family }, ...guide.rules.map((rule, at) => ({ id: `rule-${at + 1}`, label: say(rule.name), description: say(rule.rule), family }))];
   const base = { matchLeftLanguage: "fr", matchRightLanguage: "fr", gradingPolicy: "grammar_strict", learningObjective: say(guide.oneLine), grammarTargets: [guide.title] } as const;
+  // The first series: ten or so, a choice then a sentence to build. The whole stock stays with the lesson's own tests.
   const questions = [
-    ...guide.bank.map((one, at) => ({ ...base, id: `choice-${at + 1}`, instruction: "Choisissez la bonne forme.", sourceText: one.context, answerMode: "selection", responseType: "choice", practiceFormat: "choice", question: one.context, options: one.options, correctIndex: one.answer, explanation: bare(one.why.fr), explanationEnglish: bare(one.why.en) })),
+    ...guide.bank.filter((_, at) => at % 2 === 0).slice(0, 8).map((one, at) => ({ ...base, id: `choice-${at + 1}`, instruction: "Choisissez la bonne forme.", sourceText: one.context, answerMode: "selection", responseType: "choice", practiceFormat: "choice", question: one.context, options: one.options, correctIndex: one.answer, explanation: bare(one.why.fr), explanationEnglish: bare(one.why.en) })),
     ...guide.build.map((one, at) => ({ ...base, id: `order-${at + 1}`, instruction: "Remettez les mots dans l’ordre.", sourceText: "", answerMode: "sequence", responseType: "tiles", practiceFormat: "sentence_builder", questionType: "order", question: bare(one.goal.fr), options: [], correctIndex: 0, expectedAnswer: bare(one.answer), tokens: one.pieces.map(bare), explanation: say(guide.oneLine) })),
   ] as unknown as PracticeQuestion[];
   const [first] = guide.bank, trap = guide.traps[0];

@@ -129,34 +129,6 @@
   gap: var(--space-2);
   margin-top: auto;
 }
-
-/* The changelog. */
-.book [data-journal] > div {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--space-6);
-}
-.book h4 {
-  display: flex;
-  align-items: baseline;
-  gap: var(--space-2);
-  margin-bottom: var(--space-3);
-  color: color-mix(in srgb, var(--tone) 82%, var(--ink));
-  font-size: var(--type-xl);
-}
-.book h4 b {
-  font-size: var(--type-6xl);
-  font-weight: 750;
-  letter-spacing: -0.05em;
-}
-.book section li {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  gap: var(--space-2);
-  padding-block: var(--space-2);
-  font-size: var(--type-base);
-  line-height: 1.4;
-}
-.book section li svg {
-  color: var(--tone);
+.book nav > a {
+  margin-top: var(--space-4);
 }

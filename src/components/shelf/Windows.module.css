@@ -10,56 +10,6 @@
     transform: translateY(var(--motion-shift));
   }
 }
-/* ---- messages, B ---- */
-.ghosts {
-  display: grid;
-  gap: var(--space-3);
-}
-.ghosts li {
-  display: flex;
-  align-items: center;
-  gap: var(--space-4);
-  padding: var(--space-4);
-  border: 2px dashed color-mix(in srgb, var(--tone) 32%, var(--surface-card));
-  border-radius: var(--r-xl);
-}
-.ghosts li:nth-child(2) {
-  opacity: 0.75;
-}
-.ghosts li:nth-child(3) {
-  opacity: 0.45;
-}
-.ghosts i {
-  flex: none;
-  width: 3rem;
-  aspect-ratio: 1;
-  border-radius: var(--r-circle);
-  background: color-mix(in srgb, var(--tone) 32%, var(--surface-card));
-}
-.ghosts span {
-  display: grid;
-  flex: 1;
-  gap: var(--space-2);
-}
-.ghosts :is(b, em) {
-  height: 0.8rem;
-  border-radius: var(--r-pill);
-  background: color-mix(in srgb, var(--tone) 32%, var(--surface-card));
-}
-.ghosts em {
-  height: 0.6rem;
-  background: color-mix(in srgb, var(--tone) 14%, var(--surface-card));
-}
-.caption b {
-  font-size: var(--type-2xl);
-  font-weight: 700;
-  letter-spacing: -0.025em;
-}
-.caption p {
-  font-size: var(--type-lg);
-  line-height: 1.4;
-  color: var(--ink-muted);
-}
 .now {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto auto auto;

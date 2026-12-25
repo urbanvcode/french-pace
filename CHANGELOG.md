@@ -2,290 +2,53 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
-## 2.0.16+7 — 2026-12-25
+## 2.0.16 — 2026-12-25
 
-In development.
+Grammar and vocabulary rebuilt, a programme that writes each day as a story, long activities shaped like the TCF and the TEF, and people who talk like people. Includes 2.0.15, which was never published on its own.
 
-### Grammar lessons, from the ground up
+### Grammar
 
-- **« Comprendre »**: a scene, a guess, the rule, the difference, how it is built, sentences to put in order, a choice, a trap, then your turn. One idea on the screen at a time.
-- **« La fiche »**, to come back to: when to use it, comparisons, how the form is made before the table that lists it, sentences turned into a no, a question or an order, rules, traps, tips, English beside French, real situations and a short test.
-- **Explanations in simple French, or in English** with one press. The English explains the point, it doesn’t translate.
-- **A new scene and new sentences** whenever you come back; the explanation never changes.
-- Words open their card, sentences can be heard, a question goes to the tutor with the lesson attached, and a text of yours can be read and corrected.
-- A lesson you have finished opens on its page, and one you left opens where you were.
-- Astra writes each lesson once; every exercise is then solved by a reader without the key, and what isn’t certain is left out. If Astra can’t write, the lesson says so instead of being given to Luna. The choice is in Réglages › Dialogues et textes.
-- Your earlier lessons open as before. « Refaire la leçon » gives one the new form.
+- **Lessons from the ground up.** « Comprendre » goes one idea at a time: a scene, a guess, the rule, how it is built, a trap, then your turn. « La fiche » is the page to come back to: formation, conjugation, sentences to build, rules, traps, tips and real situations.
+- **Explanations in simple French, or in English** with one press, and a new scene with new sentences whenever you come back.
+- **Exercices** are part of the lesson: your series on the left, one thing to do on the right. Choose, build, match, listen and repeat, listen and build, or complete a conversation. The results show the right sentences, and « Refaire mes erreurs » brings back only those.
+- **The Grammaire page is an open book**: what your programme has coming, then six families, with an example sentence for every notion and one search for everything.
 
-## 2.0.16+6 — 2026-12-25
+### Your programme
 
-In development.
+- **Each day is one story.** You read or hear about it, learn the expressions it needs, then speak or write to its people. The next two weeks are written shortly before you need them.
+- **A new way to make a programme**: three questions, your life in your own words, and your first week to read before you keep it. Ask for « une autre histoire » for any day.
+- An expression is taught as new only once, and grammar follows a more useful order.
 
-### Grammaire, like an open book
+### Vocabulary
 
-- **The contents on the left, the notion on the right.** What your programme has coming leads, then six families; a level narrows them. Long families turn by pages of five, so the book never changes size.
-- **Every notion has an example sentence**, with the point it teaches in colour, and says when your programme brings it or when you last worked on it.
-- **One search** finds a notion or one of your lessons, or starts a lesson on your own question.
-- « Mes leçons » and the Index have their own places. The Index takes a point’s meaning from the lesson that is really about it.
-- A lesson being written says so at the top, and its window can be closed meanwhile.
+- **One card for every word**, in three layouts you choose, with examples, relations, grammar and practice.
+- **Dictionnaire**, **Séries**, **Expressions** and **Repères** are redrawn: 5,000 frequent words as cards, a book or a table, and boards to touch for numbers, dates, colours and directions.
 
-## 2.0.16+5 — 2026-12-25
+### Listening, reading, speaking and writing
 
-In development.
+- **A long listening has seven recordings and a long reading seven texts**, from the shortest to the longest, answered and corrected one at a time. Listening can also be done « Comme à l’examen ».
+- **Read a text with its English** under each message or paragraph, with one press.
+- **Dialogues start from people who want something**, and questions are worded plainly: the challenge is in the document.
+- **Speaking** is one path in five stops, from the mission to the simulation, with a prompter and answers you can really say.
+- **Writing** gives you something real to answer: the message you received, with a question in it.
+- **Corrections** have their own card: why the right answer is, and why yours isn’t, with « Expliquer en détail » in French or in English.
+- **The audio card** is redrawn, with all your versions in one list and finer directions for premium voices.
+- **Réglages, « Dialogues et textes »** says which model writes what, with your own weekly limit.
 
-### Fixes
+### Messages
 
-- In the programme creator, nothing runs under the buttons any more: with the menu folded, in a narrow window, or when an end date is too short.
-- The day circles keep their size when an end date asks for more hours than a day can hold.
+- **What each update brings is now told in « Messages »**, in pictures, in French or in English, with a detailed window behind it. Every version has its message, including the updates between two releases. Messages can be folded or deleted.
 
-## 2.0.16+4 — 2026-12-25
+### Fixed
 
-In development.
+- A reading made of messages shows who wrote and when again, and no line of a dialogue can go missing.
+- A series of exercises is no longer cancelled over one disputed question: that question leaves, the others stay.
+- Vocabulary activities no longer fail over one sentence, and workshops no longer give the answer away in brackets.
+- « Série assurée ! » and new badges come as soon as an activity is validated.
+- A free recording with two men no longer fails, and a premium recording no longer stops over one faulty cue.
+- « Mots revus » on Sundays is your real count for the week.
 
-### A new way to make your programme
-
-- **Three questions, then your programme at a glance.** The pictures are the controls: cards that fill, two staircases for today’s level and your goal, a circle for each day of the week, and a dot for every day until you finish. Press a day to finish then; your daily time adapts.
-- **Your choices stay in sight** in a card beside the questions. At the end that card opens into the whole recap.
-- **« Et vous ? »**: tell it about your life in your own words, the subjects you like and those to leave out. Your days are written from it. Reading can now be strengthened too.
-- **Read your first week before you keep it**, and ask for « une autre histoire » for any day.
-- **« Recalculer mon parcours »** and « Niveau suivant » use the same screens. Recalculating opens on the pace, with the old values struck out beside the new ones.
-- There is one end date, everywhere.
-
-### Fixes
-
-- Your real pace of the last four weeks counts all your programmes, not only the current one.
-- A light day with no vocabulary activity keeps its own story when the days around it are written again.
-
-## 2.0.16+3 — 2026-12-25
-
-In development.
-
-### Vocabulary activities that no longer fail over a sentence
-
-- When a few questions can’t be put right, they leave the activity instead of cancelling it. Their words still come in the game or from memory.
-- A question with two possible right answers is still never shown.
-
-## 2.0.16+2 — 2026-12-25
-
-In development.
-
-### Your programme writes its next days by itself
-
-- **The next two weeks are written about four days before you need them**, while the app is open. A day you have begun, or whose activities are already made, never changes.
-- **« Régénérer », recalculating and new programmes** write days the same way: the next two weeks now, the rest later. If nothing could be written, your programme stays as it was.
-- **« Prolonger »** adds its weeks in a few seconds: their days are written when their turn comes.
-
-## 2.0.16+1 — 2026-12-25
-
-In development.
-
-### Your programme: days written for you
-
-- **Each day is one story**: something happens to somebody, you read or hear about it, you learn the expressions it needs, then you speak or write to those people. Days are written about two weeks ahead, and some stories go on another day.
-- **Learning goes on from one programme to the next**: an expression is taught as new only once, and grammar starts from what you have already worked on.
-- **Grammar follows a more useful order**: opposition, reported speech, « y » and « en », « dont » come early; literary tenses come last, once, to be recognised.
-- **Six expressions a day** instead of three words, all taught in the first vocabulary activity, with two of your own cards.
-- Reading and listening contain the day’s own document; speaking and writing take place with the same people.
-- The programme speaks plainly: no internal labels, no computer dates, no « 57 days ago ». Activities done from memory no longer show their answers first.
-- Full mock exams no longer replace a day’s work.
-- **Réglages, « Dialogues et textes »**: a new « Parcours » row. Astra is our recommendation, Luna is an option.
-
-### Speaking: lines you can really say
-
-- Model answers use short sentences, one idea each, with phrases you can reuse. The level comes from the ideas, not from long sentences.
-
-### Questions in plain words, just as demanding
-
-- Questions and answers are worded plainly at every level, and stay about as hard as before.
-- Grammar questions ask what a sentence says, not what its form « expresses », and can’t repeat the verb form that gives the answer away.
-- Mock exams write each question for its own level.
-- Ideas, plans and useful phrases for writing are given in everyday words.
-- Writing reviews explain mistakes more simply; scores and corrections are unchanged.
-- Vocabulary activities recognise whole expressions, in whatever form they are used.
-
-## 2.0.15+15 — 2026-12-24
-
-In development.
-
-### Mock exams: listening that sounds like the real thing
-
-- New TCF and TEF listening exams have scripts where somebody speaks to somebody for a reason: guests explain what they do and what gets in the way, and in street interviews you understand who is for, against, or for on a condition.
-- Subjects are those people talk about: work, housing, transport, health, school, shopping, local life. Timing, number of questions and marking don’t change.
-
-## 2.0.15+14 — 2026-12-24
-
-In development.
-
-### Reading: texts people really read
-
-- **Texts are written first, on their own**, and their questions afterwards. They sound like something posted, sent or published, instead of a summary of the day’s lesson, and the day’s words only come if they fit.
-- **A long reading follows the official papers**: notices and messages, then rules, services and work, then a local article where people disagree and a press text with a position. It is sometimes a page of a story, as in the TCF.
-- A remark from the checks now changes a few words of a text, and never rewrites it.
-- Shorter readings, your own readings and « Créer une leçon » work the same way with a Codex connection.
-- **Réglages, « Dialogues et textes »**: a new « Lectures » row. Luna is our recommendation, Astra is an option within the same weekly limit.
-
-### Listening: closer to the TCF and the TEF
-
-- Compared with the official samples: announcements and messages are shorter and come to the point; the street interview is about a question people debate; more scenes take place at work or with a service.
-- The long recording is an interview or a report, as in the TEF, or a talk about a subject, as in the TCF.
-- Some questions are a beginning to finish, such as « La personne appelle pour… ».
-
-## 2.0.15+13 — 2026-12-24
-
-In development.
-
-### Listening: seven recordings instead of one
-
-- **A long listening now has seven recordings**, as in the TCF and the TEF: four short ones (an announcement, a voice message, a street interview, a counter), two medium ones and a long one, with about 22 questions. You hear and correct them one at a time, in any order, and may stop after any of them.
-- **« Entraînement » or « Comme à l’examen »**: replay and read along, or hear each recording once, from start to end, with no text.
-- **« Préparer les 7 audios »** records them all in one go with a free voice. A premium voice is chosen recording by recording, so you only pay for those you want.
-- Planned listenings of 28 minutes or more get one, and your own conversations of 40 minutes or more. News, dictations and other AI connections keep a single recording.
-- **Questions are worded plainly**: short, everyday French in the question and the answers. The level stays in what you have to understand.
-- Fixed: a free recording with two men could fail, because one voice no longer gives any sound. Another one takes its place, and three people of the same gender now each have their own voice.
-
-## 2.0.15+12 — 2026-12-24
-
-In development.
-
-### Writing: something real to answer
-
-- **New writing tasks start from people.** When you write to somebody, you now see the message they sent you, with a real question in it. The two opinions of a TCF task 3 come from people who each have their own reason.
-- The day’s words are offered only when they suit the situation; the task no longer forces them.
-- **Model answers are written on their own first**, the way a good learner would answer, then translated and analysed word for word. They answer the message and the documents you were given.
-- The same goes for your own writing activities and for « Créer une leçon ».
-- **Réglages, « Dialogues et textes »** (formerly « Écriture des dialogues »): a new « Écrit » row. Luna is our recommendation there, Astra is an option and counts in the same weekly limit. Corrections never change.
-- With another AI connection than Codex, writing keeps the earlier way.
-
-## 2.0.15+11 — 2026-12-24
-
-In development.
-
-### Speaking: answers you would really say
-
-- **The other person’s lines and your model answers are written together, as one real exchange**: something is at stake, the other person reacts, a small surprise comes up. The French stays right for an exam, without sounding like a teacher’s.
-- The exercises are built around those very lines, word for word: translations, the trap, key phrases, follow-up questions.
-- The same goes for your own speaking activities, and for how a conversation opens in « Créer une leçon ».
-- With a Codex connection, every new speaking activity uses the recipe that writes a scene moment by moment. Other AI connections keep the earlier way.
-- **Réglages, « Écriture des dialogues »**: Astra or Luna for listening and for speaking apart, **your own limit of Astra requests a week** (15 recommended) and the share of your Codex week to keep for the rest (20 % recommended). « Réglages conseillés » brings ours back.
-
-### Listening: people who talk like people
-
-- **New listening activities start from people, not from a list of facts.** They want something, tease, misunderstand and answer half the question. The day’s words only come if they fall naturally.
-- **The questions are written afterwards**, from what was really said, and one of them is about what explains the story. A weak question is replaced on its own; the dialogue is never rewritten for it.
-- A story told in order also has its moments to put back in order.
-- **Astra writes the dialogues** with a Codex connection, and nothing else: questions and checks stay with Luna. It is asked for one dialogue per activity, two at most, within a weekly limit. When little of the week’s Codex allowance is left, or if Astra doesn’t answer, Luna writes instead and Réglages says why.
-- **Réglages, IA et connexions, « Écriture des dialogues »**: Astra (recommended) or Luna, with this week’s count. A short message says it once, on your first listening activity.
-- News, dictations and other AI connections keep the earlier way.
-
-### Premium audio
-
-- **Fixed: « une émotion sans cause antérieure identifiable »** no longer stops a new premium version. If the voice direction still has a faulty cue after one correction, only that cue is left out. The estimate stops only when more than half of the cues are unusable.
-- **Long recordings keep one flow**: each part of a long conversation, lesson or news bulletin is now linked to the parts before it, so the tone should no longer jump between two parts. If the voice service refuses the link, the part is recorded without it, at no extra cost.
-- **Finer voice directions**: the voice direction can now describe how a line is said, such as « hesitant, choosing words carefully », where one word is not enough.
-- **The voice « Adam - warm and friendly » is gone**: it is no longer offered or picked for new recordings. Recordings already made with it still play.
-- **The audio card is redrawn**, the same in listening activities, lessons and the news: one thing at a time. Who speaks and what you hear now come first, then the voice, the cost and the sound as three stops. It takes the colour of the page it is on.
-- **All your versions are in one list**, a thin row each: listen, see the cost, go on, delete.
-- **A recording being made has its own popup**, like an activity being made: its parts, its clock, « Réduire » and a pill at the foot that follows it on any page until it is ready. In listening, speaking, lessons and the news.
-- When a preparation fails, « Réessayer la préparation » is right there, with your choice of voice kept.
-- In the news, the script, the pace, the credit limit and the Voice Director are in one fold, « Réglages du journal ».
-
-## 2.0.15+8 — 2026-12-24
-
-In development.
-
-### Reading: seven texts instead of one
-
-- **Long planned readings** (28 minutes and more) now hold four short texts, two medium ones and a long one, with at least 25 questions, from easy to demanding.
-- **One text at a time**, in any order, corrected as soon as you answer it. Stop after any text: your mistakes are kept at once, and « Terminer ici » counts only what you read.
-- Every question is checked by two readers who never see the answers, one of them without the text. A weak question is replaced on its own.
-- Medium and long texts ask for deductions, opinions and intentions; at most one question per text only asks to find a fact.
-
-### Corrections
-
-- **The reason under a correction has its own card**: why the right answer is, and why yours isn’t, each under its sign. The foot of the card is the button: « Expliquer en détail », then « Détaillé », « Plus simple », « English » and « Replier » in equal parts.
-- **One row under a correction**: the previous mistake, your result and the analysis as icons in one capsule, and one main button.
-- **« Expliquer en détail »** draws the way to the answer: the words that decide, what they mean, the answer. Each other option gets a small card with a sign: the opposite, true of something else, goes too far, wrong form, nothing says so. « Plus simple » and « English » switch in place.
-- An explanation is asked for once, only when you press it, with only that question’s own text. It is kept, and found open again when you come back.
-- **One row of buttons under a result**: the main ones side by side at one size, the others (Mes erreurs, Mes tendances, Analyser) as icons in one capsule.
-- **The score sits in a ring** with one piece for each question. The floating ball is gone everywhere: exams, quizzes, Planifier, and the home page, where the finished day closes a ring with one piece for each activity.
-
-### Analyser mes réponses, redrawn
-
-- The page opens on your first mistake: the score ring, the text on the left, your mistakes one after the other on the right. « Toute ma copie » shows every question.
-- Each question gives your answer, then the right one, then the others, quieter. The reason and « Expliquer en détail » are the same card as in the correction.
-- When an explanation finds the words that decide, they light up in the text beside it.
-- **« Retour » lands on the correction you left**, in view, instead of the top of the page.
-- The note about reading without AI and the « Aucun passage » line are gone.
-
-### Vocabulary and grammar sets of the plan, no longer alike
-
-- **Rappel espacé** asks words from earlier days. The day's own words only fill in while a plan is too new to have others.
-- **Mise en pratique** uses only words you have already learned.
-- **Words take turns**: those that came up least go first, so all of them balance out over time.
-- **A word you get wrong keeps coming back**, however often you have seen it, until you get it right in two sets in a row. Mistakes now count even in a set you did not finish.
-- **About two words per set come from your own cards**, the ones you made yourself: never the common-word list, nor a series the app wrote.
-- **Rappel espacé** now opens with « Retrouver le mot »: a situation, and you find the word. It no longer shows the word and asks what it means.
-- **Mise en pratique** opens with « Le mot en situation »: choose how the word is really used, since you already know its meaning.
-- The two sets of a day never share the same game.
-- Each kind of set ends with its own writing task.
-- The app itself chooses every word of a planned set, from its record of what came up and what went wrong; the AI only writes the questions.
-- In a set made on demand, new words the AI adds are never ones an earlier set already had.
-- **Grammar's four stages each have their own job**: Découverte finds the rule, Mise en pratique picks the sentence that fits a situation, Correction spots the right version among real mistakes, and Rappel espacé asks why a form is used before showing the rule again. The games about mistakes are kept for Correction.
-- **Grammar questions that could be guessed are refused**: two sentences side by side now ask « Dans quelle phrase… ? »; the mistake to find is no longer always the middle piece; the two witnesses are never named in what they say; a dictation tests the tense, not only its spelling; the gap’s verb, « puis » or a clock time no longer give the answer.
-- **Longer sets for longer slots**, in vocabulary and grammar: from 28 planned minutes a second half joins the set, with another game and more gaps on the same points. Both halves are written at once, and from 38 minutes the games are longer still.
-- Words you already know no longer empty the game of a long set, and the message about spare time counts the questions really asked.
-- Fixed: saved words could bring the same word into both sets of a day.
-
-### Vocabulaire, redesigned
-
-- **One card for every word**, wherever it opens, in three layouts you choose: « Côte à côte », « En cartes » or « Classique ». Each has its own way through Sens, Exemples, Relations, Grammaire and Pratiquer. Change it in the card or in Réglages > Apparence.
-- **Exemples**: « Cacher le mot » lets you find the word before you see it. New sentences sit beside the card's own.
-- **Grammaire** says what each tense is for, and « Me tester » hides the endings.
-- **Pratiquer**: your sentence comes back with its mistakes mended in place, one explained at a time. Word combinations help you start.
-- Keys 1 to 5 change page in the card; the left and right arrows go through the word's family.
-- **Dictionnaire**: your words and the 5,000 most frequent ones in one place, as cards, a book or a table. The view you pick is remembered. « Filtrer » shows every filter at once, now with prepositions and your own lists. The list loads as you scroll.
-- **Two small cards**, « Claire » and « Fond rose », used everywhere words are listed.
-- **A new word** is prepared in a window of its own, in the middle of the screen, instead of a loading bar.
-- **Séries** starts with one sentence to complete (« Je voudrais 8 mots variés pour… »). While the series is made, each word appears as it is chosen.
-- **A series opens as a large window** and deals its words one by one. It is the same window inside an activity, over your exercise.
-- **Creating a series from an activity** uses the same sentence and window, with the activity's words locked in.
-- **Expressions**: themes as named marks, each sentence in a speech bubble, and all the exercise choices on one screen.
-- **Repères**: a drawing for each topic, and a board to touch inside it: the numbers, a real month, the colours, the compass, positions.
-- « Réviser » stands apart from the four tabs, since it leaves for Révision.
-- Fixed: when refreshing a word card failed, nothing said so.
-
-### Speaking activities, redesigned
-
-- **One path in five stops**: Mission, Apprendre, Répéter, Jouer la scène, Simuler. All of them open from the start; if you reach the end early, the activity says which lines are left to prepare.
-- **The mission comes first**: what you want, who you play, the consigne, and the voice. The voice panel shows every voice with its cost, who speaks, and the versions you already made.
-- **Apprendre** takes one line at a time, in three steps: choose how to say it, find its expression again, say it three times with less and less text. The trap is struck through with its reason; the other natural way stays in sight.
-- **Répéter** is a prompter: large lines that follow the voices, then a silence for you. Four levels of text, from everything to nothing.
-- **Jouer la scène** lets you answer from memory, by ear if you want, with more time or a pause, and mark each answer « Je l’avais » or « À rejouer ».
-- **Simuler** shows the clock, the unplanned interruptions and your plan as you choose, or gives a real person a sheet to play the other role.
-- **Speaking alone** (task 3) has its own version: your plan stays beside you, and the scene becomes « Dire sans texte ».
-- **« Affichage »**: Apprendre and Répéter each come in two looks, the prompter or two sides. Choose once, in the mission, in the step or in Réglages > Apparence.
-- **« Mon rôle »** trades places with the other person in Apprendre, Répéter and Jouer la scène.
-- **« Bilan »** gathers what you did, the expressions to review and your whole text.
-- English lines carry an « EN » mark and italics, so they never read like French.
-
-### A badge, in full
-
-- « Série assurée ! » and new badges come as soon as you validate an activity, even if its last step isn't finished. They used to wait until you left the page.
-- In the popup of a new badge or stamp, the picture leans towards your pointer. Press it: it opens in full over the page you are on.
-
-### Writing
-
-- The word suggestions that follow you as you write take the colour of the activity you are in. A small icon in front of each one says what it is (nom, verbe, expression); point at it for its name.
-
-### Workshops
-
-- « Quel mot manque ? » no longer shows the answer in brackets after the gap. Workshops already made are corrected too.
-- Each word is offered once. « mission » and « une mission » no longer stand side by side, and « une » before the gap no longer gives the answer away. A right word marked wrong only for its article now counts as right.
-
-### The day's greeting
-
-- The first window of the day is redrawn: your flame and your number on one side; your week, the expression of the day and today's time on the other.
-- On Sundays, « mots revus » is now your real count for the week. It was always 86.
+The dated notes of the 2.0.16 development builds (2.0.15+1 to 2.0.16+8) are in the [2.0 development history](docs/development-history/2.0.md).
 
 ## 2.0.14 — 2026-12-23
 

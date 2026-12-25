@@ -14,11 +14,12 @@ import {
   markRead,
   noticeHandledId,
   unreadOf,
-  updateNotice,
   withoutJob,
   type NoticeStore,
 } from "../src/lib/notifications";
-import appUpdates from "../src/lib/app-updates.json";
+import { readFileSync } from "node:fs";
+import { APP_MESSAGES, compareVersions, messagesFor } from "../src/lib/app-messages";
+import appPackage from "../package.json";
 import { groupRows, KIND_GAP_MS, SESSION_GAP_MS } from "../src/lib/row-groups";
 import { addDays, localDate } from "../src/lib/schedule/planner";
 import { loadServerNotices } from "../src/lib/server/notifications";
@@ -84,23 +85,31 @@ test("what ended while away is announced from the saved list, and only once", ()
   assert.equal(jobEventsBetween(back.known, [item("completed")], 100).events.length, 0);
 });
 
-test("an update is announced only for the running version, and only if it has lines", () => {
-  const updates = { "1.2.3+4": ["Une nouveauté."], "1.2.3+3": ["Une autre."], "1.2.3+2": [] };
-  assert.deepEqual(updateNotice("1.2.3+4", updates)?.details, ["Une nouveauté."]);
-  assert.equal(updateNotice("1.2.3+4", updates)?.id, "update:1.2.3+4");
-  assert.equal(updateNotice("1.2.3+5", updates), null, "no line, no announcement");
-  assert.equal(updateNotice("1.2.3+2", updates), null, "an empty entry says nothing");
+test("the message of every version: the newest first, the updates between two releases too", () => {
+  const told = (version: string, ...all: string[]) => messagesFor(version, all.map((one) => ({ version: one, date: "2026-12-25", title: one, en: one, changes: [] }))).map((one) => one.version);
+  const all = ["1.2.3", "1.2.4+1", "1.2.4+2", "1.2.4+10", "1.2.4"];
+  assert.deepEqual(told("1.2.4+10", ...all), ["1.2.4+10", "1.2.4+2", "1.2.4+1", "1.2.3"]);
+  assert.deepEqual(told("1.2.4+2", ...all), ["1.2.4+2", "1.2.4+1", "1.2.3"], "nothing newer than this copy");
+  assert.deepEqual(told("1.2.4", ...all), ["1.2.4", "1.2.3"], "the release speaks for the updates that led to it");
+  assert.ok(compareVersions("1.2.4", "1.2.4+10") < 0);
 });
 
-test("the update lines are short plain French, with no development terms", () => {
-  const entries = Object.entries(appUpdates as Record<string, string[]>);
-  assert.ok(entries.length > 0);
-  for (const [version, lines] of entries) {
-    assert.match(version, /^\d+\.\d+\.\d+(\+\d+)?$/);
-    assert.ok(lines.length > 0 && lines.length <= 4, version);
-    for (const line of lines) {
-      assert.ok(line.length <= 160, line);
-      assert.doesNotMatch(line, /\b(api|lottie|commit|branch|token|spec|bug|css|flag|fix|job|queue|the|internal|prisma|recipe)\b/i, line);
+test("this version has its message", () => {
+  assert.ok(APP_MESSAGES.some((one) => one.version === appPackage.version), `Write what ${appPackage.version} brings in src/lib/app-messages.ts: the learner reads it in « Messages ».`);
+});
+
+test("messages are short plain French, each change with a drawing that exists", () => {
+  const drawings = readFileSync("src/components/shelf/UpdateDrawing.tsx", "utf8");
+  for (const one of APP_MESSAGES) {
+    assert.match(one.version, /^\d+\.\d+\.\d+(\+\d+)?$/);
+    assert.ok(one.changes.length > 0 && one.changes.length <= 5, one.version);
+    for (const change of one.changes) {
+      assert.match(drawings, new RegExp(`^  ${change.drawing}: `, "m"), change.drawing);
+      assert.ok(change.title.length <= 30 && change.text.length <= 100, change.title);
+      assert.equal(change.points.length, 3, change.title);
+      assert.ok(change.en.title.length <= 30 && change.en.text.length <= 100, change.en.title);
+      assert.equal(change.en.points.length, 3, change.en.title);
+      for (const line of [change.title, change.text, change.more, ...change.points.flat()]) assert.doesNotMatch(line, /\b(api|lottie|commit|branch|token|spec|bug|css|flag|fix|job|queue|the|internal|prisma|recipe)\b/i, line);
     }
   }
 });

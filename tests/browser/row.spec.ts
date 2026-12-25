@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import path from "node:path";
 import appPackage from "../../package.json";
-import appUpdates from "../../src/lib/app-updates.json";
+import { messagesFor } from "../../src/lib/app-messages";
 import { randomUUID } from "node:crypto";
 import { lowContrast, settle } from "./capture-helpers";
 import { test, expect, whenHydrated, type Page } from "./fixtures";
@@ -50,14 +50,17 @@ const setStatus = async (id: string, status: string, telemetry: object = {}) => 
   });
 };
 
-const prepare = (page: Page, theme = "light", look = "", rowStyle = "capsule", shelfSide = "left") =>
+const told = messagesFor(appPackage.version);
+const prepare = (page: Page, theme = "light", look = "", rowStyle = "capsule", shelfSide = "left", messagesRead = true) =>
   page.addInitScript(
-    ([theme, look, rowStyle, shelfSide]) => {
+    ([theme, look, rowStyle, shelfSide, ...read]) => {
       if (!localStorage.getItem("frenchprep:appearance")) localStorage.setItem("frenchprep:appearance", JSON.stringify({ theme, accent: "green", rowStyle, shelfSide }));
       sessionStorage.removeItem("frenchprep:job-bar-open");
       if (look) localStorage.setItem("frenchprep:mark-look", look);
+      // The messages are read, unless a test is about them: only the bell counts.
+      if (!localStorage.getItem("frenchprep:messages")) localStorage.setItem("frenchprep:messages", JSON.stringify({ read, gone: [] }));
     },
-    [theme, look, rowStyle, shelfSide],
+    [theme, look, rowStyle, shelfSide, ...(messagesRead ? told.map((one) => one.version) : [])],
   );
 
 let plan = "";
@@ -327,18 +330,8 @@ test.describe("notifications", () => {
     await expect(noticeRow(page, "plan")).toContainText("2 activités à faire aujourd’hui");
     await expect(noticeRow(page, "missed")).toContainText("Un jour de votre programme");
     await expect(noticeRow(page, "review")).toContainText("à revoir");
-    // In French, from its own file: a version with no lines announces nothing.
-    const update = noticeRow(page, "update");
-    const lines = (appUpdates as Record<string, string[]>)[appPackage.version];
-    if (!lines) await expect(update).toHaveCount(0);
-    else {
-      await expect(update).toContainText("FrenchPace a changé");
-      // Its own button opens it; the round one beside it takes it off the bell (11 Nov).
-      const opener = update.getByRole("button", { name: /FrenchPace a changé/ });
-      await expect(opener).toHaveAttribute("aria-expanded", "false");
-      await opener.click();
-      await expect(update.locator("[data-notice-details] li")).toHaveText(lines);
-    }
+    // What a version brings is told in « Messages ».
+    await expect(noticeRow(page, "update")).toHaveCount(0);
   });
 
   test("mistakes still being made, from a real attempt, with one click to the trends", async ({ page }) => {
@@ -517,12 +510,49 @@ test.describe("messages and profile", () => {
       expect(row.x + row.width - mail.x - mail.width, "nothing empty after the last mark").toBeLessThan(20);
     });
 
-  test("messages: the place in outline, and no conversations", async ({ page }) => {
+  test("messages: what this version brings, told in pictures, read, folded and deleted", async ({ page }) => {
     await page.setViewportSize(desk);
-    await prepare(page);
+    await prepare(page, "light", "", "capsule", "left", false);
     await page.goto("/vocabulary");
-    await button(page, "mail").click();
-    await expect(panel(page, "mail")).toContainText("Bientôt");
+    const [now] = told, mail = button(page, "mail"), window = panel(page, "mail");
+    await expect(mail.locator("[data-unread]")).toHaveText(String(told.length));
+    await mail.click();
+    await expect(window).toContainText(`Mise à jour ${now.version.replace("+", ".")}`);
+    await expect(window).toContainText("Bientôt");
+    await expect(window.getByRole("heading", { level: 3 })).toHaveText(now.changes[0].title);
+    await window.getByRole("button", { name: "Suivante" }).click();
+    await expect(window.getByRole("heading", { level: 3 })).toHaveText(now.changes[1].title);
+    // In English, on each message; the choice is kept.
+    await window.getByRole("button", { name: "English" }).click();
+    await expect(window.getByRole("heading", { level: 3 })).toHaveText(now.changes[1].en.title);
+    await expect(window).toContainText(told[1].en);
+    await page.reload();
+    await mail.click();
+    await expect(window.getByRole("heading", { level: 3 })).toHaveText(now.changes[0].en.title);
+    await window.getByRole("button", { name: "Français" }).click();
+    // In full: a chapter for each change, and the changelog on GitHub.
+    await window.getByRole("button", { name: "Tout voir en détail" }).click();
+    const story = page.getByRole("dialog", { name: /Mise à jour/ });
+    await expect(story.getByRole("navigation").getByRole("listitem")).toHaveCount(now.changes.length);
+    await expect(story.getByRole("link", { name: "Tout le journal" })).toHaveAttribute("href", /CHANGELOG\.md$/);
+    for (const change of now.changes.slice(1)) await story.getByRole("article").getByRole("button", { name: change.title }).click();
+    await story.getByRole("button", { name: "J’ai tout lu" }).click();
+    await expect(story).toHaveCount(0);
+    // Read once is read; put away and deleted stay as they were left.
+    await page.reload();
+    await expect(button(page, "bell")).toBeVisible();
+    await expect(mail.locator("[data-unread]")).toHaveCount(0);
+    await mail.click();
+    await window.getByRole("button", { name: `Ranger : ${now.title}` }).click();
+    await expect(window.getByRole("button", { name: "Tout voir en détail" })).toHaveCount(0);
+    await window.getByRole("button", { name: `Supprimer : ${now.title}` }).click();
+    await window.getByRole("button", { name: "Annuler" }).click();
+    await expect(window.locator("[data-message]")).toHaveCount(told.length);
+    await window.getByRole("button", { name: `Supprimer : ${now.title}` }).click();
+    await page.reload();
+    await mail.click();
+    await expect(window).toContainText("Bientôt");
+    await expect(window.locator(`[data-message="${now.version}"]`)).toHaveCount(0);
   });
 
   test("vous: name, photo, picture and backdrop survive a reload; the look, the streak and the ways out are there", async ({ page }) => {

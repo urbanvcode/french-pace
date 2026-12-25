@@ -146,7 +146,24 @@ test("a single reading text drops the Texte A prefix", async () => {
 });
 
 test("a reading dialogue in « Prénom : réplique » form shows as a conversation", async () => {
-  const { instructionsWithDocument } = await import("../src/lib/schedule/student-copy");
-  const { turns } = instructionsWithDocument("Nadia : Bonjour Julien, ça va ?\nJulien : Oui, très bien.");
+  const { conversationIn } = await import("../src/lib/schedule/student-copy");
+  const { turns } = conversationIn("Nadia : Bonjour Julien, ça va ?\nJulien : Oui, très bien.");
   assert.deepEqual(turns.map((turn) => turn.speaker), ["Nadia", "Julien"]);
+});
+
+test("messages keep who wrote and when, and no word of a text is ever left out", async () => {
+  const { conversationIn } = await import("../src/lib/schedule/student-copy");
+  const french = "**Chantal, groupe des bénévoles — 8 h 42**\nBonne nouvelle : une place vient de se libérer !\n\n**Karim — 8 h 49**\nPetite précision : il y avait deux repas.\nPensez à prévenir la personne.";
+  assert.deepEqual(conversationIn(french).turns, [
+    { speaker: "Chantal", about: "groupe des bénévoles · 8 h 42", text: "Bonne nouvelle : une place vient de se libérer !" },
+    { speaker: "Karim", about: "8 h 49", text: "Petite précision : il y avait deux repas.\nPensez à prévenir la personne." },
+  ]);
+  const english = conversationIn("**Chantal, volunteers’ group — 8:42 a.m.**\nGood news: a place has just become available!\n\n**Karim — 8:49 a.m.**\nA small clarification: two meals were available.");
+  assert.deepEqual(english.turns.map((turn) => turn.speaker), ["Chantal", "Karim"]);
+  // A line before the first name, and one without a name, stay.
+  const talk = conversationIn("Au guichet.\nNadia : Bonjour.\nJulien : Bonjour, je vous écoute.\nIl cherche un stylo.\nNadia : Merci.");
+  assert.deepEqual(talk.lead, ["Au guichet."]);
+  assert.match(talk.turns[1].text, /Il cherche un stylo/);
+  // An article or a notice with a few « mot : » lines is no conversation: it stays whole.
+  assert.equal(conversationIn("Fermeture de la piscine.\nLieu : rue Verte.\nDates : du 2 au 9 mai.\nMotif : travaux.").turns.length, 0);
 });

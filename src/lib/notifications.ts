@@ -149,23 +149,6 @@ export const markRead = (store: NoticeStore, notices: Notice[]): NoticeStore => 
   read: notices.map((notice) => notice.id),
 });
 
-// ---- App updates, in French, from app-updates.json --------------------------------------------
-
-export type AppUpdates = Record<string, string[]>;
-
-/** Only the version running now, and only if it has lines: most versions have nothing to tell. */
-export function updateNotice(version: string, updates: AppUpdates): ServerNotice | null {
-  const lines = updates[version];
-  if (!lines?.length) return null;
-  return {
-    id: `update:${version}`,
-    kind: "update",
-    title: "FrenchPace a changé",
-    line: "Découvrez ce qui est nouveau",
-    details: lines,
-  };
-}
-
 /**
  * A newer release is out on GitHub (server/update-check.ts). Opens in place with its notes and
  * how to update for this kind of install; the learner's data is kept either way.

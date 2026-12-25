@@ -4,7 +4,8 @@ import type { Page } from "@playwright/test";
 import { db } from "../../src/lib/db";
 import type { Guide, Renewed } from "../../src/lib/grammar-guide/format";
 import { guideLesson } from "../../src/lib/grammar-guide/to-studio";
-import { ensureStudioRevision } from "../../src/lib/grammar-lab/studio-exercises";
+import { ensureStudioRevision, saveStudioSet } from "../../src/lib/grammar-lab/studio-exercises";
+import { mixedSeries } from "../fixtures/grammar-series";
 import { expect, test } from "./fixtures";
 
 // The grammar lesson of 25 December 2026, on a real one: understood step by step, then a page to come back to.
@@ -79,7 +80,7 @@ test("a new scene is asked for, kept, and brings its own examples", async ({ pag
 });
 test("exercises, a text to have read, and a question to the tutor start from the lesson", async ({ page }) => {
   await page.goto(`/grammar?lesson=${id}&mode=practice`);
-  await expect(page.getByRole("region", { name: "Exercices de grammaire" })).toContainText("Première mise en pratique");
+  await expect(page.getByRole("region", { name: "Exercices" })).toContainText("Première mise en pratique");
   await part(page, "La fiche").click();
   await sheet(page).getByRole("button", { name: "En situation" }).click();
   await sheet(page).getByRole("button", { name: "L’écrire et le faire relire" }).click();
@@ -90,4 +91,71 @@ test("exercises, a text to have read, and a question to the tutor start from the
   await expect(sheet(page).getByRole("textbox", { name: "Votre texte" })).toHaveValue("J’y vais lundi.");
   await page.getByRole("button", { name: "Poser une question sur la leçon" }).click();
   await expect(page.getByRole("dialog").filter({ hasText: "Y et en" }).first()).toBeVisible();
+});
+
+test("a series with every way of working: played, marked, its mistakes again, then deleted", async ({ page }) => {
+  await saveStudioSet(id, mixedSeries as never, crypto.randomUUID());
+  await page.goto(`/grammar?lesson=${id}&mode=practice`);
+  const book = page.getByRole("region", { name: "Exercices", exact: true }), leaf = book.getByRole("article"), press = (name: string | RegExp) => leaf.getByRole("button", { name, exact: typeof name === "string" }).click();
+  const height = async () => Math.round((await leaf.boundingBox())!.height);
+  await book.getByRole("navigation").getByRole("button", { name: /Au travail/ }).click();
+  await expect(leaf.getByRole("heading", { name: "Au travail" })).toBeVisible();
+  const size = await height();
+  await press(/Commencer/);
+  // 1. A choice, wrong: the reason, then on.
+  await leaf.getByRole("group", { name: "Réponses" }).getByRole("button").first().click();
+  await expect(leaf).toContainText("dont remplace de + le dossier");
+  expect(await height()).toBe(size);
+  await press(/Continuer/);
+  // 2. The pieces of a sentence.
+  for (const piece of ["Voici", "l’outil", "dont", "j’ai besoin"]) await leaf.getByRole("group", { name: "Morceaux" }).getByRole("button", { name: piece, exact: true }).click();
+  await press(/Vérifier/);
+  await press(/Continuer/);
+  // 3. Pairs.
+  for (const [left, right] of [["la réunion dont", "tout le monde parle"], ["la collègue que", "tu as croisée"], ["le bureau où", "je travaille"]]) { await press(left); await press(right); }
+  await press(/Vérifier/);
+  await press(/Continuer/);
+  // 4. Said aloud, never marked.
+  await expect(leaf.getByRole("button", { name: /^Écouter : C.est un projet/ })).toBeVisible();
+  await press(/Je l’ai dite/);
+  await press(/Continuer/);
+  // 5. Heard, then built: the sentence is not written before the answer.
+  await expect(leaf).not.toContainText("Le client dont j’oublie le nom a rappelé");
+  for (const piece of ["Le client", "dont", "j’oublie le nom", "a rappelé"]) await leaf.getByRole("group", { name: "Morceaux" }).getByRole("button", { name: piece, exact: true }).click();
+  await press(/Vérifier/);
+  await press(/Continuer/);
+  // 6. A conversation with holes, one of them wrong.
+  for (const word of ["que", "que", "qui"]) await leaf.getByRole("group", { name: /Pour le trou/ }).getByRole("button", { name: word, exact: true }).click();
+  expect(await height()).toBe(size);
+  await press(/Vérifier/);
+  await expect(leaf.getByRole("listitem").nth(1)).toContainText("dont");
+  await press(/Voir le bilan/);
+  await expect(leaf.getByRole("heading", { name: "Le bilan" })).toBeVisible();
+  await expect(leaf).toContainText("4/6");
+  await expect(leaf).toContainText("C’est le dossier dont je t’ai parlé.");
+  // Only the two mistakes come back.
+  await press(/Refaire mes erreurs/);
+  await expect(leaf.getByRole("group", { name: "Les questions" }).getByRole("button")).toHaveCount(2);
+  await leaf.getByRole("group", { name: "Réponses" }).getByRole("button", { name: /dont/ }).click();
+  await press(/Continuer/);
+  // Kept: found again after leaving; then the series goes, and the lesson's own stays.
+  await page.reload();
+  await expect(leaf.getByRole("heading", { name: "Au travail" })).toBeVisible();
+  await press("Supprimer la série");
+  await page.getByRole("alertdialog").getByRole("button", { name: "Supprimer la série" }).click();
+  await expect(leaf.getByRole("heading", { name: "Première mise en pratique" })).toBeVisible();
+});
+test("a new series is asked for as chosen, and a refusal keeps the choices", async ({ page }) => {
+  let asked: Record<string, unknown> = {};
+  await page.route("**/api/grammar-lab/studio/exercises/generate", (route) => { asked = route.request().postDataJSON(); return route.fulfill({ status: 500, json: { error: "La série n’a pas pu être créée." } }); });
+  await page.goto(`/grammar?lesson=${id}&mode=practice`);
+  const book = page.getByRole("region", { name: "Exercices", exact: true });
+  await expect(book.getByRole("heading", { name: "Première mise en pratique" })).toBeVisible();
+  await book.getByRole("button", { name: "Nouvelle série" }).click();
+  await book.getByRole("button", { name: "Dialoguer" }).click();
+  await book.getByRole("radio", { name: /8/ }).click();
+  await book.getByRole("button", { name: "Au travail" }).click();
+  await book.getByRole("button", { name: /Créer 8 questions/ }).click();
+  await expect(book.getByRole("alert")).toContainText("n’a pas pu être créée");
+  expect(asked).toMatchObject({ format: "conversation_gaps", count: 8, focus: "Au travail" });
 });

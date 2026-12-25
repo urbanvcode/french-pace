@@ -5,9 +5,8 @@ import { createContext, useContext, useEffect, useState, type CSSProperties, typ
 import { ControlLink } from "@/components/ui/ControlButton";
 import SurfaceButton from "@/components/ui/SurfaceButton";
 import TooltipButton from "@/components/ui/TooltipButton";
-import { AddIcon, AskQuizIcon, BackIcon, ConfirmIcon, CloseIcon, CompareIcon, CorrectIcon, DialogueIcon, FormulaIcon, HintIcon, IdeaIcon, LessonIcon, LoadingIcon, ListenIcon, NextIcon, PlayIcon, PreviousIcon, RefreshIcon, RuleIcon, SentenceIcon, TenseIcon, TranslateIcon, TrapIcon, VerbConstructionIcon, TaskIcon, EditIcon, iconSize } from "@/components/ui/icons";
+import { AddIcon, AskQuizIcon, BackIcon, ConfirmIcon, CloseIcon, CompareIcon, CorrectIcon, DialogueIcon, FormulaIcon, HintIcon, IdeaIcon, LessonIcon, LoadingIcon, NextIcon, PlayIcon, PreviousIcon, RefreshIcon, RuleIcon, SentenceIcon, TenseIcon, TranslateIcon, TrapIcon, VerbConstructionIcon, TaskIcon, EditIcon, iconSize } from "@/components/ui/icons";
 import h from "@/components/vocabulary/words/Head.module.css";
-import { playFrenchAudio } from "@/lib/audioSettings";
 import { ErrorMessage, post } from "@/components/ui";
 import GrammarInteractiveText from "@/components/grammar/GrammarInteractiveText";
 import { NOTION_NAMES } from "@/lib/grammar-lab/notions";
@@ -16,8 +15,9 @@ import type { GuideLesson } from "@/lib/grammar-guide/to-studio";
 import { openTutor } from "@/lib/tutor/open";
 import { useAIProvider } from "@/lib/use-ai-provider";
 import StudioEditor from "../StudioEditor";
-import StudioPractice from "../StudioPractice";
 import StudioProductionReview from "../StudioProductionReview";
+import Exercises from "./Exercises";
+import { Hear } from "./Hear";
 import s from "./Guide.module.css";
 
 const md = { size: iconSize.md, "aria-hidden": true } as const, lg = { size: iconSize.lg, "aria-hidden": true } as const;
@@ -95,7 +95,7 @@ export default function Guide({ lesson, inPlace = false }: { lesson: GuideLesson
               <SurfaceButton className={h.review} role="switch" aria-checked={english} aria-label="Explications en anglais" data-on={english || undefined} onClick={() => { setEnglish(!english); store(ENGLISH, !english); }}><i><TranslateIcon size={iconSize.lg} /></i>English</SurfaceButton>
             </span>
           </header>
-          {!open ? <section className={s.stage} aria-busy="true" /> : place.part === "learn" ? <Learn first={place.step} onStep={(step, last) => move(last ? { step: 0, done: true } : { step })} onSheet={() => move({ part: "sheet", step: 0, done: true })} /> : place.part === "sheet" ? <Sheet first={place.chapter} onChapter={(chapter) => move({ chapter })} /> : <StudioPractice key={lesson.id} lesson={lesson} />}
+          {!open ? <section className={s.stage} aria-busy="true" /> : place.part === "learn" ? <Learn first={place.step} onStep={(step, last) => move(last ? { step: 0, done: true } : { step })} onSheet={() => move({ part: "sheet", step: 0, done: true })} /> : place.part === "sheet" ? <Sheet first={place.chapter} onChapter={(chapter) => move({ chapter })} /> : <Exercises key={lesson.id} lesson={lesson} english={english} />}
         </div>
       </English.Provider>
     </Shared.Provider>
@@ -187,12 +187,6 @@ function Story() {
 }
 const Pair = ({ pair }: { pair: LessonData["compare"][number] }) => <div className={s.pair}>{([[pair.a, pair.aSpot, pair.aSays], [pair.b, pair.bSpot, pair.bSays]] as const).map(([sentence, spot, says], at) => <div key={at}><Fr t={sentence} />{spot ? <Line spot={spot} /> : <span />}<p className={s.text}><Say t={says} /></p></div>)}</div>;
 const Trap = ({ trap }: { trap: LessonData["traps"][number] }) => <div className={s.trap}><p data-state="wrong" lang="fr"><CloseIcon {...lg} /><s>{tight(bareText(trap.wrong))}</s></p><p data-state="right" lang="fr"><CorrectIcon {...lg} />{tight(bareText(trap.right))}</p><p className={s.text}><Say t={trap.why} /></p>{trap.trick && <p className={s.text} data-trick=""><HintIcon {...lg} /><Say t={trap.trick} /></p>}</div>;
-
-/** Says a French sentence with the learner's own voice settings. */
-function Hear({ text }: { text: string }) {
-  const [on, setOn] = useState(false);
-  return <TooltipButton tooltip="Écouter" aria-label={`Écouter : ${bareText(text)}`} className={s.hear} data-playing={on || undefined} onClick={async () => { setOn(true); try { await playFrenchAudio(bareText(text), { source: { title: "Leçon" } }); } catch { /* the sentence is still there to read */ } finally { setOn(false); } }}><ListenIcon {...lg} /></TooltipButton>;
-}
 
 /* ---- Formation: how it is made, one move at a time. ---- */
 type Move = LessonData["formation"][number];

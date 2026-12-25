@@ -1,0 +1,74 @@
+/* SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0 */
+/* The drawings. */
+.drawing {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.full {
+  fill: color-mix(in srgb, var(--tone) 82%, var(--surface-card));
+}
+.half {
+  fill: color-mix(in srgb, var(--tone) 48%, var(--surface-card));
+}
+.soft {
+  fill: color-mix(in srgb, var(--tone) 30%, var(--surface-card));
+}
+.paper {
+  fill: var(--surface-card);
+}
+.ring,
+.track,
+.line,
+.tick,
+.tickBig {
+  fill: none;
+  stroke: color-mix(in srgb, var(--tone) 82%, var(--surface-card));
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 6;
+}
+.track {
+  stroke: color-mix(in srgb, var(--tone) 28%, var(--surface-card));
+}
+.tick {
+  stroke: var(--surface-card);
+  stroke-width: 3.5;
+}
+.line {
+  stroke-width: 4;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .pop {
+    animation: pop var(--motion-emphasis) calc(var(--i) * 70ms) var(--motion-ease-out) both;
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+  .rise {
+    animation: rise var(--motion-emphasis) calc(var(--i) * 70ms) var(--motion-ease-out) both;
+  }
+  .line {
+    animation: draw calc(2 * var(--motion-emphasis)) calc(var(--i, 0) * 70ms) var(--motion-ease) both;
+    stroke-dasharray: 1;
+  }
+}
+@keyframes pop {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(-34px);
+  }
+}
+@keyframes draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+.drawing .white {
+  stroke: var(--surface-card);
+}
