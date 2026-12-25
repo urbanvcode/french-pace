@@ -24,7 +24,7 @@ export const day = (key: string, options: Intl.DateTimeFormatOptions = { weekday
 export const lessonHref = (item: LabHistoryItem) => (item.format === "original" ? `/grammar/${item.id}` : item.id.startsWith("studio:") ? `/grammar?lesson=${encodeURIComponent(item.id.slice(7))}` : `/grammar-lab/${item.id}`);
 
 /** A sentence with what it teaches lit. */
-export const Example = ({ id }: { id: string }) => <span lang="fr">{EXAMPLES[id].split("*").map((part, at) => (at % 2 ? <mark key={at}>{part}</mark> : part))}</span>;
+export const Example = ({ id }: { id: string }) => <span lang="fr">{EXAMPLES[id].split("*").map((part, at) => (at % 2 ? <mark key={at} style={part.includes(" ") ? undefined : { whiteSpace: "nowrap" }}>{part}</mark> : part))}</span>;
 
 export default function Grammar({ shelf, lessons, met, today }: { shelf: LabHistoryItem[]; lessons: Lesson[]; met: Record<string, Met>; today: string }) {
   const [place, setPlace] = useState<Place>("notions"), [query, setQuery] = useState(""), [family, setFamily] = useState("all"), [level, setLevel] = useState("all"), [sort, setSort] = useState<"level" | "az">("level"), [limit, setLimit] = useState(STEP), [shown, setShown] = useState<Shown | null>(null);

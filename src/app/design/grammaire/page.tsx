@@ -6,6 +6,8 @@ import { studioAvailability } from "@/lib/grammar-lab/studio-availability";
 import { GRAMMAR_TOPICS } from "@/lib/grammar-topics";
 import { localDate, readJson } from "@/lib/schedule/planner";
 import Grammar, { type Met } from "./Grammar";
+import Book from "./Book";
+import Calm from "./Calm";
 import Notions from "./Notions";
 import Speaking from "./Speaking";
 
@@ -13,7 +15,7 @@ export const dynamic = "force-dynamic";
 
 /** Sample of the Grammaire tab, on the real lessons and the real programme. Nothing here writes. */
 export default async function GrammarSample({ searchParams }: { searchParams: Promise<{ v?: string }> }) {
-  const Sample = { "1": Grammar, "2": Speaking }[(await searchParams).v ?? ""] ?? Notions;
+  const Sample = { "1": Grammar, "2": Speaking, "3": Notions, "5": Calm }[(await searchParams).v ?? ""] ?? Book;
   const [shelf, available, days] = await Promise.all([
     readLabShelf(),
     studioAvailability(),

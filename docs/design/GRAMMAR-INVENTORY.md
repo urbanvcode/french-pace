@@ -10,12 +10,12 @@ Written 25 December 2026 from `LabWorkspace.tsx` (kind « studio »), `LabLibrar
 | « Créer ma leçon », its progress, its error with a report | In the notion's window |
 | « Une leçon est en préparation dans la file IA » | One line under the search |
 | A notion that has a lesson opens it; « Créer une version personnalisée » | In the notion's window, the lesson first |
-| A subject written by hand finds up to three lessons that match | Search results, lessons first |
+| A subject written by hand finds up to three lessons that match | Search results: notions, with their lesson one click away. To add when built: my lessons that match |
 | A subject outside the catalogue | Last card of the results: « Une leçon sur … » |
-| Six categories with counts | Words over the list, each with its count |
-| Six levels, and all | Words over the list; it opens on the level of the plan |
-| By level or A–Z | Beside the title of the list |
-| 99 notions: title, description, category, tags, « Déjà disponible », 12 at a time | Cards, 9 at a time; description and tags in the notion’s window; the lesson that is ready is said at the foot |
+| Six categories with counts | Chapters of the contents, each with its count |
+| Six levels, and all | Words over the contents; it opens on the level of the plan |
+| By level or A–Z | By level inside a chapter; A–Z is the Index |
+| 99 notions: title, description, category, tags, « Déjà disponible », 12 at a time | Short names in the contents, five at a time, a book icon when a lesson is ready; title, description and tags on the right page |
 | « Mes leçons » and its count | Second place |
 | Search in my lessons, by level | The same search; levels beside the list |
 | Index of concepts A–Z, with meaning, count and lessons | Third place, « Index » |
