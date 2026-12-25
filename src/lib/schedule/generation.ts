@@ -12,7 +12,7 @@ import type {
   GeneratedScheduleDay,
 } from "../ai/curriculum-generator";
 import { vocabularyDraftFor, vocabularyLaunchLink } from "./vocabulary-draft";
-import { planWrittenDays } from "./plan-days";
+import { planWrittenDays, storyOf } from "./plan-days";
 import type { DaysCall } from "./write-days";
 import { daysCall, learningBefore, wishesOf } from "../server/plan-days";
 import { enforceContract, formatContractFor, missionForPrompt } from "./format-contract";
@@ -555,6 +555,24 @@ export async function generateValidatedBatch(
   throw new Error(
     `Le lot n’a pas pu être validé après une nouvelle tentative. ${issue} Les lots déjà préparés sont conservés. Relancez la préparation pour reprendre ce lot.`,
   );
+}
+/** « Une autre histoire »: one day of a prepared programme written again, everything else in place. */
+export async function changePreparedDay(draftId: string, date: string, provider: Provider, call?: DaysCall) {
+  const draft = await db.practiceSession.findUnique({ where: { id: draftId } });
+  if (!draft || draft.kind !== "schedule_plan_draft") throw new Error("Préparation introuvable. Recommencez.");
+  const meta: GenerationMeta = JSON.parse(draft.metaJson!), days: GeneratedScheduleDay[] = JSON.parse(draft.questionsJson);
+  const old = days.find((day) => day.dateKey === date);
+  if (!old || old.isRestDay || meta.preservedDates.includes(date) || meta.cursor < meta.config.totalDays) throw new Error("Ce jour ne peut pas être changé.");
+  const stories = Object.fromEntries(days.flatMap((day) => { const story = day.dateKey === date ? null : storyOf(day.dateKey, day.activitiesJson); return story ? [[day.dateKey, story]] : []; }));
+  const was = readJson<Activity[]>(old.activitiesJson, []).find((activity) => activity.brief?.mission)?.brief?.mission, before = await learningBefore(meta.scheduleId);
+  const told = await planWrittenDays({ config: { ...meta.config, stories, creditedMinutes: Number(meta.profile.creditedMinutes) || 0, ...before }, from: date, days: 1, learner: wishesOf(JSON.stringify(meta.profile)), call: call ?? daysCall(provider), refused: was ? [{ date, topic: was.topic, situation: was.situation }] : [] });
+  if (!told.written.length) { console.warn("[programme] day not rewritten:", told.faults.join(" ; ")); throw new Error("Cette journée n’a pas pu être réécrite. Elle reste comme elle était."); }
+  const kept = new Map(days.filter((day) => meta.preservedDates.includes(day.dateKey)).map((day) => [day.dateKey, day]));
+  const next = told.days.map((day) => kept.get(day.dateKey) ?? day);
+  auditProgramme(next, true, { ids: new Map((before.earlier ?? []).flatMap(({ dateKey, activities }) => activities.map((activity) => [activity.id, dateKey] as const))), concepts: new Set() });
+  const saved = await db.practiceSession.updateMany({ where: { id: draftId, questionsJson: draft.questionsJson }, data: { questionsJson: JSON.stringify(next) } });
+  if (!saved.count) throw new Error("Cette préparation a changé entre-temps. Réessayez.");
+  return next;
 }
 export async function advanceGeneration(
   draftId: string,

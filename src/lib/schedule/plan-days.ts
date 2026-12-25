@@ -28,11 +28,11 @@ export function storyOf(date: string, activitiesJson: string): DayStory | null {
  * session, the writer tells the next ones, and the engine builds its activities around them. Days the writer
  * couldn't give keep a situation of the bank, so a programme is never without its days.
  */
-export async function planWrittenDays(input: { config: CurriculumConfig; from: string; days?: number; learner: DaysWishes; call: DaysCall }): Promise<{ days: GeneratedScheduleDay[]; written: string[]; faults: string[] }> {
+export async function planWrittenDays(input: { config: CurriculumConfig; from: string; days?: number; learner: DaysWishes; call: DaysCall; /** Subjects just turned down. */ refused?: DaysRequest["before"] }): Promise<{ days: GeneratedScheduleDay[]; written: string[]; faults: string[] }> {
   const { config, from } = input, until = addDays(from, input.days ?? WRITTEN_AHEAD);
   const frames: DayFrame[] = [];
   let words: string[] = [], known = new Set<string>();
-  const before: DaysRequest["before"] = [];
+  const before: DaysRequest["before"] = [...(input.refused ?? [])];
   const onFrame = (frame: DayFrame, state: EngineState) => {
     if (frame.date < from || frame.date >= until || config.stories?.[frame.date]) return;
     if (!frames.length) {

@@ -4,7 +4,8 @@ import assert from "node:assert/strict";
 import { generateFullCurriculum } from "../src/lib/ai/curriculum-generator";
 import { db } from "../src/lib/db";
 import type { DayFrame } from "../src/lib/schedule/engine";
-import { advanceGeneration, createGeneration, type GenerationMeta } from "../src/lib/schedule/generation";
+import { firstWeekOf } from "../src/lib/schedule/first-week";
+import { advanceGeneration, changePreparedDay, createGeneration, type GenerationMeta } from "../src/lib/schedule/generation";
 import { isWritten } from "../src/lib/schedule/plan-days";
 import { addDays, localDate, type Activity } from "../src/lib/schedule/planner";
 import { DAYS_BEFORE, keepDaysWritten, nextToWrite, writeProgrammeDays } from "../src/lib/server/plan-days";
@@ -82,4 +83,24 @@ test("weeks added at the end cost no request: they are written when their turn c
   const result = await advanceGeneration(draft.id, "codex-cli", undefined, async () => { throw new Error("no request"); });
   assert.equal(result.ready, true);
   assert.equal(result.days!.length, 28);
+});
+
+test("before a programme is kept, its first week can be read and one day told differently", async () => {
+  const config = { ...base, totalDays: 21, idPrefix: "v5-hold" }, { asked, call } = writer();
+  const meta: GenerationMeta = { version: 4, config, title: "t", summary: {}, profile: { subjects: ["Cuisine"], avoid: ["Sport"], situations: "je travaille dans un entrepôt" }, cursor: 0, today, preservedDates: [] };
+  const draft = await createGeneration(meta, generateFullCurriculum(config)), prompts: string[] = [];
+  const first = await advanceGeneration(draft.id, "codex-cli", undefined, (prompt) => { prompts.push(prompt); return call(prompt); });
+  assert.match(prompts[0], /Cuisine[\s\S]*entrepôt[\s\S]*Sport/u, "what the learner said reaches the writer");
+  const week = firstWeekOf(first.days!);
+  assert.equal(week.length, 7);
+  assert.ok(week.every((day) => day.written && day.input && day.output && day.words.length === 6));
+  asked.length = 0;
+  const changed = await changePreparedDay(draft.id, week[2].date, "codex-cli", async (prompt) => { prompts.push(prompt); return (await call(prompt)).replace(/"topic":"[^"]*"/u, '"topic":"Un tout autre sujet"').replace(/faire \S+/gu, "tenter chose"); });
+  assert.deepEqual(asked, [[week[2].date]]);
+  assert.ok(prompts.at(-1)!.includes(week[2].topic), "the story turned down isn't told again");
+  const after = firstWeekOf(changed);
+  assert.equal(after[2].topic, "Un tout autre sujet");
+  assert.deepEqual(after.filter((_, n) => n !== 2).map((day) => day.topic), week.filter((_, n) => n !== 2).map((day) => day.topic));
+  await assert.rejects(changePreparedDay(draft.id, addDays(today, 90), "codex-cli", call), /ne peut pas être changé/u);
+  await assert.rejects(changePreparedDay(draft.id, week[3].date, "codex-cli", async () => "{}"), /reste comme elle était/u);
 });

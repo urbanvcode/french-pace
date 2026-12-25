@@ -481,7 +481,7 @@ function grammarFor(state: EngineState, config: EngineConfig, level: string, wan
 export function dayShape(config: EngineConfig, session: number, progress: number, budget: number) {
   const priority = config.priorityFocus === "oral" ? "speaking" : config.priorityFocus;
   const turn = budget < 45 ? Math.floor(session / 2) : session;
-  const inputSkill = alternate(turn, "reading" as const, "listening" as const, priority === "listening" || priority === "speaking" ? "listening" : undefined);
+  const inputSkill = alternate(turn, "reading" as const, "listening" as const, priority === "listening" || priority === "speaking" ? "listening" : priority === "reading" ? "reading" : undefined);
   const outputSkill = alternate(turn, "writing" as const, "speaking" as const, priority === "speaking" ? "speaking" : priority === "writing" ? "writing" : undefined);
   const { theme, cycle } = themeIndexFor(config, session), purpose = purposeFor(outputSkill, Math.floor((session + (config.earlierSessions ?? 0)) / 2));
   const exam = config.track === "exam" && ["tcf", "tef"].includes(config.examType || "") ? (config.examType as "tcf" | "tef") : undefined;

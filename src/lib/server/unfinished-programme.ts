@@ -22,6 +22,9 @@ export type UnfinishedProgramme = {
     creditValidated: boolean;
     catchUp: boolean;
     slideMissed: boolean;
+    subjects: string[];
+    avoid: string[];
+    situations: string;
   };
 };
 
@@ -65,6 +68,9 @@ export async function unfinishedProgramme(
         creditValidated: !!answers.creditValidated,
         catchUp: !!answers.catchUp,
         slideMissed: !!answers.slideMissed,
+        subjects: answers.subjects ?? [],
+        avoid: answers.avoid ?? [],
+        situations: answers.situations ?? "",
       },
     };
   }

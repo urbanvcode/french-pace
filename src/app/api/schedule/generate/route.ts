@@ -11,9 +11,11 @@ import {
   readJson,
   validatedMinutes,
 } from "@/lib/schedule/planner";
+import { firstWeekOf } from "@/lib/schedule/first-week";
 import { generateFullCurriculum } from "@/lib/ai/curriculum-generator";
 import {
   advanceGeneration,
+  changePreparedDay,
   createGeneration,
   type GenerationMeta,
 } from "@/lib/schedule/generation";
@@ -32,7 +34,7 @@ const input = z.object({
   endDate: z.string().optional(),
   examType: z.enum(["tcf", "tef", "delf_b1", "delf_b2"]).optional(),
   priorityFocus: z
-    .enum(["oral", "listening", "writing", "grammar", "vocabulary", "balanced"])
+    .enum(["oral", "listening", "reading", "writing", "grammar", "vocabulary", "balanced"])
     .default("balanced"),
   weeklyRhythm: z.number().int().min(1).max(7).default(6),
   selectedWeekdays: z
@@ -41,6 +43,10 @@ const input = z.object({
     .max(7)
     .optional(),
   thematicFocus: z.array(z.string().trim().min(1).max(100)).max(20).default([]),
+  /** What the days are written for: subjects they like, those to leave out, and their life in their own words. */
+  subjects: z.array(z.string().trim().min(1).max(60)).max(20).default([]),
+  avoid: z.array(z.string().trim().min(1).max(60)).max(20).default([]),
+  situations: z.string().trim().max(600).default(""),
   /** The programme this one replaces (recalculate) or follows (next level). */
   fromScheduleId: z.string().optional(),
   /** Count the earlier programme's validated hours toward this one's volume. */
@@ -78,6 +84,10 @@ async function queuedPOST(req: Request) {
         draftId: z.string().optional(),
         provider: z.enum(providers).default("manual"),
         response: z.string().max(500000).optional(),
+        /** The programme is prepared, and waits to be read before it is kept. */
+        hold: z.boolean().default(false),
+        /** One of the first days to write again. */
+        change: z.string().regex(/^\d{4}-\d\d-\d\d$/).optional(),
       })
       .parse(raw);
     let draftId = exchange.draftId;
@@ -155,6 +165,7 @@ async function queuedPOST(req: Request) {
       draftId = (await createGeneration(meta, generateFullCurriculum(config)))
         .id;
     }
+    if (exchange.draftId && exchange.change) return Response.json({ draftId, ready: true, week: firstWeekOf(await changePreparedDay(draftId, exchange.change, exchange.provider)) });
     const result = await advanceGeneration(
       draftId,
       exchange.provider,
@@ -172,6 +183,7 @@ async function queuedPOST(req: Request) {
     const { meta, days } = result;
     if (!meta || !days || meta.scheduleId)
       throw new Error("Génération incompatible.");
+    if (exchange.hold) return Response.json({ draftId, ready: true, week: firstWeekOf(days), completedDays: result.completedDays, totalDays: result.totalDays });
     const created = await db.$transaction(async (tx) => {
       const consumed = await tx.practiceSession.deleteMany({
         where: {
