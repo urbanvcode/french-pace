@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { readLabHistory, readLabShelf } from "@/lib/grammar-lab/history";
 import { failure } from "@/lib/http";
+import { grammarHome } from "@/lib/server/grammar-home";
 export async function GET(req: Request) {
   try {
     const q = new URL(req.url).searchParams;
@@ -9,6 +10,7 @@ export async function GET(req: Request) {
         { items: await readLabShelf() },
         { headers: { "cache-control": "no-store" } },
       );
+    if (q.get("view") === "home") return Response.json(await grammarHome(), { headers: { "cache-control": "no-store" } });
     return Response.json(
       await readLabHistory({
         q: q.get("q") || "",

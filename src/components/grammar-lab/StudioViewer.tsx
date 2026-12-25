@@ -33,12 +33,12 @@ import s from "./StudioViewer.module.css";
 import GrammarInteractiveText from "@/components/grammar/GrammarInteractiveText";
 import StudioEditor from "./StudioEditor";
 import StudioPractice from "./StudioPractice";
-import LabWorkspace from "./LabWorkspace";
+import GrammarTab from "./tab/GrammarTab";
+import type { GrammarHome } from "@/lib/server/grammar-home";
 import ModeSwitch from "@/components/ui/ModeSwitch";
 import PageWash from "@/components/ui/PageWash";
 import SkillMark from "@/components/ui/SkillMark";
 import ControlButton, { ControlLink } from "@/components/ui/ControlButton";
-import type { LabHistoryItem } from "@/lib/grammar-lab/history";
 import StudioProductionReview from "./StudioProductionReview";
 import StudioExamples from "./StudioExamples";
 import SurfaceButton from "@/components/ui/SurfaceButton";
@@ -1372,29 +1372,7 @@ export function StudioLessonOverlay({ id, title, open, onClose }: { id: string; 
   );
 }
 
-/** The Grammaire home: the same workspace as /grammar-lab, on the Studio (12.11). */
-function StudioHome() {
-  const [shelf, setShelf] = useState<LabHistoryItem[] | null>(null);
-  useEffect(() => {
-    let active = true;
-    fetch("/api/grammar-lab?view=shelf", { cache: "no-store" })
-      .then((r) => r.json())
-      .then((data) => active && setShelf(data.items || []))
-      .catch(() => active && setShelf([]));
-    return () => {
-      active = false;
-    };
-  }, []);
-  return shelf ? (
-    <LabWorkspace kind="studio" initialShelf={shelf} references={[]} />
-  ) : (
-    <p className={s.wordHint} role="status">
-      Chargement…
-    </p>
-  );
-}
-
-function StudioContent() {
+function StudioContent({ home }: { home: GrammarHome | null }) {
   const requested = useSearchParams().get("lesson");
   const [lessonId, setLessonId] = useState("");
   const [generated, setGenerated] = useState<StudioLesson | null>(null);
@@ -1431,10 +1409,11 @@ function StudioContent() {
       active = false;
     };
   }, [requested]);
+  if (!requested) return home ? <GrammarTab home={home} /> : <p className={s.wordHint} role="status">Chargement…</p>;
   const lesson = generated || STUDIO_LESSONS.find((l) => l.id === lessonId);
   return (
     <div
-      className={`${s.studio} ${!lessonId ? s.home : ""}`}
+      className={s.studio}
       data-grammar-studio
     >
       {lessonId && (
@@ -1456,8 +1435,6 @@ function StudioContent() {
       )}
       {!lessonReady ? (
         <p className={s.wordHint}>Chargement…</p>
-      ) : !lessonId ? (
-        <StudioHome />
       ) : loadError ? (
         <p role="alert">{loadError}</p>
       ) : lesson ? (
@@ -1471,10 +1448,10 @@ function StudioContent() {
   );
 }
 
-export default function StudioViewer() {
+export default function StudioViewer({ home }: { home: GrammarHome | null }) {
   return (
     <Suspense fallback={<p>Chargement…</p>}>
-      <StudioContent />
+      <StudioContent home={home} />
     </Suspense>
   );
 }

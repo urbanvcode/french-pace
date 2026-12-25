@@ -2,6 +2,18 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 2.0.16+6 — 2026-12-25
+
+In development.
+
+### Grammaire, like an open book
+
+- **The contents on the left, the notion on the right.** What your programme has coming leads, then six families; a level narrows them. Long families turn by pages of five, so the book never changes size.
+- **Every notion has an example sentence**, with the point it teaches in colour, and says when your programme brings it or when you last worked on it.
+- **One search** finds a notion or one of your lessons, or starts a lesson on your own question.
+- « Mes leçons » and the Index have their own places. The Index takes a point’s meaning from the lesson that is really about it.
+- A lesson being written says so at the top, and its window can be closed meanwhile.
+
 ## 2.0.16+5 — 2026-12-25
 
 In development.

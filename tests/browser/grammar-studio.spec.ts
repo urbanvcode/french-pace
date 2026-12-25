@@ -189,13 +189,9 @@ test("catalogue/custom lessons open in the Studio and refresh without regenerati
   );
   try {
     await page.goto("/grammar");
-    await page
-      .getByRole("searchbox", { name: "Votre sujet", exact: true })
-      .fill("Les mots utiles pour mon projet");
-    await page
-      .getByRole("tablist", { name: "Votre niveau", exact: true })
-      .getByRole("tab", { name: "A2", exact: true })
-      .click();
+    await page.getByRole("button", { name: "Créer une leçon" }).click();
+    await page.getByLabel("Votre question de grammaire").fill("Les mots utiles pour mon projet");
+    await page.getByRole("radio", { name: "A2" }).click();
     await page
       .getByRole("button", { name: "Créer ma leçon", exact: true })
       .click();

@@ -650,16 +650,16 @@ export const guides: Guide[] = [
     ),
     steps: [
       T(
-        "Répondez à « Que souhaitez-vous éclaircir ? » en choisissant un niveau et une notion, ou en décrivant votre besoin.",
-        "Answer « Que souhaitez-vous éclaircir ? » by choosing a level and a topic, or describing your need.",
+        "À gauche, le sommaire : ce que votre parcours prévoit, puis six familles. Touchez une notion, elle s'ouvre à droite avec une phrase d'exemple.",
+        "On the left, the contents: what your plan has coming, then six families. Press a topic and it opens on the right with an example sentence.",
       ),
       T(
-        "« Explorer les notions » filtre le catalogue : Temps, Modes, Verbes, Pronoms, Accords, Phrases.",
-        "« Explorer les notions » filters the catalogue: tenses, moods, verbs, pronouns, agreement, sentences.",
+        "Les niveaux A1 à C2 filtrent le sommaire. La recherche trouve une notion, une de vos leçons, ou part de votre propre question.",
+        "Levels A1 to C2 filter the contents. The search finds a topic, one of your lessons, or starts from your own question.",
       ),
       T(
-        "Si une leçon existe déjà sur ce sujet, elle s'ouvre au lieu d'en refaire une. Sinon « Créer ma leçon ».",
-        "If a lesson already exists on that topic, it opens instead of making a new one. Otherwise « Créer ma leçon ».",
+        "Si une leçon existe déjà sur ce sujet : « Ouvrir la leçon ». Sinon « Créer la leçon ». Toutes vos leçons sont dans « Mes leçons », et l'Index retrouve un point précis.",
+        "If a lesson already exists on that topic: « Ouvrir la leçon ». Otherwise « Créer la leçon ». All your lessons are in « Mes leçons », and the Index finds a precise point.",
       ),
       T(
         "Une leçon se lit étape par étape (Apprendre), puis se pratique (Exercices).",
