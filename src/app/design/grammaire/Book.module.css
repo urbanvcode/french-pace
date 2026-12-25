@@ -55,13 +55,16 @@
 .leaf > header span { display: flex; margin-right: calc(-1 * var(--space-3)); }
 .leaf > header button:disabled { opacity: 0.3; }
 .sentence { align-self: center; font-size: var(--type-6xl); font-weight: 780; letter-spacing: -0.055em; line-height: 1.04; text-wrap: balance; }
-.say { display: grid; gap: var(--space-2); }
-.say h2 { font-size: var(--type-3xl); font-weight: 750; letter-spacing: -0.035em; line-height: 1.15; }
-.say p { max-width: 38rem; color: var(--ink-muted); font-size: var(--type-lg); line-height: 1.5; }
-.say footer { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); padding-top: var(--space-3); }
-.page .say footer > :first-child { background: var(--surface-card); box-shadow: var(--shadow-1); }
-.say footer span { display: inline-flex; align-items: center; gap: var(--space-2); margin-left: auto; color: var(--ink-muted); font-size: var(--type-md); font-weight: 600; }
-.say footer a span, .say footer button span { margin: 0; color: inherit; }
+.say { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--space-2) var(--space-4); }
+.say h2 { font-size: var(--type-3xl); font-weight: 750; letter-spacing: -0.035em; line-height: 1.12; text-wrap: balance; }
+.say > div { display: flex; align-items: center; gap: var(--space-1); }
+.say p { grid-column: 1 / -1; color: var(--ink-muted); font-size: var(--type-lg); line-height: 1.5; }
+.leaf .go { display: inline-flex; align-items: center; gap: var(--space-3); padding: 5px var(--space-5) 5px 5px; border-radius: var(--r-pill); background: var(--surface-card); box-shadow: var(--shadow-1); font-size: var(--type-lg); font-weight: 700; white-space: nowrap; transition: box-shadow var(--motion-slow) var(--motion-ease); }
+.leaf .go:hover { box-shadow: var(--shadow-2); }
+.go i { display: grid; place-items: center; width: 2.6rem; aspect-ratio: 1; border-radius: var(--r-circle); background: var(--tint-2); color: var(--title); }
+.leaf > header :is(small, b) { display: inline-flex; align-items: center; font-size: inherit; }
+.leaf > header small { gap: var(--space-4); }
+.leaf > header b { gap: 6px; color: var(--title); font-weight: 650; }
 .below { display: grid; gap: var(--space-3); padding-top: var(--space-5); border-top: 1px solid var(--tint-2); }
 .below h3 { font-size: var(--type-base); font-weight: 700; }
 .below ul { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-5); }

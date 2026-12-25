@@ -2,13 +2,12 @@
 "use client";
 
 import { useState, type CSSProperties } from "react";
-import ControlButton, { ControlLink } from "@/components/ui/ControlButton";
 import SurfaceButton from "@/components/ui/SurfaceButton";
 import TooltipButton from "@/components/ui/TooltipButton";
 import { AiIcon, AlphabeticalIcon, CloseIcon, DisclosureIcon, LessonIcon, MyLessonsIcon, NextIcon, NotionIcon, PlannerIcon, PreviousIcon, SearchIcon, SelectedIcon, iconSize } from "@/components/ui/icons";
 import { grammarCategoryIcons } from "@/components/grammar-lab/grammar-marks";
 import h from "@/components/vocabulary/words/Head.module.css";
-import { LAB_LEVELS, filterLabTopics, topicTags } from "@/lib/grammar-lab/catalogue";
+import { LAB_LEVELS, filterLabTopics } from "@/lib/grammar-lab/catalogue";
 import type { LabHistoryItem } from "@/lib/grammar-lab/history";
 import { GRAMMAR_CATEGORIES, GRAMMAR_TOPICS, normalizeTopicText, type GrammarTopic } from "@/lib/grammar-topics";
 import { Example, Index, MyLessons, NotionWindow, day, familyOf, lessonHref, type Lesson, type Met, type Shown } from "./Grammar";
@@ -88,22 +87,17 @@ export default function Book({ shelf, lessons, met, today }: { shelf: LabHistory
 
           <article className={s.leaf} key={chosen.id} aria-live="polite">
             <header>
-              <small>{familyOf(chosen.category)?.title} · {chosen.level}</small>
+              <small>{familyOf(chosen.category)?.title} · {chosen.level}{seen?.next ? <b><PlannerIcon {...md} />{when(seen.next)}</b> : seen?.last ? <b><SelectedIcon {...md} />{day(seen.last, { day: "numeric", month: "long" })}</b> : null}</small>
               {around.length > 1 && <span><TooltipButton tooltip="Notion précédente" aria-label="Notion précédente" className={shared.mark} disabled={at < 1} onClick={() => walk(at - 1)}><PreviousIcon size={iconSize.lg} /></TooltipButton><TooltipButton tooltip="Notion suivante" aria-label="Notion suivante" className={shared.mark} disabled={at < 0 || at >= around.length - 1} onClick={() => walk(at + 1)}><NextIcon size={iconSize.lg} /></TooltipButton></span>}
             </header>
             <strong className={s.sentence}><Example id={chosen.id} /></strong>
             <div className={s.say}>
               <h2>{tight(chosen.title)}</h2>
+              <div>
+                {lesson && <TooltipButton tooltip="Une autre leçon, faite pour moi" aria-label="Une autre leçon, faite pour moi" className={shared.mark} onClick={() => setShown({ topic: chosen })}><AiIcon size={iconSize.lg} /></TooltipButton>}
+                {lesson ? <SurfaceButton className={s.go} href={saved ? lessonHref(saved) : `/grammar?lesson=${encodeURIComponent(lesson.id)}`}><i><LessonIcon size={iconSize.lg} aria-hidden="true" /></i>Ouvrir la leçon</SurfaceButton> : <SurfaceButton className={s.go} onClick={() => setShown({ topic: chosen })}><i><AiIcon size={iconSize.lg} aria-hidden="true" /></i>Créer la leçon</SurfaceButton>}
+              </div>
               <p>{tight(chosen.description)}</p>
-              <footer>
-                {lesson ? (
-                  <>
-                    <ControlLink variant="primary" href={saved ? lessonHref(saved) : `/grammar?lesson=${encodeURIComponent(lesson.id)}`} icon={<LessonIcon {...md} />}>Ouvrir la leçon{saved?.minutes ? ` · ${saved.minutes} min` : ""}</ControlLink>
-                    <ControlButton variant="quiet" icon={<AiIcon {...md} />} onClick={() => setShown({ topic: chosen })}>Une autre, faite pour moi</ControlButton>
-                  </>
-                ) : <ControlButton variant="primary" icon={<AiIcon {...md} />} onClick={() => setShown({ topic: chosen })}>Créer ma leçon</ControlButton>}
-                <span>{seen?.next ? <><PlannerIcon {...md} />Prévu {when(seen.next)}</> : seen?.last ? <><SelectedIcon {...md} />Travaillé le {day(seen.last, { day: "numeric", month: "long" })}</> : topicTags(chosen).slice(0, 2).join(" · ")}</span>
-              </footer>
             </div>
             <div className={s.below}>
               {saved?.concepts.some((concept) => concept.description) ? (
